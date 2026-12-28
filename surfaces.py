@@ -452,11 +452,6 @@ def define_materials():
     spec('batik', '2a2024', .8, tile=(.5, .5), tex=lerp(c, np.array((.62, .54, .42)), f) * (.8 + .4 * fbm(.7))[..., None])
     p, _ = ornament((0, 0, 0), (1, 1, 1), 6)
     spec('lace', 'b06a78', .8, tile=(.4, .4), tex=lerp(np.array((.58, .30, .37)), np.array((.80, .56, .60)), p) * (.85 + .3 * fbm(.7))[..., None])
-    from people import face_atlas
-    spec('skin', 'a8714c', .52, tex=face_atlas())
-    spec('lips', '8a4038', .5)
-    spec('hair', '15100d', .55)
-    spec('monk', 'd8650c', .9, height=FOLDS, tile=(.9, .9))
     for nm, lo, hi in (('lan_amber', (1., .62, .22), (.92, .38, .13)), ('lan_gold', (1., .72, .30), (1., .52, .19)),
                        ('lan_pink', (1., .62, .28), (.93, .42, .28)), ('lan_teal', (.78, .96, .62), (.13, .60, .52))):
         t = lantern_paper(lo, hi, pat, True)
@@ -540,8 +535,6 @@ def enhance_for_render():
             p.inputs['IOR'].default_value = 2.1                # coated architectural glass
         if m.name[:2] == 'p_':
             p.inputs['Coat Weight'].default_value, p.inputs['Coat Roughness'].default_value = 1, .04
-        if m.name in ('skin', 'lips'):
-            p.inputs['Subsurface Weight'].default_value, p.inputs['Subsurface Scale'].default_value = .25, .02
         if m.name in CARDS or m.name == 'palmleaf':            # light passes through leaves
             out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
             tr, mx = new('ShaderNodeBsdfTranslucent'), new('ShaderNodeMixShader')

@@ -1,4 +1,4 @@
-"""The visitors of the underwater city: MakeHuman bodies, skins, hair and clothes (all CC0), redressed, posed and set walking.
+"""The people of both cities: MakeHuman bodies, skins, hair and clothes (all CC0), redressed, posed and set walking.
 Needs a Blender with the MPFB add-on and an unpacked "makehuman_system_assets" pack.
   blender -b -P humans.py -- --one K --pack PACK --tmp TMP     bakes person K (several can run side by side)
   blender -b -P humans.py -- --diver --tmp TMP                 a swimming body for the divers of sea.py
@@ -30,10 +30,14 @@ PEOPLE = [
     ('f', .60, .55, 1.56, 'middleage', TAN, 'braid01', 6, 'female_casualsuit01', 'shoes02', 1, 'lace'),
     ('f', .76, .65, 1.53, 'middleage', DARK, 'bob02', 6, 'female_casualsuit01', 'shoes02', 1, 'lace'),
     ('f', .50, .45, 1.61, 'young', FAIR, 'long01', 6, 'female_elegantsuit01', 'shoes02', 1, 'plain'),
+    ('m', .60, .45, 1.70, 'middleage', TAN, None, None, None, None, 0, 'robe'),      # a monk
+    ('f', .68, .60, 1.56, 'middleage', DARK, 'braid01', 6, 'female_casualsuit01', 'shoes02', 0, 'apron'),      # two who sell on the market
+    ('m', .62, .60, 1.67, 'middleage', TAN, 'short04', 3, 'male_casualsuit04', 'shoes06', 0, 'apron'),
 ]
+VISITORS, MONK, SELLERS = 12, 12, (13, 14)
 SIDES = (('l', 1), ('r', -1))
 BONES = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'] + [b + '_' + s for s, _ in SIDES for b in ('clavicle', 'upperarm', 'lowerarm', 'hand', 'thigh', 'calf', 'foot', 'ball')]
-WALK, IDLE, WAI = 32, 16, 8      # pictures of each movement; the web blends between them
+WALK, IDLE, WAI, SIT, RIDE = 32, 16, 8, 16, 16      # pictures of each movement; the web blends between them
 
 
 # ---------- movement ----------
@@ -81,20 +85,29 @@ class Rig:
         L['foot_' + s] = ry(-q) @ rx(-ankle) @ rz(-4 * k); L['ball_' + s] = rx(-toe)
 
 
-def moves(rig, sole, skirt, fem, wide):
-    """-> skin matrices of every picture [walk..., idle..., wai...], and the metres covered by one stride"""
+def moves(rig, sole, skirt, fem, wide, job=None):
+    """-> skin matrices of every picture [walk..., idle..., wai..., sit..., ride...], and the metres covered by one stride"""
     out, foot = [], []
-    amp = .72 if skirt else .92 if fem else 1.
+    amp = .72 if skirt else .92 if fem else 1.; monk = job == 'robe'
 
     def rest(L, t, sw=(0, 0), k=1.):
         for i, (s, e) in enumerate(SIDES):
-            a = sw[i]; el = 9 + max(0, a) * .8
+            a = sw[i] * (.45 if monk else 1); el = (30 if monk and e > 0 else 9) + max(0, a) * .8      # a monk holds the end of the robe
             R = rx(-a); low = rx(-a - el)
             rig.arm(L, s, e, R @ A(e * (.13 + wide), .02, -1), low @ A(e * (.05 + wide * .6), 0, -1), low @ A(-e * .03, -.06, -1), A(-e, -.15, 0))
 
-    def ground(L):
-        G = rig.pose(L); z = min(((v @ G[b][:3, :3].T)[:, 2] + G[b][2, 3]).min() for b, v in sole.items())
-        return rig.pose(L, A(0, 0, -z))
+    def low(L): G = rig.pose(L); return min(((v @ G[b][:3, :3].T)[:, 2] + G[b][2, 3]).min() for b, v in sole.items())
+    def ground(L): return rig.pose(L, A(0, 0, -low(L)))
+
+    def reach(L, s, k, to, pole, hand, palm):
+        """Bends the arm so that the wrist comes to a place; everything in the frame of the chest."""
+        h = rig.h; sh, l1, l2 = h['upperarm_' + s], np.linalg.norm(h['lowerarm_' + s] - h['upperarm_' + s]), np.linalg.norm(h['hand_' + s] - h['lowerarm_' + s])
+        d = to - sh; D = min(np.linalg.norm(d), l1 + l2 - .01); d = unit(d)
+        c = (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D); n = unit(pole - d * (pole @ d)); el = sh + d * l1 * c + n * l1 * math.sqrt(1 - c * c)
+        rig.arm(L, s, k, el - sh, sh + d * D - el, hand, palm)
+    def reach_out(L, s, k, to, pole, hand, palm):
+        """The same for a place in the room, whatever the back does."""
+        G = rig.pose(L, A(0, 0, -low(L)))['spine_03']; R = G[:3, :3].T; reach(L, s, k, R @ (to - G[:3, 3]), R @ pole, R @ hand, R @ palm)
     for f in range(WALK):
         t = f / WALK; w = 2 * math.pi * t; L = {}
         turn = 5 * amp * math.cos(w)      # left leg forward at t = 0: the pelvis turns with it, the chest against it
@@ -117,19 +130,29 @@ def moves(rig, sole, skirt, fem, wide):
         L['pelvis'] = ry(2.6); L['spine_01'] = ry(-1.6) @ rx(.4 * math.sin(w)); L['spine_02'] = ry(-1.) @ rx(-.9 * math.sin(w)); L['spine_03'] = rx(-.6 * math.sin(w))
         L['neck_01'], L['head'] = rz(9 * math.sin(w)) @ rx(.6 * math.sin(w)), rz(11 * math.sin(w)) @ rx(2 * math.sin(w * 2))
         rig.legs(L, 'l', 1, 1.5, 3, 1.5, 0, .085); rig.legs(L, 'r', -1, 5, 9, 4, 0, .10); L['foot_l'] = ry(-2.6) @ L['foot_l']; L['foot_r'] = ry(-2.6) @ L['foot_r']
-        rest(L, 0, (1.5 + .5 * math.sin(w), -1 + .5 * math.sin(w))); return L
+        rest(L, 0, (1.5 + .5 * math.sin(w), -1 + .5 * math.sin(w)))
+        if job == 'apron':      # hands busy over the goods
+            L['spine_02'], L['spine_03'], L['head'] = L['spine_02'] @ rx(5), L['spine_03'] @ rx(4), rz(9 * math.sin(w)) @ rx(9 + 8 * math.sin(w + 1))
+            for s, k in SIDES: reach_out(L, s, k, A(k * (.15 + .04 * math.sin(w + k)), -.35 - .035 * math.sin(2 * w + k), 1.00 + .025 * math.sin(2 * w + 2 * k)), A(k * .6, .3, -1), A(-k * .35, -1, -.35), A(-k * .5, .1, -1))
+        return L
     out += [ground(stand(f / IDLE)) for f in range(IDLE)]
     h = rig.h
     for f in range(WAI):
         e = f / (WAI - 1); e = e * e * (3 - 2 * e); L = stand(0); K = {}
-        for s, k in SIDES:      # palms together in front of the chest
-            sh, l1, l2 = h['upperarm_' + s], np.linalg.norm(h['lowerarm_' + s] - h['upperarm_' + s]), np.linalg.norm(h['hand_' + s] - h['lowerarm_' + s])
-            to = A(k * .040, sh[1] - .235, sh[2] - .125); d = to - sh; D = min(np.linalg.norm(d), l1 + l2 - .01); d = unit(d)
-            c = (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D); pole = unit((n := A(k * .55, .25, -1)) - d * (n @ d)); el = sh + d * l1 * c + pole * l1 * math.sqrt(1 - c * c)
-            rig.arm(K, s, k, el - sh, to - el, A(k * .06, -.18, 1), A(-k, 0, 0))
+        for s, k in SIDES if not monk else ():      # palms together in front of the chest; a monk only bows the head
+            sh = h['upperarm_' + s]; reach(K, s, k, A(k * .040, sh[1] - .235, sh[2] - .125), A(k * .55, .25, -1), A(k * .06, -.18, 1), A(-k, 0, 0))
         for b in K:
             a_, b_ = Matrix(L[b]).to_quaternion(), Matrix(K[b]).to_quaternion(); L[b] = np.array(a_.slerp(b_, e).to_matrix())
         L['neck_01'], L['head'] = rx(9 * e), rx(13 * e); L['spine_03'] = rx(5 * e); L['spine_02'] = ry(-1.) @ rx(3 * e)
+        out.append(ground(L))
+    for f in range(SIT + RIDE):      # on a bench with the hands on the legs; then on a saddle with the hands on the bar
+        ride = f >= SIT; w = 2 * math.pi * f / SIT; lean = 9 if ride else 1; L = {}
+        L['pelvis'] = rx(-4 + lean); L['spine_01'], L['spine_02'], L['spine_03'] = rx(lean * .5 + 2), rx(3 + .7 * math.sin(w)), rx(2 - .5 * math.sin(w))
+        L['neck_01'], L['head'] = rz((4 if ride else 10) * math.sin(w)) @ rx(-lean), rz((5 if ride else 12) * math.sin(w)) @ rx(-lean * .7 + 2 * math.sin(2 * w))
+        for i, (s, k) in enumerate(SIDES): rig.legs(L, s, k, 82 + lean, 84 + 5 * i * (not ride), 2 + 3 * i * (not ride), 0, .10 if fem else .125)
+        for s, k in SIDES:
+            if ride: reach_out(L, s, k, A(k * .285, -.47, .73), A(k * .7, .3, -1), A(-k * .18, -1, -.12), A(0, -.1, -1))
+            else: t = rig.h['calf_' + s] - rig.h['thigh_' + s]; G = rig.pose(L, A(0, 0, -low(L)))['thigh_' + s]; p = G[:3, :3] @ (rig.h['thigh_' + s] + t * .62) + G[:3, 3]; reach_out(L, s, k, p + A(k * .005, .02, .085), A(k * .8, .5, -.6), A(-k * .22, -1, -.18), A(0, .1, -1))
         out.append(ground(L))
     return out, stride
 
@@ -203,11 +226,76 @@ def tube_skirt(body, H):
         r, i = divmod(p.index, n)
         for li, (rr, ii) in zip(p.loop_indices, ((r, i), (r + 1, i), (r + 1, i + 1), (r, i + 1))): uv.data[li].uv = (ii / n, 1 - rr / (rows - 1))
     o = bpy.data.objects.new('Sinh', me); bpy.context.scene.collection.objects.link(o)
-    G = {b: o.vertex_groups.new(name=b) for b in ('pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r')}
-    for i, (x, y, z) in enumerate(P):
-        s = .5 + .5 * math.tanh(x / .07); d = float(np.clip((.53 * H - z) / (.14 * H), 0, 1)); c = float(np.clip((.34 * H - z) / (.14 * H), 0, 1)) * .55
-        for b, w in (('pelvis', 1 - d), ('thigh_l', d * s * (1 - c)), ('thigh_r', d * (1 - s) * (1 - c)), ('calf_l', d * s * c), ('calf_r', d * (1 - s) * c)): G[b].add([i], w, 'REPLACE')
+    W = skirt_weights(P, H)
+    for b in ('pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r'):
+        g = o.vertex_groups.new(name=b)
+        for i, w in enumerate(W[:, BONES.index(b)]): g.add([i], w, 'REPLACE')
     return o
+
+
+def skirt_weights(P, H):
+    """Cloth round both legs follows the pelvis at the top and each leg further down. -> weight per bone of BONES"""
+    s = .5 + .5 * np.tanh(P[:, 0] / .07); d = np.clip((.53 * H - P[:, 2]) / (.14 * H), 0, 1); c = np.clip((.34 * H - P[:, 2]) / (.14 * H), 0, 1) * .55; W = np.zeros((len(P), len(BONES)))
+    for b, w in (('pelvis', 1 - d), ('thigh_l', d * s * (1 - c)), ('thigh_r', d * (1 - s) * (1 - c)), ('calf_l', d * s * c), ('calf_r', d * (1 - s) * c)): W[:, BONES.index(b)] = w
+    return W
+
+
+def nearest(P, V, W):
+    from mathutils.kdtree import KDTree
+    t = KDTree(len(V)); [t.insert(p, i) for i, p in enumerate(V)]; t.balance(); return W[[t.find(p)[1] for p in P]]
+
+
+def cloth_mesh(name, V, F, uv):
+    me = bpy.data.meshes.new(name); me.from_pydata(V.tolist(), [], F.tolist()); me.polygons.foreach_set('use_smooth', [True] * len(F)); me.uv_layers.new(name='UVMap').data.foreach_set('uv', uv[F.ravel()].ravel()); return me
+
+
+def robe(rig, G, V, W, faces, H):
+    """A monk's robe: left shoulder covered, right one bare. Cut round the standing body, dropped onto it as cloth, then taken back to the rest pose."""
+    from people import seg, ell, smin, smax, trunk, cut_open, drape
+    P = skin(V, BONES, W, G); at = {b: G[b][:3, :3] @ rig.h[b] + G[b][:3, 3] for b in BONES}; arms = W[:, [i for i, b in enumerate(BONES) if 'arm' in b or 'hand' in b]].sum(1) > .4; q = P[~arms]
+    prof = []
+    for z, w, d, y in ((.10, .200, .165, .01), (.5, .198, .158, .01), (.9, .200, .148, .012), (1.05, .19, .14, .01), (1.2, .185, .135, .004), (1.32, .185, .12, .008), (1.38, .18, .115, .01), (1.455, .13, .085, .014), (1.49, .075, .075, .014)):
+        z *= H / 1.70; b = q[abs(q[:, 2] - z) < .03]; g = .022 if z < 1.42 else .012
+        prof.append((z, max(w, abs(b[:, 0]).max() + g), max(d, np.ptp(b[:, 1]) / 2 + g), (b[:, 1].max() + b[:, 1].min()) / 2 if z > .8 else y))
+    sl, el, wl = at['upperarm_l'], at['lowerarm_l'], at['hand_l']; sr, er, wr = at['upperarm_r'], at['lowerarm_r'], at['hand_r']; neck = at['neck_01']
+    shell = lambda p: smin(trunk(p, prof), smin(seg(p, sl + A(-.03, 0, .012), el, .078, .080), seg(p, el, wl, .080, .088), .03), .04)
+    base, hand = (lambda p: .115 - p[..., 2]), (lambda p: -ell(p, wl + unit(wl - el) * .085, (.085, .095, .105)))
+    bare = lambda p: -smin(ell(p, sr + A(-.02, 0, .05), (.150, .19, .175)), smin(seg(p, sr, er, .062, .055), seg(p, er, wr, .055, .05), .02), .03); ring = lambda p: -ell(p, neck + A(0, -.012, .035), (.078, .088, .075))
+    # the opening runs from the left side of the neck down under the right arm
+    over = lambda p: (p - (neck + A(.035, 0, -.01))) @ unit(A(-.80, 0, .60));
+    full = lambda p: np.maximum.reduce([shell(p), base(p), hand(p), ring(p), bare(p), over(p)])
+    lo, hi = P.min(0) - .12, P.max(0) + .12; lo[2], hi[2] = .08, neck[2] + .10
+    C, F, rim = cut_open(full, [(base, shell), (hand, shell), (ring, shell), (bare, shell), (over, shell)], lo, hi, .0095)
+    pin = rim & (C[:, 2] > 1.15 * H / 1.7) | (C[:, 2] > neck[2] - .035)
+    out = drape(C, F, pin, (P, faces), None, None, .09, 34, .7)
+    e = np.unique(np.sort(np.concatenate([F[:, [i, (i + 1) % 4]] for i in range(4)]), 1), axis=0); n = np.bincount(e.ravel(), minlength=len(out))[:, None]
+    spread = lambda a: (lambda s: (np.add.at(s, e[:, 0], a[e[:, 1]]), np.add.at(s, e[:, 1], a[e[:, 0]]), s / n)[2])(np.zeros_like(a))
+    for _ in range(4): out = np.where(rim[:, None], out, .5 * out + .5 * spread(out))      # irons out pinched folds
+    print('ROBE', len(out), 'moved', round(float(abs(out - C).max()), 3))
+    w = nearest(out, P, W); low = np.clip((.60 * H - out[:, 2]) / (.10 * H), 0, 1)[:, None] * (~(np.linalg.norm(out - wl, axis=1) < .16))[:, None]; w = w * (1 - low) + skirt_weights(out, H) * low
+    for _ in range(12): w = .5 * w + .5 * spread(w)
+    w /= w.sum(1, keepdims=True); M = np.einsum('ij,jkl->ikl', w, np.stack([G[b] for b in BONES])); back = np.einsum('ijk,ik->ij', np.linalg.inv(M), np.c_[out, np.ones(len(out))])[:, :3]
+    return [cloth_mesh('Robe', back, F, np.stack([C[:, 0] - C[:, 1], C[:, 2]], 1) * .9 % 1.), back, w]
+
+
+def apron(V, W, faces, H):
+    """A bib apron laid over the clothes, with its bands."""
+    from mathutils.bvhtree import BVHTree
+    t = BVHTree.FromPolygons(V.tolist(), faces); front = lambda x, z: (lambda h: h[0].y if h[0] else .05)(t.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))); nx, nz = 27, 44; z = np.linspace(.795, .36, nz) * H; u = np.linspace(-1, 1, nx)
+    half = np.interp(z / H, (.36, .56, .62, .66, .70, .795), (.205, .20, .185, .135, .105, .092)) * H / 1.6; X = u[None] * half[:, None]; Y = np.array([[min(front(x + a, zz + b) for a in (-.03, 0, .03) for b in (-.02, 0, .02)) for x in r_] for r_, zz in zip(X, z)])
+    for i in range(1, nz): Y[i] = np.minimum(Y[i], Y[i - 1] + (.004 if z[i] < .60 * H else .02))      # hangs from the belly down
+    for _ in range(3): Y = np.minimum(Y, (np.pad(Y, 1, 'edge')[:-2, 1:-1] + np.pad(Y, 1, 'edge')[2:, 1:-1] + np.pad(Y, 1, 'edge')[1:-1, :-2] + np.pad(Y, 1, 'edge')[1:-1, 2:]) / 4)
+    Y = Y - .009 - .007 * np.sin(u * 9 + 1)[None] * np.clip((.60 * H - z) / .3, 0, 1)[:, None]; P = [np.stack([X, Y, np.repeat(z[:, None], nx, 1)], -1).reshape(-1, 3)]; F = [(i * nx + j, i * nx + nx + j, i * nx + nx + j + 1, i * nx + j + 1) for i in range(nz - 1) for j in range(nx - 1)]; UV = [np.stack(np.meshgrid(u * .5 + .5, 1 - np.arange(nz) / nz), -1).reshape(-1, 2)]; at = nx * nz
+    def band(c, across):
+        nonlocal at
+        c, across = np.array(c), np.array(across); m = len(c); P.append(np.stack([c - across, c + across], 1).reshape(-1, 3)); UV.append(np.stack([np.tile([.45, .55], m), np.repeat(np.linspace(0, 1, m), 2)], 1)); F.extend((at + 2 * i, at + 2 * i + 1, at + 2 * i + 3, at + 2 * i + 2) for i in range(m - 1)); at += 2 * m
+    for k in (-1, 1):      # over the shoulders
+        a = np.linspace(0, 1, 9); x = k * (.088 * H / 1.6 + (.062 - .088) * a); zz = .79 * H + a * .072 * H; band([(q, front(q, w_) - .006, w_) for q, w_ in zip(x, zz)], [(.011, 0, 0)] * 9)
+    zz = .612 * H; ring = []
+    for a in np.linspace(.75, 2 * math.pi - .75, 40): d = A(math.sin(a), -math.cos(a), 0); h = t.ray_cast(Vector(A(0, .012, zz) + d * .26), Vector(-d)); ring.append(A(0, .012, zz) + d * (.26 - (h[3] or .1) + .008))
+    band(ring, [(0, 0, .014)] * 40)
+    P, UV, F = np.concatenate(P), np.concatenate(UV), np.array(F); n = len(P); P = np.concatenate([P, P + A(0, .003, 0)]); UV = np.concatenate([UV, UV]); F = np.concatenate([F, F[:, ::-1] + n])
+    w = nearest(P, V, W); low = np.clip((.56 * H - P[:, 2]) / (.10 * H), 0, 1)[:, None]; w = w * (1 - low) + skirt_weights(P, H) * low; return [cloth_mesh('Apron', P, F, UV), P, w]
 
 
 def make(k):
@@ -234,7 +322,9 @@ def make(k):
     arm = HS.add_builtin_rig(body, 'game_engine')
     HS.set_character_skin(glob.glob(f'{PACK}/skins/{years}_asian_{"female" if fem else "male"}/*.mhmat')[0], body, skin_type='MAKESKIN')
     put = lambda p, kind: HS.add_mhclo_asset(glob.glob(f'{PACK}/{p}/*.mhclo')[0], body, kind, subdiv_levels=0)
-    parts = dict(eyes=put('eyes/low-poly', 'Eyes'), brows=put(f'eyebrows/eyebrow{brow:03d}', 'Eyebrows'), lashes=put('eyelashes/eyelashes01', 'Eyelashes'), hair=put('hair/' + hair, 'Hair'), suit=put('clothes/' + suit, 'Clothes'), shoes=put('clothes/' + shoes, 'Clothes'), body=body)
+    parts = dict(eyes=put('eyes/low-poly', 'Eyes'), lashes=put('eyelashes/eyelashes01', 'Eyelashes'), body=body)
+    if hair: parts.update(brows=put(f'eyebrows/eyebrow{brow:03d}', 'Eyebrows'), hair=put('hair/' + hair, 'Hair'))
+    if suit: parts.update(suit=put('clothes/' + suit, 'Clothes'), shoes=put('clothes/' + shoes, 'Clothes'))
     ev = lambda o: o.evaluated_get(bpy.context.evaluated_depsgraph_get())
     if sinh: parts['sinh'] = tube_skirt(body, max(v.co.z for v in ev(body).data.vertices))
     names = [b.name for b in arm.data.bones]; heads = {b.name: np.array(arm.matrix_world @ b.head_local) for b in arm.data.bones}; tails = {b.name: np.array(arm.matrix_world @ b.tail_local) for b in arm.data.bones}; par = {b.name: b.parent.name if b.parent else None for b in arm.data.bones}
@@ -269,20 +359,27 @@ def make(k):
         for i, b in enumerate(names): w[:, keep[b]] += W[:, i]
         me.vertices.foreach_set('co', V.ravel()); got[n] = [me, V, w]
     rig = Rig({b: heads[b] * sc for b in BONES}, {b: (par[b] if par[b] in BONES else None) for b in BONES}, palm); rig.fing = fing
+    _, shoe, sw = got['shoes' if suit else 'body']; sole = {b: shoe[(sw[:, BONES.index(b)] > .5) & (shoe[:, 2] < shoe[:, 2].min() + .03)] for b in ('foot_l', 'foot_r', 'ball_l', 'ball_r')}; sole = {b: v for b, v in sole.items() if len(v)}
+    Ms, stride = moves(rig, sole, sinh or suit in (None, 'female_elegantsuit01'), fem, .03 + .10 * max(0, weight - .5) + .05 * ('suit05' in str(suit)) + .035 * (not suit), style)
+    faces = lambda n: [p.vertices[:] for p in got[n][0].polygons]
+    if style == 'robe': got['robe'] = robe(rig, Ms[WALK], got['body'][1], got['body'][2], faces('body'), H)
+    if style == 'apron': got['apron'] = apron(got['suit'][1], got['suit'][2], faces('suit'), H)
     # colours: skin, cloth and shoes to one picture; hair, brows and lashes to another with see-through edges
     tex = lambda o: [n.image for n in o.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and 'normal' not in n.image.name.lower() and '_ao' not in n.image.name.lower()][0].filepath
     P = lambda f: bpy.path.abspath(f)
     sk = pixels(P(tex(body))); lum = sk[..., :3].mean(-1, keepdims=True); sk = np.clip(sk[..., :3] * tone * 1.02, 0, 1); sk = sk * .94 + .06 * lum * np.array(tone)
-    stem = f'{PACK}/clothes/{suit}/{suit}'; col = pixels(stem + '_diffuse.png'); nor = picture('cloth_n', pixels(stem + '_normal.png'), True); ao = pixels(stem + '_ao.png')[..., :3] if os.path.exists(stem + '_ao.png') else np.ones((2048, 2048, 3))
-    if ao.shape != col[..., :3].shape: ao = pixels(stem + '_ao.png', col.shape[0])[..., :3]
-    me, V, w = got['suit']; loose = np.arange(len(V)); E_ = np.array([e.vertices[:] for e in me.edges])
-    for _ in range(4000):
-        m = np.minimum(loose[E_[:, 0]], loose[E_[:, 1]]); old = loose.copy(); np.minimum.at(loose, E_[:, 0], m); np.minimum.at(loose, E_[:, 1], m); loose = loose[loose]
-        if (loose == old).all(): break
-    mean = {q: V[loose == q][:, 2].mean() for q in np.unique(loose)}; upper = np.array([mean[loose[p.vertices[0]]] > .56 * H for p in me.polygons]); uv = np.empty(len(me.loops) * 2); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
-    lp = np.array([p.loop_start for p in me.polygons]); ctr = np.array([uv[p.loop_start:p.loop_start + p.loop_total].mean(0) for p in me.polygons]); ls = np.concatenate([uv[p.loop_start:p.loop_start + p.loop_total] for p, u in zip(me.polygons, upper) if u] + [ctr[upper]])
-    shade = .45 + .55 * ao
-    C = {'skin': (sk, None, .16), 'top': ((col[..., :3] if style == 'keep' else shirt_picture(col, ls, style)) * shade, nor, 0), 'bottom': (col[..., :3] * shade, nor, 0), 'shoes': (pixels(P(tex(parts['shoes'])))[..., :3], None, 0), 'eyes': (pixels(f'{PACK}/eyes/materials/brown_eye.png')[..., :3], None, 0)}
+    if suit:
+        stem = f'{PACK}/clothes/{suit}/{suit}'; col = pixels(stem + '_diffuse.png'); nor = picture('cloth_n', pixels(stem + '_normal.png'), True); ao = pixels(stem + '_ao.png')[..., :3] if os.path.exists(stem + '_ao.png') else np.ones((2048, 2048, 3))
+        if ao.shape != col[..., :3].shape: ao = pixels(stem + '_ao.png', col.shape[0])[..., :3]
+        me, V, w = got['suit']; loose = np.arange(len(V)); E_ = np.array([e.vertices[:] for e in me.edges])
+        for _ in range(4000):
+            m = np.minimum(loose[E_[:, 0]], loose[E_[:, 1]]); old = loose.copy(); np.minimum.at(loose, E_[:, 0], m); np.minimum.at(loose, E_[:, 1], m); loose = loose[loose]
+            if (loose == old).all(): break
+        mean = {q: V[loose == q][:, 2].mean() for q in np.unique(loose)}; upper = np.array([mean[loose[p.vertices[0]]] > .56 * H for p in me.polygons]); uv = np.empty(len(me.loops) * 2); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+        lp = np.array([p.loop_start for p in me.polygons]); ctr = np.array([uv[p.loop_start:p.loop_start + p.loop_total].mean(0) for p in me.polygons]); ls = np.concatenate([uv[p.loop_start:p.loop_start + p.loop_total] for p, u in zip(me.polygons, upper) if u] + [ctr[upper]])
+    C = {'skin': (sk, None, .16), 'eyes': (pixels(f'{PACK}/eyes/materials/brown_eye.png')[..., :3], None, 0)}
+    if suit: shade = .45 + .55 * ao; C.update(top=((col[..., :3] if style == 'keep' else shirt_picture(col, ls, style)) * shade, nor, 0), bottom=(col[..., :3] * shade, nor, 0), shoes=(pixels(P(tex(parts['shoes'])))[..., :3], None, 0))
+    if style in ('robe', 'apron'): C[style] = (np.clip(A(*((.80, .33, .045) if style == 'robe' else (.30, .17, .10) if fem else (.13, .20, .17))) * (1 + g.normal(0, .035, (512, 512, 1))), 0, 1), None, .10)
     if sinh: s_ = SPEC['sinh']['tex'][..., :3]; y, x = np.mgrid[0:1024, 0:1024]; q = s_.shape[0]; C['sinh'] = (s_[(y * q // 1024) % q, (x * 3 * q // 1024) % q], None, 0)
     mats = {n: material(n, picture(n, c), nn, bu) for n, (c, nn, bu) in C.items()}; order = list(mats)
     if sinh:      # nothing of trousers, legs and socks under the skirt
@@ -293,7 +390,7 @@ def make(k):
         low = [BONES.index(b + s) for b in ('thigh_', 'calf_') for s in 'lr']; legs = got['body'][2][:, low].sum(1) > .3
         cut(got['body'][0], lambda f: all(legs[v.index] for v in f.verts) and f.calc_center_median().z > .15); cut(got['shoes'][0], lambda f: f.calc_center_median().z > .125)
     from mathutils.bvhtree import BVHTree
-    suit_ = BVHTree.FromPolygons(got['suit'][1].tolist(), [p.vertices[:] for p in got['suit'][0].polygons]); me, V, w = got['body']; me.update(); n_ = np.empty(len(V) * 3); me.vertex_normals.foreach_get('vector', n_); n_ = n_.reshape(-1, 3); under = np.array([suit_.ray_cast(Vector(v - n * .012), Vector(n), .045)[0] is not None for v, n in zip(V, n_)])
+    n = 'suit' if suit else 'robe'; suit_ = BVHTree.FromPolygons(got[n][1].tolist(), faces(n)); me, V, w = got['body']; me.update(); n_ = np.empty(len(V) * 3); me.vertex_normals.foreach_get('vector', n_); n_ = n_.reshape(-1, 3); under = np.array([suit_.ray_cast(Vector(v - n * .012), Vector(n), .045)[0] is not None for v, n in zip(V, n_)])
     V[under] -= n_[under] * .008; me.vertices.foreach_set('co', V.ravel())      # skin under cloth steps back, so it never shows through
     if sinh:      # the blouse hangs over the skirt
         t = BVHTree.FromPolygons(got['sinh'][1].tolist(), [p.vertices[:] for p in got['sinh'][0].polygons]); me, V, w = got['suit']; arms = w[:, [i for i, b in enumerate(BONES) if 'arm' in b or 'hand' in b]].sum(1) > .3
@@ -314,7 +411,7 @@ def make(k):
             v = o.vertex_groups.new(name=b); nz = np.flatnonzero(W[:, i] > .004)
             for j in nz: v.add([int(j)], float(W[j, i]), 'REPLACE')
         return o
-    o = join(['body', 'eyes', 'suit', 'shoes'] + ['sinh'] * bool(sinh), lambda n, i: order.index({'body': 'skin', 'suit': 'top' if n == 'suit' and upper[i] else 'bottom'}.get(n, n)))
+    o = join([n for n in ('body', 'eyes', 'suit', 'shoes', 'sinh', 'robe', 'apron') if n in got], lambda n, i: order.index({'body': 'skin', 'suit': 'top' if n == 'suit' and upper[i] else 'bottom'}.get(n, n)))
     for n in order: o.data.materials.append(mats[n])
     # new picture layout: the face gets the most room
     for q in list(bpy.data.objects):
@@ -349,13 +446,15 @@ def make(k):
     # hair card picture: hair on top, brows and lashes in the strip below
     ink = np.array((.050, .038, .032)) if age < .7 else np.array((.13, .12, .115)); hp = np.zeros((1024, 1024, 4), np.float32)
     sheet = lambda f, w, h: (lambda a: a[(np.arange(h) * a.shape[0] // h)][:, (np.arange(w) * a.shape[1] // w)])(pixels(f))
-    a = sheet(glob.glob(f'{PACK}/hair/{hair}/*diffuse.png')[0], 1024, 768); l = a[..., :3].mean(-1); m = a[..., 3] > .3; l = l / max(l[m].mean(), .02); hp[256:, :, :3] = np.clip(np.sqrt(ink)[None, None] * .52 * np.clip(l, .12, 2.6)[..., None] ** 1.25, 0, 1); hp[256:, :, 3] = a[..., 3]
-    for f, x in ((glob.glob(f'{PACK}/eyebrows/eyebrow{brow:03d}/*.png')[0], 0), (glob.glob(f'{PACK}/eyelashes/eyelashes01/*.png')[0], 512)):
+    if hair: a = sheet(glob.glob(f'{PACK}/hair/{hair}/*diffuse.png')[0], 1024, 768); l = a[..., :3].mean(-1); m = a[..., 3] > .3; l = l / max(l[m].mean(), .02); hp[256:, :, :3] = np.clip(np.sqrt(ink)[None, None] * .52 * np.clip(l, .12, 2.6)[..., None] ** 1.25, 0, 1); hp[256:, :, 3] = a[..., 3]
+    for f, x in (*([(glob.glob(f'{PACK}/eyebrows/eyebrow{brow:03d}/*.png')[0], 0)] if hair else []), (glob.glob(f'{PACK}/eyelashes/eyelashes01/*.png')[0], 512)):
         a = sheet(f, 512, 256); hp[:256, x:x + 512, :3] = .10; hp[:256, x:x + 512, 3] = a[..., 3]
     im = picture('h', hp); im.filepath_raw = f'{TMP}/folk{k}_h.png'; im.file_format = 'PNG'; im.save()
-    h_ = join(['hair', 'brows', 'lashes'], lambda n, i: 0)
+    h_ = join([n for n in ('hair', 'brows', 'lashes') if n in got], lambda n, i: 0)
     u = np.empty(len(h_.data.loops) * 2); h_.data.uv_layers[0].data.foreach_get('uv', u); u = u.reshape(-1, 2); at = 0
-    for n, (ox, oy, sx, sy) in (('hair', (0, .25, 1, .75)), ('brows', (0, 0, .5, .25)), ('lashes', (.5, 0, .5, .25))): c = len(got[n][0].loops); u[at:at + c] = np.clip(u[at:at + c], 0, 1) * (sx, sy) + (ox, oy); at += c
+    for n, (ox, oy, sx, sy) in (('hair', (0, .25, 1, .75)), ('brows', (0, 0, .5, .25)), ('lashes', (.5, 0, .5, .25))):
+        if n not in got: continue
+        c = len(got[n][0].loops); u[at:at + c] = np.clip(u[at:at + c], 0, 1) * (sx, sy) + (ox, oy); at += c
     # which cloth takes which dye: red = shirt, green = trousers, blue = skin (half: the wet eye)
     code = {'skin': (0, 0, 1), 'eyes': (0, 0, .5), 'top': (float(style != 'keep'), 0, 0), 'bottom': (0, 1, 0)}
     def arrays(q, ratio, uvn, hairy):
@@ -374,8 +473,6 @@ def make(k):
     for lod, nb, nh in (('hi', 1e9, 1e9), ('near', 21000, 5200), ('far', 2300, 420)):
         for n, q, uvn, want in (('body', o, 'atlas', nb), ('hair', h_, 'src', nh)):
             for a, v in arrays(q, min(1, want / tr(q)), uvn, n == 'hair').items(): data[f'{lod}_{n}_{a}'] = v
-    shoe = got['shoes'][1]; sw = got['shoes'][2]; sole = {b: shoe[(sw[:, BONES.index(b)] > .5) & (shoe[:, 2] < shoe[:, 2].min() + .03)] for b in ('foot_l', 'foot_r', 'ball_l', 'ball_r')}; sole = {b: v for b, v in sole.items() if len(v)}
-    Ms, stride = moves(rig, sole, sinh or suit == 'female_elegantsuit01', fem, .03 + .10 * max(0, weight - .5) + .05 * ('suit05' in suit))
     np.savez_compressed(f'{TMP}/folk{k}.npz', M=np.array([[m[b] for b in BONES] for m in Ms]), stride=stride, **data)
     print('MADE', k, suit, 'near', len(data['near_body_F']) + len(data['near_hair_F']), 'far', len(data['far_body_F']) + len(data['far_hair_F']), 'stride %.2f m' % stride, flush=True)
     assert .65 < stride < 1.8, stride
@@ -419,12 +516,12 @@ def still(k, pose, lod='hi'):
     F = np.concatenate(F); me = bpy.data.meshes.new(f'Folk{k}_{pose}'); me.from_pydata(np.concatenate(P).tolist(), [], F.tolist()); me.polygons.foreach_set('use_smooth', [True] * len(F)); me.polygons.foreach_set('material_index', M)
     me.uv_layers.new(name='UVMap').data.foreach_set('uv', np.concatenate(U).ravel()); K = np.concatenate(K); me.color_attributes.new('kind', 'FLOAT_COLOR', 'CORNER').data.foreach_set('color', np.c_[K, np.ones(len(K))].ravel())
     for n in ('body', 'hair'): me.materials.append(folk_material(k, n))
-    return me
+    me.validate(); return me      # the thinning can leave a face twice
 
 
 def dye(o, k, i):
     """Colours for the clothes of the i-th visitor."""
-    o['top'] = list(map(float, DYES[i % len(DYES)])) if PEOPLE[k][11] not in ('batik', 'lace') else [1., 1., 1.]; o['bottom'] = list(map(float, JEANS[i // 3 % len(JEANS)]))
+    o['top'] = list(map(float, {'batik': (1, 1, 1), 'robe': (1, 1, 1), 'lace': LACE[i % len(LACE)]}.get(PEOPLE[k][11], DYES[i % len(DYES)]))); o['bottom'] = list(map(float, JEANS[i // 3 % len(JEANS)]))
 
 
 def folk_material(k, n):
@@ -442,6 +539,7 @@ def folk_material(k, n):
 
 
 JEANS = [(1, 1, 1), (.42, .42, .46), (.9, .82, .68), (.62, .66, .78)]
+LACE = [(1, 1, 1), (.42, 2.1, 2.2), (.62, 2.7, 1.2), (1.35, 3.7, 2.2), (1.3, 2.9, .75)]      # over the pink of the lace
 DYES = [(.86, .85, .80), (.10, .16, .30), (.42, .07, .07), (.12, .26, .16), (.55, .38, .10), (.05, .05, .055), (.40, .56, .70), (.62, .30, .36), (.30, .20, .42), (.80, .66, .46)]
 
 
@@ -477,8 +575,8 @@ def pack():
                 g = lambda a: d[f'{lod}_{n}_{a}']; V = (g('V') @ C.T).astype('<f4'); N = np.clip(np.round(g('N') @ C.T * 127), -127, 127).astype('i1'); W = g('W'); J = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, J, 1); w = np.round(w / w.sum(1, keepdims=True) * 255); w[:, 0] += 255 - w.sum(1); U = g('U') * (1, -1) + (0, 1); pad = lambda a, t: np.c_[a, np.zeros(len(a))].astype(t)
                 prim.append(dict(attributes=dict(POSITION=put(V, 'VEC3', min=V.min(0).tolist(), max=V.max(0).tolist()), NORMAL=put(pad(N, 'i1'), 'VEC4', True), TEXCOORD_0=put(np.round(np.clip(U, 0, 1) * 65535).astype('<u2'), 'VEC2', True), _BONE=put(J.astype('u1'), 'VEC4'), _WEIGHT=put(w.astype('u1'), 'VEC4', True), _DYE=put(pad(g('K') * 255, 'u1'), 'VEC4', True)), indices=put(g('F').ravel().astype('<u2' if len(V) < 65536 else '<u4'), 'SCALAR'), material=m0 + i))
             js['meshes'].append(dict(name=f'M_Folk{tag}{k}', primitives=prim)); js['nodes'].append(dict(name=f'M_Folk{tag}{k}', mesh=len(js['meshes']) - 1)); js['scenes'][0]['nodes'].append(len(js['nodes']) - 1)
-        M = d['M']; T = np.einsum('ij,abjk,kl->abil', C, M[..., :3, :3], R); q = np.concatenate([T, (M[..., :3, 3] @ C.T)[..., None]], -1); folk.append(dict(moves=put(q.reshape(-1, 4).astype('<f4'), 'VEC4'), stride=round(float(d['stride']), 3), dye=PEOPLE[k][11] not in ('batik', 'lace', 'keep'), fem=PEOPLE[k][0] == 'f'))
-    js['asset']['extras'] = dict(folk=folk, bones=len(BONES), rows=[WALK, IDLE, WAI]); js['accessors'], js['bufferViews'], js['buffers'] = acc, views, [dict(byteLength=len(blob) + -len(blob) % 4)]
+        M = d['M']; T = np.einsum('ij,abjk,kl->abil', C, M[..., :3, :3], R); q = np.concatenate([T, (M[..., :3, 3] @ C.T)[..., None]], -1); folk.append(dict(moves=put(q.reshape(-1, 4).astype('<f4'), 'VEC4'), stride=round(float(d['stride']), 3), dye=PEOPLE[k][11] not in ('batik', 'lace', 'keep', 'robe'), fem=PEOPLE[k][0] == 'f'))
+    js['asset']['extras'] = dict(folk=folk, bones=len(BONES), rows=[WALK, IDLE, WAI, SIT, RIDE]); js['accessors'], js['bufferViews'], js['buffers'] = acc, views, [dict(byteLength=len(blob) + -len(blob) % 4)]
     j = json.dumps(js, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); blob.extend(b'\0' * (-len(blob) % 4)); f = os.path.join(HERE, 'web', 'assets', 'folk.glb')
     with open(f, 'wb') as o: o.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(blob)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(blob), b'BIN\0') + blob)
     sizes = json.load(open(os.path.join(HERE, 'web', 'assets', 'sizes.json'))); sizes['folk.glb'] = os.path.getsize(f); json.dump(sizes, open(os.path.join(HERE, 'web', 'assets', 'sizes.json'), 'w'))
@@ -486,15 +584,15 @@ def pack():
 
 
 def library():
-    """humans.blend: every person frozen in five moments, for the stills made by sea.py."""
+    """humans.blend: every person frozen in several moments, for the stills made by sea.py and build.py."""
     for k in range(len(PEOPLE)):
-        for p in STILLS: still(k, p).use_fake_user = True
+        for p in STILLS + (SEATED if not PEOPLE[k][10] and k < VISITORS and 'elegant' not in PEOPLE[k][8] else ()) + ((WALK + 8, WALK + 12) if k in SELLERS else ()): still(k, p).use_fake_user = True
     d = np.load(f'{TMP}/diver.npz'); me = bpy.data.meshes.new('DiverBody'); me.from_pydata(d['V'].tolist(), [], d['F'].tolist()); me.materials.append(None); me.materials.append(None); me.polygons.foreach_set('material_index', d['face'].astype(int)); me['at'] = str(d['at']); me.use_fake_user = True
     for i in bpy.data.images: i.pack()
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'humans.blend'), compress=True); print('LIBRARY', len(bpy.data.meshes))
 
 
-STILLS = (1, 11, 21, WALK, WALK + 4)
+STILLS = (1, 11, 21, WALK, WALK + 4); SEATED = (WALK + IDLE + WAI, WALK + IDLE + WAI + 4, WALK + IDLE + WAI + SIT)
 if __name__ == '__main__':
     bpy.ops.wm.read_homefile(use_empty=True)
     if '--one' in sys.argv: make(int(get('--one')))

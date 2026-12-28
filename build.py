@@ -6,7 +6,8 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from kit import *
-from people import person, buddha, naga, OUTFITS
+from people import buddha, naga
+from humans import dye, VISITORS, MONK, SELLERS, WALK, IDLE, STILLS, SEATED
 
 assert bpy.app.background, 'this wipes the open file: run it with blender -b'
 bpy.ops.wm.read_homefile(use_empty=True)   # not read_factory_settings: that uninstalls extension wheels
@@ -445,9 +446,6 @@ def boat():
     q = np.linspace(-1, 1, 9)
     b.grid([[(x, .85 * k, 2.32 - .32 * k * k) for k in q] for x in np.linspace(-1.75, 2.15, 6)], 'f_b8862c')
     b.box(-.7, 0, .44, .35, 1.1, .2, 'wood'); b.box(.9, 0, .44, .35, 1.1, .2, 'wood')
-    for x, y, c in ((-.7, -.28, 'f_e8e6e0'), (-.7, .28, 'f_9a5560'), (.9, 0, 'f_3a5a80')):
-        b.push(x, y, .2, -pi / 2); person(b, c, sit=True); b.pop()
-    b.push(3.1, 0, .55, -pi / 2); person(b, 'f_2a3a4a', apron='f_5a4030'); b.pop()
     b.tube([(2.6, .3, 1.7), (3.6, .9, .1), (3.8, 1.05, -.5)], [.025, .025, .06], 'wood', 6)
     return b.mesh('Boat')
 
@@ -565,23 +563,50 @@ def wheel(b, x, y, r=.27, w=.055, spokes=6, metal='p_b8bcc0'):
         b.tube([(x, y + s * w * .9, r), (x, y + s * w * 1.3, r)], r * .17, metal, 12)
 
 
-DRIVER = dict(detail=.14) if WEB else {}      # drivers are copied a hundred times and pass quickly
+# ---------- people: bodies of humans.py. The browser gets only their places, since it moves them itself ----------
+CAST, FOLK, PR = [], {}, random.Random(11)
+if not WEB:
+    with bpy.data.libraries.load(os.path.join(HERE, 'humans.blend')) as (src, to):
+        to.meshes = [n for n in src.meshes if n.startswith('Folk')]
+    FOLK = {tuple(map(int, m.name[4:].split('_'))): m for m in to.meshes}
+SITTERS = sorted({k for k, p in FOLK if p == SEATED[0]}) or list(range(8))      # not in a tube skirt
 
 
-def persons(stride=1., **k):
-    """Ten walkers, six sitters and a monk; stride 0 stands still for the browser, which moves the limbs itself."""
-    walk, sit = [], []
-    for i, o in enumerate(OUTFITS):
-        b = B()
-        person(b, walk=(.55 + .4 * (i % 2)) * stride * (.35 if o.get('skirt') else 1.), look=i, **o, **k)      # short steps in a tube skirt
-        walk.append(b.mesh(f'Person{i}'))
-        if i < 6 and not k:
-            b = B()
-            person(b, o['shirt'], o['legs'] if o['legs'] != 'sinh' else 'f_22242c', sit=True, look=i, shorts=o.get('shorts', False))
-            sit.append(b.mesh(f'Seated{i}'))
-    b = B()
-    person(b, look=10, monk=True, **k)
-    return walk, sit, b.mesh('Monk')
+def human(k, pose, x, y, z, rot, sc=1., on=None):
+    """Person k frozen in one moment; on: the vehicle that carries them."""
+    if WEB:
+        return
+    o = put(FOLK[k, pose], 'People', x, y, z, rot, sc)
+    dye(o, k, PR.randrange(99)); o.parent = on
+
+
+def stroller(slot, x, y, z, rot, sc=1.):
+    k = (slot + 10 * PR.randrange(6)) % VISITORS
+    human(k, PR.choice(STILLS), x, y, z, rot, sc)
+
+
+def sitter(slot, x, y, z, rot):
+    k = SITTERS[(slot + PR.randrange(9)) % len(SITTERS)]; z += .03
+    CAST.append([x, y, z, rot, k, 2, -1]); human(k, SEATED[slot % 2], x, y, z, rot)
+
+
+def monk(x, y, z, rot, sc=1.):
+    CAST.append([x, y, z, rot, MONK, 0, -1]); human(MONK, WALK, x, y, z, rot, sc)
+
+
+def seller(goods, x, y, z, rot):
+    """Behind the stall at x, y. goods: which price list of the web app."""
+    k = SELLERS[(goods + int(abs(x))) % 2]; x, y = x + .3 * math.cos(rot) - .92 * math.sin(rot), y + .3 * math.sin(rot) + .92 * math.cos(rot)
+    CAST.append([x, y, z, rot, k, 0, goods]); human(k, PR.choice((WALK, WALK + 4, WALK + 8, WALK + 12)), x, y, z, rot)
+
+
+# where people sit in a vehicle that points to -x: x, y, z, person, 2 = sitting, 3 = hands on the bar, 0 = standing; as in web/app.js
+RIDERS = dict(TukTuk=[(-.60, 0, .41, 4, 3)], Scooter=[(.18, 0, .345, 0, 3)], ScooterRed=[(.18, 0, .37, 1, 3)], Boat=[(-.7, -.28, .235, 1, 2), (-.7, .28, .235, 7, 2), (.9, 0, .235, 5, 2), (3.1, 0, .50, 14, 0)])
+
+
+def crew(o):
+    for x, y, z, k, how in RIDERS[o.data.name]:
+        human(k, SEATED[2] if how == 3 else SEATED[k % 2] if how else WALK + 8, x, y, z, -pi / 2, on=o)
 
 
 def tuktuk():
@@ -626,11 +651,20 @@ def tuktuk():
     b.hull([(1.38, .56, .8, 1.42), (1.44, .6, .76, 1.48), (1.56, .6, .76, 1.48), (1.6, .56, .8, 1.42)], 'f_7a1420')
     b.box(1.66, 0, .4, .06, 1.32, .5, blue)
     b.hull([(-.72, .22, .5, .76), (-.68, .25, .46, .8), (-.4, .25, .46, .8), (-.36, .22, .5, .76)], 'f_7a1420')
-    b.push(-.55, 0, .3, -pi / 2); person(b, 'f_5a6a50', sit=True, **DRIVER); b.pop()
     return b.mesh('TukTuk')
 
 
-def scooter(col='p_d8d8d6', rider='f_3a4238'):
+HELMET = (-.02, 0, 1.495)      # middle of the rider's head
+
+
+def helmet(b, x, y, z):
+    """Open face, towards -x."""
+    a = np.linspace(-pi, pi, 33); low = 1.15 + .85 * smooth(.9, 1.5, abs(a))      # how far down each side goes: short over the face, long at the back
+    rows = [[(x - .148 * math.sin(t * l) * math.cos(q), y + .125 * math.sin(t * l) * math.sin(q), z + .015 + .14 * math.cos(t * l)) for q, l in zip(a, low)] for t in np.linspace(.03, 1, 12)]
+    b.grid(rows, 'p_202428')
+
+
+def scooter(col='p_d8d8d6', rider=True):
     """Step-through scooter, front towards -x."""
     b = B()
     wheel(b, -.62, 0, .24, .05, 5); wheel(b, .6, 0, .24, .055, 5)
@@ -658,7 +692,7 @@ def scooter(col='p_d8d8d6', rider='f_3a4238'):
     b.ball(.835, 0, .69, .03, .07, .035, 'taillight', 12, 7)
     b.tube([(.72, 0, .56), (.92, 0, .42)], .03, 'c_151515', 4, False, .3); b.box(.88, 0, .44, .015, .2, .13, 'line')
     if rider:
-        b.push(.2, 0, .26, -pi / 2); person(b, rider, sit=True, **DRIVER); b.ball(0, .012, 1.245, .125, .145, .13, 'p_202428', 16, 10); b.pop()
+        helmet(b, *HELMET)
     else:
         b.tube([(.0, .1, .27), (-.02, .2, .0)], .012, 'darkmetal', 5)
     return b.mesh('Scooter')
@@ -667,7 +701,7 @@ def scooter(col='p_d8d8d6', rider='f_3a4238'):
 def parked():
     out = []
     for i, c in enumerate(('p_2a3a6a', 'p_9a1c1c', 'p_202226')):
-        out.append(scooter(c, None)); out[-1].name = f'ParkedScooter{i}'
+        out.append(scooter(c, False)); out[-1].name = f'ParkedScooter{i}'
     return out
 
 
@@ -684,30 +718,55 @@ def awning(b, w, d, z, rise, a, c, stripes=10):
             b.grid([[(x + u * s, sy * (d + .01), z - h * (.12 + .06 * math.sin(pi * u))) for u in np.linspace(0, 1, 5)] for h in (0, 1)], m)
 
 
-def basket(b, x, y, z, col, kind):
+def shade(mat, f):
+    """The same colour, lighter or darker."""
+    return mat[:2] + ''.join('%02x' % min(255, int(int(mat[i:i + 2], 16) * f)) for i in (2, 4, 6))
+
+
+def lump(b, x, y, z, r, mat, n=14, m=8, tall=.94, dimple=.25):
+    """A fruit: round, with a hollow where the stalk was."""
+    t = np.linspace(-pi / 2, pi / 2, m + 1); a = np.arange(n) * 2 * pi / n
+    b.grid([[(x + r * math.cos(q) * math.cos(c), y + r * math.cos(q) * math.sin(c), z + r * tall * math.sin(q) - r * dimple * math.exp(-((pi / 2 - q) / .4) ** 2)) for c in a] for q in t], mat, True)
+
+
+def basket(b, x, y, z, col, kind, far=False):
     """A tray of goods: fruit, folded cloth or a heaped bowl."""
+    if far:
+        if kind == 1: b.box(x, y, z, .34, .25, .165, col)
+        else:
+            b.lathe([(.13, z), (.19, z + .08)], 'c_8a6238' if kind == 0 else 'p_dcdcda', x, y, 8, cap=False)
+            for k in range(4 if kind == 0 else 1): lump(b, x + .07 * math.cos(k * 1.57) * (kind == 0), y + .07 * math.sin(k * 1.57) * (kind == 0), z + .09, .08 if kind == 0 else .15, col, 6, 4, .94 if kind == 0 else .4, 0)
+        return
+    g = np.random.default_rng(int(abs(x * 97 + y * 31) * 10) + kind)
     if kind == 0:
         b.lathe([(.13, z), (.19, z + .07), (.175, z + .07), (.12, z + .03)], 'c_8a6238', x, y, 15, cap=False)
-        for k in range(6):
-            t = k * 2 * pi / 5 + x
-            r = .09 if k < 5 else 0
-            b.ball(x + r * math.cos(t), y + r * math.sin(t), z + (.085 if k < 5 else .145), .058, .058, .054, col, 13, 6)
+        for k in range(9):
+            t = k * 2 * pi / 5 + x + (k > 5) * .6
+            r, h = (.098, .085) if k < 5 else (0, .08) if k == 5 else (.052, .155)
+            m = shade(col, (.84, .94, 1.06)[g.integers(3)]); px, py = x + r * math.cos(t), y + r * math.sin(t)
+            lump(b, px, py, z + h, .056 * g.uniform(.92, 1.06), m)
+            b.tube([(px, py, z + h + .036), (px + .006, py, z + h + .056)], .0035, 'c_4a3a1c', 4)
     elif kind == 1:
-        for k in range(4):
-            b.box(x, y, z + k * .042, .34 - .02 * (k % 2), .25, .036, (col, CREAM, col, 'f_8a2438')[k])
+        for k in range(5):      # each piece folded over, not quite square on the last
+            w, d, h = .17 + g.uniform(-.008, .008), .125 + g.uniform(-.006, .006), z + k * .033
+            b.push(x, y, 0, g.uniform(-.07, .07))
+            b.hull([(-w, d * .86, h + .009, h + .025), (-w + .014, d, h, h + .034), (0, d * 1.01, h, h + .037), (w - .014, d, h, h + .034), (w, d * .9, h + .006, h + .028)], shade((col, CREAM, col, 'f_8a2438', col)[k], g.uniform(.86, 1.06)), 3, 16)
+            b.tube([(-w * .9, -d * 1.0, h + .017), (w * .9, -d * 1.0, h + .017)], .004, shade(CREAM, .8), 4)
+            b.pop()
     else:
-        b.lathe([(.07, z), (.15, z + .05), (.18, z + .11), (.165, z + .11)], 'p_dcdcda', x, y, 16, cap=False)
-        b.ball(x, y, z + .09, .155, .155, .07, col, 14, 7)
+        b.lathe([(.07, z), (.15, z + .05), (.18, z + .11), (.172, z + .113), (.165, z + .11)], 'p_dcdcda', x, y, 24, cap=False)
+        b.ball(x, y, z + .085, .155, .155, .06, shade(col, .8), 14, 7)
+        for k in range(26):
+            r, t = .142 * math.sqrt((k + .5) / 26), k * 2.4
+            lump(b, x + r * math.cos(t), y + r * math.sin(t), z + .088 + .058 * math.sqrt(1 - (r / .158) ** 2), .026 * g.uniform(.8, 1.2), shade(col, g.uniform(.78, 1.08)), 7, 4, .7, 0)
 
 
-def vendor(i):
-    b = B()
-    shirt, legs, apron, look = VEND[i]
-    b.push(.3, 1., 0); person(b, shirt, legs, apron=apron, look=look); b.pop()
-    return b.mesh(f'Vendor{i}')
-
-
-VEND = (('f_e8e6e0', 'f_22242c', 'f_5a4030', 9), ('f_9a5560', 'f_2f3f60', 'f_3a2a24', 6), ('f_4a5a4a', 'f_22242c', 'f_5a4030', 1), ('f_1c2430', 'f_1a1b20', 'f_6a4a30', 7))
+def display(kind, far=False):
+    """What lies on the table of a stall. Kept apart from it, so that the browser draws the fine one only close by."""
+    b = B(); goods = ('c_d89a30', 'c_c04828', 'c_e8dcc0', 'c_5a8a3a', 'c_a86ab0', 'c_d8c060')
+    for i in range(18):
+        basket(b, -1.13 + (i % 6) * .45, -.4 + (i // 6) * .38, .86 + .05 * (i // 6), goods[(i * 5 + kind) % 6], (i // 2 + kind) % 3, far)
+    return b.mesh(f'Goods{"Far" if far else ""}{kind}')
 
 
 def stall(name, col, kind=0):
@@ -718,9 +777,6 @@ def stall(name, col, kind=0):
     fold = 1 + .022 * np.where(np.arange(80) % 2, 1, -1)[:, None]
     b.grid([[(x, y, .84) for x, y in per], [(x, y, .72) for x, y in per * (1 + .3 * (fold - 1))], [(x, y, .04) for x, y in per * fold * (1.02, 1.03)]], cloth, True)
     b.box(0, 0, .83, 2.74, 1.24, .03, 'wood')
-    goods = ('c_d89a30', 'c_c04828', 'c_e8dcc0', 'c_5a8a3a', 'c_a86ab0', 'c_d8c060')
-    for i in range(18):
-        basket(b, -1.13 + (i % 6) * .45, -.4 + (i // 6) * .38, .86 + .05 * (i // 6), goods[(i * 5 + kind) % 6], (i // 2 + kind) % 3)
     if kind % 2 == 0:
         b.tube([(0, .3, 0), (0, .3, 2.75)], .03, 'wood', 10)
         n = 32
@@ -745,8 +801,6 @@ def stall(name, col, kind=0):
             b.grid([[(x + u * .17, .66 + .025 * math.sin(u * 7 + k) * (.3 + v), 2.08 - v * l) for u in np.linspace(-1, 1, 7)] for v in (0, .5, 1)], c)
     for x in (-.7, .7):
         b.tube([(x, -.1, 2.02), (x, -.1, 2.2)], .006, 'c_101010', 4); b.lathe([(.03, 2.06), (.13, 1.99), (.12, 1.985)], 'darkmetal', x, -.1, 14, cap=False); b.ball(x, -.1, 1.95, .05, .05, .065, 'bulb', 13, 7)
-    if not WEB:
-        b.push(.3, 1., 0); person(b, *VEND[kind % 3][:2], apron=VEND[kind % 3][2], look=VEND[kind % 3][3]); b.pop()
     return b.mesh(name)
 
 
@@ -780,8 +834,6 @@ def foodcart():
     awning(b, 2.4, .8, 2.14, .32, 'f_a83a2a', CREAM)
     for x in (-.5, .5):
         b.tube([(x, 0, 2.0), (x, 0, 2.4)], .006, 'c_101010', 4); b.ball(x, 0, 1.95, .05, .05, .065, 'bulb', 13, 7)
-    if not WEB:
-        b.push(.3, 1., 0); person(b, *VEND[3][:2], apron=VEND[3][2], look=VEND[3][3]); b.pop()
     return b.mesh('FoodCart')
 
 
@@ -1250,7 +1302,6 @@ for x, y, w, d in ((-4, 38, 8, 6), (-20, 22, 0, 0), (45, 14, 10, 6), (28, 12, 9,
 put(b, 'OldTown', name='LightPools')
 
 # ---------- people, market, traffic ----------
-WALK, SIT, MONK = persons(0. if WEB else 1.)
 b = B()
 for x in range(-96, 130, 6):      # garden lanterns on posts
     for y in (24, 33):
@@ -1262,7 +1313,7 @@ def crowd(n, x0, x1, y0, y1, z=0.06, keep=lambda x, y: True):
     while k < n:
         x, y = R.uniform(x0, x1), R.uniform(y0, y1)
         if keep(x, y):
-            put(R.choice(WALK), 'People', x, y, z, R.choice((pi / 2, -pi / 2, R.random() * 6)) + R.uniform(-.4, .4), R.uniform(.93, 1.07))
+            stroller(R.randrange(10), x, y, z, R.choice((pi / 2, -pi / 2, R.random() * 6)) + R.uniform(-.4, .4), R.uniform(.93, 1.07))
         k += 1
 crowd(75, 64, 124, -20, -6, keep=lambda x, y: not (x < 72 and y < -14))
 crowd(80, 126, 215, -23.2, -21.6, .16)
@@ -1272,14 +1323,17 @@ crowd(60, -80, 110, 22, 32, .08, free)
 crowd(25, -18.5, -11.5, -20, 24)
 cols = ('f_1f6a62', 'f_8a2438', 'f_a83a4a', 'f_3a8a4a', 'f_7a5aa0', 'f_e0b070', 'f_c86a28', 'f_2a5a90')
 ST = [stall(f'Stall{i}', c, i) for i, c in enumerate(cols)]
+GOODS = [display(i) for i in range(8)]
 CART = foodcart()
-VENDORS = [vendor(i) for i in range(4)] if WEB else []
 def stalls(x0, x1, y, rot, step=3.6, z=.06, light=13):
     x, k = x0, 0
     while x < x1:
-        put(CART if k % 7 == 5 else ST[(k * 3 + int(abs(y))) % 8], 'Market', x, y, z, rot)
-        if WEB:
-            put(VENDORS[3 if k % 7 == 5 else (k * 3 + int(abs(y))) % 8 % 3], 'Market', x, y, z, rot)
+        i = (k * 3 + int(abs(y))) % 8
+        put(CART if k % 7 == 5 else ST[i], 'Market', x, y, z, rot)
+        if k % 7 != 5:
+            CAST.append([x, y, z, rot, i, -1, -1])      # state -1: not a person but goods
+            if not WEB: put(GOODS[i], 'Market', x, y, z, rot)
+        seller(3 if k % 7 == 5 else i % 3, x, y, z, rot)
         if k % max(1, int(light / step)) == 0:
             LIGHTS.append(((x, y + (1.2 if rot else -1.2), 2.3), 110, (1, .68, .38), .15))
         x += step + R.uniform(-.2, .3); k += 1
@@ -1312,7 +1366,7 @@ def singha():
     for s in (-1, 1):
         b.tube([(s * .24, -.22, z + 1.1), (s * .27, -.5, z + .55), (s * .27, -.55, z + .08)], [.17, .13, .11], w, 10); b.ball(s * .27, -.66, z + .09, .14, .22, .1, w, 10, 6)
         b.ball(s * .36, .42, z + .35, .2, .42, .36, w, 14, 9); b.ball(s * .4, .02, z + .1, .13, .26, .11, w, 10, 6)
-        b.ball(s * .15, -.62, z + 1.96, .06, .05, .06, 'goldlit', 10, 6); b.ball(s * .15, -.665, z + 1.96, .028, .02, .03, 'hair', 6, 5)
+        b.ball(s * .15, -.62, z + 1.96, .06, .05, .06, 'goldlit', 10, 6); b.ball(s * .15, -.665, z + 1.96, .028, .02, .03, 'c_101010', 6, 5)
         b.tube([(s * .22, -.2, z + 2.08), (s * .34, -.12, z + 2.25), (s * .36, 0, z + 2.42)], [.1, .07, .01], w, 8)
     for k in range(5):
         a = -.9 + k * .45
@@ -1398,27 +1452,26 @@ for i in range(44):
     put(PARK[i % 3], 'Traffic', 44 + i * 1.15 + (i // 9) * 16, -33.9, .05, pi / 2 + R.uniform(-.12, .12))
 # image 2 foreground
 for x, y, r in ((57.2, -20.6, 2), (58, -20, 2.2), (60.5, -19, 2.1), (61.4, -18.2, 1.9), (63, -20.5, -1), (66, -19.5, -1.2), (67.5, -20.2, 2), (70, -18.8, 1.8)):
-    put(R.choice(WALK), 'People', x, y, .06, r)
+    stroller(R.randrange(10), x, y, .06, r)
 put(CART, 'Market', 59.4, -34.9, .16, pi / 2 + pi)
-if WEB:
-    put(VENDORS[3], 'Market', 59.4, -34.9, .16, pi / 2 + pi)
-put(R.choice(WALK), 'People', 58, -34.5, .16, 1.2)
+seller(3, 59.4, -34.9, .16, pi / 2 + pi)
+stroller(R.randrange(10), 58, -34.5, .16, 1.2)
 # visitors before the red-walled hall: distance in front, sideways, turn
-for me, d, s, r in ((WALK[3], 24, 1.3, 2.15), (WALK[1], 24.6, 2.2, 2.3), (WALK[8], 21.8, 3.7, 2.1), (WALK[9], 26.5, 5.6, 1.7), (MONK, 22.6, 5., .7)):
-    put(me, 'People', 19 - .84 * d - .54 * s, 55.3 - .54 * d + .84 * s, .01, r)
+for k, d, s, r in ((9, 24, 1.3, 2.15), (1, 24.6, 2.2, 2.3), (8, 21.8, 3.7, 2.1), (4, 26.5, 5.6, 1.7), (MONK, 22.6, 5., .7)):
+    human(k, WALK, 19 - .84 * d - .54 * s, 55.3 - .54 * d + .84 * s, .01, r)
 if not WEB:      # and inside it, before the altar
-    for me, d, s, r in ((WALK[3], 5.2, 1.5, 2.2), (WALK[1], 5., 2.3, 2.05), (MONK, 7.6, -2.5, -.2)):
-        put(me, 'People', 19 + .84 * d - .54 * s, 55.3 + .54 * d + .84 * s, 1.71, r)
+    for k, d, s, r in ((9, 5.2, 1.5, 2.2), (1, 5., 2.3, 2.05), (MONK, 7.6, -2.5, -.2)):
+        human(k, WALK, 19 + .84 * d - .54 * s, 55.3 + .54 * d + .84 * s, 1.71, r)
 # terrace visitors
 for x, y, r in ((-2.2, 17.8, 2.9), (-1.2, 17., 3.1), (-.3, 16.2, 3.3), (-15.5, 36, 0), (-13.8, 36.5, 0), (-9.5, 41, 3), (-11.5, 44, .3), (-12.5, 47, 3), (-10.8, 49, 2.8), (-16, 52, 1), (-14.5, 55, 2), (-20, 56, 0), (-10.8, 57, 3)):
-    put(R.choice(WALK), 'People', *terr(x, y), TZ, r + TA)
+    stroller(R.randrange(10), *terr(x, y), TZ, r + TA)
 for x in (-11.9, -10.6):
-    put(MONK, 'People', *terr(x, 30.6 if x < -11 else 30.2), TZ, 2.9 + TA, 1.03)
+    monk(*terr(x, 30.6 if x < -11 else 30.2), TZ, 2.9 + TA, 1.03)
 for x, y, r in ((-7.2, 16.4, 2.4), (-6.3, 17.7, 2.5), (-5.5, 18.8, 2.4), (-4.2, 26.4, -1), (-3.6, 27.3, -1), (-11.4, 29.9, 1.6), (-11.1, 31.2, 1.6)):
-    put(R.choice(SIT), 'People', *terr(x, y), TZ, r + TA)
+    sitter(R.randrange(6), *terr(x, y), TZ, r + TA)
 for x, y in ((-4, -4), (0, -4), (4, -4), (4, -.5), (-4, 0)):
     for s in (-1, 1):
-        put(R.choice(SIT), 'People', *terr(px + x + .85 * s, py + y + .1 * s), TZ + .3, TA + .15 - s * pi / 2)
+        sitter(R.randrange(6), *terr(px + x + .85 * s, py + y + .1 * s), TZ + .3, TA + .15 - s * pi / 2)
 
 # ---------- buildings ----------
 def thai_text(word, mat, size=.62):
@@ -1561,21 +1614,19 @@ for c, x, y, wpx, yaw, me in ((0, 240, 175, 125, .5, D), (0, 1625, 187, 90, 2.7,
     d = 7 * CAM[c].data.lens / 36 * 2000 / wpx
     put(me, 'Aircraft', *ray(c, x, y, d), CAM[c].rotation_euler.z + yaw)
 
-if os.environ.get('PEOPLE_KEYS'):      # only the list of people was wanted
-    sys.exit(0)
+for c in ('Traffic', 'Boats'):
+    for o in list(bpy.data.collections[c].objects):
+        if o.data.name in RIDERS: crew(o)
 
 # ================= browser export =================
 if WEB:
     import json
     out = os.path.join(HERE, 'web', 'assets')
     os.makedirs(out, exist_ok=True)
-    skip = ('Person', 'Monk', 'Car', 'TukTuk', 'Scooter', 'MonorailTrain', 'Boat')
-    cols = ('Terrain', 'OldTown', 'Towers', 'Transit', 'HillTemple', 'Terrace', 'Trees', 'Market', 'City', 'Traffic', 'People')
+    skip = ('Car', 'TukTuk', 'Scooter', 'MonorailTrain', 'Boat')
+    cols = ('Terrain', 'OldTown', 'Towers', 'Transit', 'HillTemple', 'Terrace', 'Trees', 'Market', 'City', 'Traffic')
     static = [o for c in cols for o in bpy.data.collections[c].objects if not o.data.name.startswith(skip)]
-    near, _, nearmonk = persons(0., detail=1.)
-    far, _, farmonk = persons(0., detail=.12)
-    fine, _, finemonk = persons(0., detail=2.)
-    movers = {**{f'Walker{i}': m for i, m in enumerate(near + [nearmonk])}, **{f'WalkerFar{i}': m for i, m in enumerate(far + [farmonk])}, **{f'Car{i}': m for i, m in enumerate(CARS)}, 'TukTuk': TUK, 'ScooterA': SCOOT, 'ScooterB': SCOOT2,
+    movers = {**{m.name: m for m in GOODS + [display(i, True) for i in range(8)]}, **{f'Car{i}': m for i, m in enumerate(CARS)}, 'TukTuk': TUK, 'ScooterA': SCOOT, 'ScooterB': SCOOT2,
               'Boat': BOAT, 'AirTaxi': drone('AirTaxiBody', False), 'Rotor': rotor(), 'HoverCar': FL_, **{f'TrainCar{i}': train(i) for i in range(3)}, **{f'Lantern_{k}': m for k, m in LAN.items()}}
     movers = [put(m, 'Movers', name='M_' + k) for k, m in movers.items()]
     def export(objs, name):
@@ -1590,13 +1641,12 @@ if WEB:
     export([o for o in static if o.users_collection[0] not in big], 'city.glb')
     export([o for o in static if o.users_collection[0] in big], 'towers.glb')
     export(movers, 'movers.glb')
-    export([put(m, 'Movers', name=f'M_WalkerFine{i}') for i, m in enumerate(fine + [finemonk])], 'people_hd.glb')
     v = lambda p: [round(float(p[0]), 2), round(float(p[2]), 2), round(-float(p[1]), 2)]     # Blender z-up -> three.js y-up
     lane = lambda pts: [v((*terr(x, y), TZ)) for x, y in pts]
-    json.dump(dict(rail=[v((x, y, z + .1)) for (x, y), z in zip(RAIL, np.full(len(RAIL), 12.5))], lights=[[*v(p), round(w), *c] for p, w, c, _ in LIGHTS],
+    json.dump(dict(cast=[[*v(p[:3]), round(p[3] % (2 * pi), 2), *p[4:]] for p in CAST], riders={n: [[*v(p[:3]), *p[3:]] for p in q] for n, q in RIDERS.items()}, rail=[v((x, y, z + .1)) for (x, y), z in zip(RAIL, np.full(len(RAIL), 12.5))], lights=[[*v(p), round(w), *c] for p, w, c, _ in LIGHTS],
                    terrace=lane([(3, 8), (0, 14), (-3.5, 21), (-7.2, 27.5), (-9.6, 31), (-9.8, 37), (-12.5, 45), (-15.6, 49), (-16, 56), (-19, 58)]),
                    temples=[[*v((x, y, z)), round(r, 3), round(cx, 2), round(-cy, 2), round(hw, 2), round(hl, 2), round(h, 2)] for x, y, z, r, cx, cy, hw, hl, h in TEMPLES], terraceSpawn=v((*terr(1.5, 5), TZ)), hill=v((125, 440, float(height(125, 440))))), open(os.path.join(out, 'scene.json'), 'w'))
-    json.dump({f: os.path.getsize(os.path.join(out, f)) for f in ('city.glb', 'towers.glb', 'movers.glb', 'scene.json')}, open(os.path.join(out, 'sizes.json'), 'w'))
+    json.dump({f: os.path.getsize(os.path.join(out, f)) for f in ('city.glb', 'towers.glb', 'movers.glb', 'scene.json', 'folk.glb')}, open(os.path.join(out, 'sizes.json'), 'w'))
     sys.exit(0)
 
 # ================= lighting =================

@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bmesh, json, time
 from kit import *
 from promo import node, QUALITY
-from humans import dye
+from humans import dye, STILLS
 QUALITY = {**QUALITY, 'look': (1280, 64)}
 
 SHOTS = {      # position, heading (0 = east, 90 = north), pitch, focal length as a share of the picture width
@@ -723,7 +723,7 @@ def build():
     people = []
     if not WEB:      # the visitors, frozen in five moments each
         with D.libraries.load(os.path.join(HERE, 'humans.blend')) as (src, to): to.meshes = [n for n in src.meshes if n.startswith('Folk')]
-        people = [[m for m in to.meshes if m.name.startswith(f'Folk{i}_')] for i in range(12)]; assert all(people)
+        people = [[m for m in to.meshes if m.name.split('.')[0] in {f'Folk{i}_{p}' for p in STILLS}] for i in range(12)]; assert all(people)
     trees = [mesh('Tree_A'), mesh('Tree_C')]
     gone = {'People', 'Market', 'Traffic', 'Lanterns', 'Aircraft', 'Boats', 'Promo cameras', 'Cameras'}
 

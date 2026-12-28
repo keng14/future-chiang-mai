@@ -26,7 +26,7 @@ const WORDS = {
     stalls: [['ผลไม้และดอกไม้', ['ลำไย', 40], ['สตรอว์เบอร์รี', 50], ['มะม่วง', 35], ['พวงมาลัย', 20]], ['ผ้าทอล้านนา', ['ผ้าซิ่น', 250], ['เสื้อหม้อห้อม', 180], ['ผ้าพันคอ', 120], ['ร่มกระดาษ', 150]], ['งานฝีมือ', ['กระเป๋าปัก', 160], ['ช้างไม้แกะสลัก', 140], ['กำไลเงิน', 220], ['พวงมาลัย', 20]], ['รถเข็นอาหาร', ['ข้าวซอย', 50], ['ไส้อั่ว', 40], ['ข้าวเหนียวมะม่วง', 60], ['ชาไทย', 30]]],
     tour: [[-90, 'คูเมืองทางซ้ายล้อมเมืองเก่าทั้งสี่ด้าน มีเรือนั่งชมเมืองได้'], [-22, 'มองข้ามกำแพงเข้าไป จะเห็นเจดีย์ทองกับวิหารหลังคาซ้อนชั้น'], [18, 'ลึกเข้าไปคือเจดีย์อิฐโบราณที่ยอดหักไป'], [56, 'ย่านถนนคนเดิน ลงไปชิมข้าวซอยกับไส้อั่วได้'], [92, 'ประตูเมือง ลานด้านหน้าใช้จัดตลาดและงานเทศกาล'], [190, 'หอคอยสวนแนวตั้งของเมืองใหม่ เดี๋ยวเรากลับรถแล้วชมอีกฝั่งครับ']],
     menu: 'เมนู', autohide: 'ซ่อนเมนูอัตโนมัติ', people: 'คน', lanterns: 'โคมลอย', cars: 'รถ', hand: 'ควบคุมด้วยท่ามือ', goHand: 'เข้าเมืองด้วยท่ามือ', handWhere: 'ท่ามือใช้กล้องได้เมื่อเปิดเว็บนี้โดยตรงผ่าน https ในหน้านี้กล้องถูกปิดไว้',
-    detail: 'ความละเอียดโมเดล', details: ['ต่ำ', 'กลาง', 'สูง'], picture: 'คุณภาพภาพ', pictures: ['อัตโนมัติ', 'ต่ำ', 'กลาง', 'สูง', 'สูงสุด'], fetching: 'กำลังโหลดโมเดลละเอียด…', noHd: 'โหลดโมเดลละเอียดไม่ได้ ลองใหม่อีกครั้ง', private: 'ใช้กล้องหน้า ภาพประมวลผลในเครื่องนี้ ไม่ถูกส่งออก',
+    detail: 'ความละเอียดโมเดล', details: ['ต่ำ', 'กลาง', 'สูง'], picture: 'คุณภาพภาพ', pictures: ['อัตโนมัติ', 'ต่ำ', 'กลาง', 'สูง', 'สูงสุด'], private: 'ใช้กล้องหน้า ภาพประมวลผลในเครื่องนี้ ไม่ถูกส่งออก',
     handLoad: 'กำลังเปิดกล้อง…', handOff: 'เปิดกล้องไม่ได้ ตรวจสิทธิ์กล้องของเบราว์เซอร์', handNet: 'โหลดตัวอ่านท่ามือไม่ได้ ตรวจอินเทอร์เน็ต', handNone: 'ยกมือให้กล้องเห็น',
     signs: { Pointing_Up: ['ชี้นิ้วขึ้น', 'เดินหน้า เอียงมือเพื่อเลี้ยว'], Thumb_Down: ['นิ้วโป้งลง', 'ถอยหลัง'], Open_Palm: ['แบมือ', 'เลื่อนเป้า ไปสุดขอบเพื่อหันมอง'], Closed_Fist: ['กำมือ', 'เลือกสิ่งที่เป้าชี้'], Zoom_In: ['กางโป้งกับชี้', 'ซูมเข้า'], Zoom_Out: ['จีบโป้งกับชี้', 'ซูมออก'], Thumb_Up: ['นิ้วโป้งขึ้น', 'โต้ตอบ ขึ้นหรือลงรถ'], Victory: ['ชูสองนิ้ว', 'ปล่อยโคม'], ILoveYou: ['ท่ารักนะ', 'บิน'] },
     pickTheme: 'เลือกโลกที่จะเข้าไป', city: 'เชียงใหม่แห่งอนาคต', citySub: 'วัดทอง ตลาด โคมลอย และหอคอยสวน', under: 'เชียงใหม่โลกใต้น้ำ', underSub: 'อุโมงค์แก้ว ปะการัง และเรือดำน้ำ', langBack: 'เปลี่ยนภาษา',
@@ -66,7 +66,7 @@ const WORDS = {
     stalls: [['Fruit and flowers', ['Longan', 40], ['Strawberries', 50], ['Mango', 35], ['Garland', 20]], ['Lanna cloth', ['Sinh skirt', 250], ['Indigo shirt', 180], ['Scarf', 120], ['Paper umbrella', 150]], ['Crafts', ['Embroidered bag', 160], ['Carved elephant', 140], ['Silver bangle', 220], ['Garland', 20]], ['Food cart', ['Khao soi', 50], ['Sai ua sausage', 40], ['Mango sticky rice', 60], ['Thai tea', 30]]],
     tour: [[-90, 'The moat on the left runs around all four sides of the old town. You can take a boat on it.'], [-22, 'Over the wall you can see the golden chedi and halls with tiered roofs.'], [18, 'Further in stands the ancient brick chedi with its broken top.'], [56, 'The walking street. Hop off to try khao soi and sai ua.'], [92, 'The city gate. The plaza in front hosts markets and festivals.'], [190, 'The garden towers of the new city. We will turn around soon and see the other side.']],
     menu: 'Menu', autohide: 'Hide menus automatically', people: 'People', lanterns: 'Sky lanterns', cars: 'Cars', hand: 'Hand gestures', goHand: 'Enter with hand control', handWhere: 'Hand control needs the camera, which works when this site is opened directly over https. This page blocks it.',
-    detail: 'Model detail', details: ['Low', 'Medium', 'High'], picture: 'Picture quality', pictures: ['Automatic', 'Low', 'Medium', 'High', 'Highest'], fetching: 'Loading detailed models…', noHd: 'Could not load the detailed models. Try again', private: 'Uses the front camera. Pictures stay on this device.',
+    detail: 'Model detail', details: ['Low', 'Medium', 'High'], picture: 'Picture quality', pictures: ['Automatic', 'Low', 'Medium', 'High', 'Highest'], private: 'Uses the front camera. Pictures stay on this device.',
     handLoad: 'Starting camera…', handOff: 'Cannot open the camera. Check the browser permission', handNet: 'Cannot load the gesture reader. Check the internet', handNone: 'Show your hand to the camera',
     signs: { Pointing_Up: ['Point up', 'Walk, move sideways to turn'], Thumb_Down: ['Thumb down', 'Walk back'], Open_Palm: ['Open hand', 'Move the pointer, to the edge to turn'], Closed_Fist: ['Fist', 'Select what the pointer is on'], Zoom_In: ['Thumb and finger apart', 'Zoom in'], Zoom_Out: ['Thumb and finger pinched', 'Zoom out'], Thumb_Up: ['Thumb up', 'Interact, board, get off'], Victory: ['Two fingers', 'Release a lantern'], ILoveYou: ['Love sign', 'Fly'] },
     pickTheme: 'Choose a world to enter', city: 'Futuristic Chiang Mai', citySub: 'Golden temples, a market, sky lanterns and garden towers', under: 'Underwater World Chiang Mai', underSub: 'A glass tunnel, coral reefs and submarines', langBack: 'Change language',
@@ -219,14 +219,14 @@ function noiseMap(n = 256) {
 U.uNoise = { value: noiseMap() };
 
 /** People with a real skeleton: every corner follows four bones, whose places are read from a picture of the baked movements (one row per moment). */
-const FOLK = (walk, idle, wai, bones) => `attribute vec2 aPhase;attribute vec3 aTop,aLow;attribute vec4 _bone,_weight,_dye;uniform highp sampler2D uMoves;varying vec3 vDye;varying float vSkin;mat4 gBone;
+const FOLK = (walk, idle, wai, sit, ride, bones) => `attribute vec2 aPhase;attribute vec3 aTop,aLow;attribute vec4 _bone,_weight,_dye;uniform highp sampler2D uMoves;varying vec3 vDye;varying float vSkin;mat4 gBone;
   void moment(float row,float k,inout vec4 a,inout vec4 b,inout vec4 c){if(k<=0.)return;int y=int(row);for(int i=0;i<4;i++){float w=_weight[i]*k;if(w<=0.)continue;int x=int(_bone[i]+.5)*3;
     a+=w*texelFetch(uMoves,ivec2(x,y),0);b+=w*texelFetch(uMoves,ivec2(x+1,y),0);c+=w*texelFetch(uMoves,ivec2(x+2,y),0);}}
   void round2(float at,float n,float first,float k,inout vec4 a,inout vec4 b,inout vec4 c){float f=fract(at)*n,i=floor(f);moment(first+mod(i,n),k*(1.-f+i),a,b,c);moment(first+mod(i+1.,n),k*(f-i),a,b,c);}
-  void pose(){vec4 a=vec4(0.),b=a,c=a;float wai=clamp(-aPhase.y,0.,1.),am=wai>0.?smoothstep(0.,.3,wai):clamp(aPhase.y,0.,1.);
+  void pose(){vec4 a=vec4(0.),b=a,c=a;if(aPhase.y>1.5)round2(uTime*.13+aPhase.x*.37,${sit}.,${walk + idle + wai}.+(aPhase.y-2.)*${sit}.,1.,a,b,c);else{float wai=clamp(-aPhase.y,0.,1.),am=wai>0.?smoothstep(0.,.3,wai):clamp(aPhase.y,0.,1.);
     round2(uTime*.11+aPhase.x*.37,${idle}.,${walk}.,1.-am,a,b,c);
     if(wai>0.){float f=wai*${wai - 1}.,i=min(floor(f),${wai - 2}.);moment(${walk + idle}.+i,am*(1.-f+i),a,b,c);moment(${walk + idle + 1}.+i,am*(f-i),a,b,c);}
-    else round2(aPhase.x*.159155,${walk}.,0.,am,a,b,c);
+    else round2(aPhase.x*.159155,${walk}.,0.,am,a,b,c);}
     gBone=transpose(mat4(a,b,c,vec4(0.,0.,0.,1.)));vDye=mix(vec3(1.),aTop,_dye.r)*mix(vec3(1.),aLow,_dye.g);vSkin=_dye.b;}\n`;
 /** Adds lamp light, world-space grime, wet reflections and vertex motion to a glTF material. */
 function patch(m, o = {}) {
@@ -234,32 +234,14 @@ function patch(m, o = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     if (o.folk) s.uniforms.uMoves = m.uMoves;
-    s.vertexShader = `varying vec3 vW;uniform float uTime,uGrow;${o.walk ? 'attribute vec2 aPhase;varying vec3 vP;' : ''}${o.foliage ? 'varying float vAo;' : ''}
+    s.vertexShader = `varying vec3 vW;uniform float uTime,uGrow;${o.foliage ? 'varying float vAo;' : ''}${o.fabric ? 'varying vec3 vL;' : ''}
       mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}\n${o.folk ? FOLK(...o.folk) : ''}` + s.vertexShader
       .replace('#include <uv_vertex>', '#include <uv_vertex>' + (o.folk ? '\npose();' : ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + (o.folk ? '\nobjectNormal=mat3(gBone)*objectNormal;' : ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>' + (o.folk ? '\ntransformed=(gBone*vec4(transformed,1.)).xyz;' : ''))
       .replace('#include <uv_vertex>', '#include <uv_vertex>' + (o.scroll ? `\nvMapUv.y+=uTime*${o.scroll.toFixed(3)};` : ''))
       .replace('#include <project_vertex>', `
-        ${o.walk ? `
-        vP=transformed;float ph=aPhase.x,am=max(0.,aPhase.y),wai=max(0.,-aPhase.y),sn=sin(ph)*am;
-        float sd=clamp(transformed.x/${o.skirt ? '.05' : 'mix(.010,.05,smoothstep(.74,.88,transformed.y))'},-1.,1.),ln=${o.skirt ? '.28' : '1.'};
-        float hip=1.-smoothstep(.74,1.0,transformed.y),aw=smoothstep(.178,.225,abs(transformed.x))*max(step(.70,transformed.y),step(.2,abs(transformed.x)))*step(transformed.y,1.47);
-        if(aw<.5&&vP.y<1.0){
-          float ft=max(0.,sn*sd)*.30*ln*smoothstep(.14,.09,vP.y);transformed.yz=rot(-ft)*(transformed.yz-vec2(.10,0.))+vec2(.10,0.);
-          float kn=max(0.,-cos(ph*sd+1.57*(1.-sd)))*.85*am*ln*smoothstep(.57,.43,vP.y);
-          transformed.yz=rot(kn)*(transformed.yz-vec2(.5,0.))+vec2(.5,0.);
-          transformed.yz=rot(-sn*sd*.47*ln*hip)*(transformed.yz-vec2(.93,0.))+vec2(.93,0.);}
-        if(aw>0.){float eb=(.16+am*(.22+.22*max(0.,-sn*sd)))*smoothstep(1.21,1.10,vP.y);
-          eb=mix(eb,2.2*smoothstep(1.21,1.10,vP.y),wai);transformed.x-=sign(vP.x)*wai*aw*.60*clamp(1.165-vP.y,0.,.42);
-          transformed.yz=rot(-eb*aw)*(transformed.yz-vec2(1.165,0.))+vec2(1.165,0.);
-          transformed.yz=rot((sn*sd*.42-.38*wai)*aw)*(transformed.yz-vec2(1.41,0.))+vec2(1.41,0.);}
-        float up=smoothstep(.9,1.35,vP.y)*(1.-smoothstep(1.48,1.56,vP.y));
-        transformed.xz=rot(sn*.10*up)*transformed.xz;
-        transformed.z+=(.03*am+.26*wai)*max(0.,transformed.y-.95);
-        transformed.x+=cos(ph)*.014*am*smoothstep(.1,.95,transformed.y);
-        transformed.y+=abs(cos(ph))*.028*am+(1.-am)*.003*sin(uTime*1.6+ph)*smoothstep(1.,1.4,transformed.y);` : ''}
-        ${o.foliage ? 'vAo=vColor.g;' : ''}
+        ${o.foliage ? 'vAo=vColor.g;' : ''}${o.fabric ? 'vL=position;' : ''}
         vec4 wp=vec4(transformed,1.);
         #ifdef USE_INSTANCING
         wp=instanceMatrix*wp;
@@ -277,7 +259,7 @@ function patch(m, o = {}) {
         transformed+=${o.wind.toFixed(3)}*gust*vec3(sin(uTime*2.1+vW.x*.9+vW.y),.4*sin(uTime*3.3+vW.z*1.3),cos(uTime*1.7+vW.z*.8+vW.y*.7));` : ''}
         ${o.flag ? 'transformed.z+=sin(uTime*3.4+vW.y*1.3+vW.x*2.)*.22;transformed.x+=sin(uTime*2.3+vW.y*.8)*.12;' : ''}
         #include <project_vertex>`);
-    s.fragmentShader = `${o.walk ? 'varying vec3 vP;' : ''}${o.folk ? 'varying vec3 vDye;varying float vSkin;' : ''}${o.foliage ? 'varying float vAo;' : ''}uniform vec3 uSun,uSunC;varying vec3 vW;uniform float uTime,uNight,uMirrorOn;uniform sampler2D uGlow,uMirror,uNoise;uniform mat4 uMirrorVP;uniform vec4 uHall,uHallS,uBoat[5];float gWet=0.;
+    s.fragmentShader = `${o.folk ? 'varying vec3 vDye;varying float vSkin;' : ''}${o.foliage ? 'varying float vAo;' : ''}${o.fabric ? 'varying vec3 vL;' : ''}uniform vec3 uSun,uSunC;varying vec3 vW;uniform float uTime,uNight,uMirrorOn;uniform sampler2D uGlow,uMirror,uNoise;uniform mat4 uMirrorVP;uniform vec4 uHall,uHallS,uBoat[5];float gWet=0.;
       vec2 hallAt(){vec2 d=vW.xz-uHall.xy;return vec2(dot(d,vec2(uHall.z,-uHall.w)),dot(d,vec2(-uHall.w,-uHall.z)));}
       float inHall(){vec2 q=abs(hallAt());return step(q.x,uHallS.x-.2)*step(q.y,uHallS.y-.2)*step(uHallS.z-.15,vW.y)*step(vW.y,uHallS.w);}
       vec3 mirrorAt(vec2 off){vec4 q=uMirrorVP*vec4(vW,1.);return texture2D(uMirror,clamp(q.xy/q.w*.5+.5+off,.002,.998)).rgb;}
@@ -290,6 +272,7 @@ function patch(m, o = {}) {
           dirt+=(1.-up)*smoothstep(1.5,.0,vW.y+mid)*.55*step(-.5,vW.y);
           diffuseColor.rgb*=mix(vec3(1.12),vec3(.34,.30,.25),clamp(dirt*${grime.toFixed(2)},0.,.85));
           float near=smoothstep(26.,3.,distance(vW,cameraPosition));if(near>0.)diffuseColor.rgb*=1.+near*((texture2D(uNoise,gp*.83).g-.5)*.42+(texture2D(uNoise,gp*3.1).g-.5)*.34);}` : ''}
+        ${o.fabric ? 'vec2 cl=vec2(vL.x+vL.z*.83,vL.y+vL.z*.31);float wear=texture2D(uNoise,cl*.43).r,crease=texture2D(uNoise,cl*vec2(1.9,.7)).g,weave=texture2D(uNoise,cl*13.).g,seen=smoothstep(14.,2.,distance(vW,cameraPosition));diffuseColor.rgb*=.80+.34*wear+.16*(crease-.5)+.30*seen*(weave-.5);' : ''}
         ${SEA && grime && !o.leaf ? ALGAE : ''}
         ${o.polyps ? POLYPS : ''}
         ${wet ? `{float p=texture2D(uNoise,vW.xz*.021+.13).r;gWet=smoothstep(.55,.66,p-.045*(1.-uNight))*${wet.toFixed(2)};diffuseColor.rgb*=1.-.5*gWet;}` : ''}`)
@@ -300,22 +283,20 @@ function patch(m, o = {}) {
       .replace('#include <alphatest_fragment>', (o.foliage ? `{vec2 dx=dFdx(vMapUv)*512.,dy=dFdy(vMapUv)*512.;diffuseColor.a*=1.+.28*max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));}\n` : '') + '#include <alphatest_fragment>')      // keeps far leaves from thinning out
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${o.foliage ? 'normal=normalize(vNormal);' : ''}
+        ${o.fabric ? 'normal=normalize(normal+vec3(texture2D(uNoise,cl*vec2(1.9,.7)).rg-.5,0.)*.12*smoothstep(1.4,1.8,vL.y)+vec3(texture2D(uNoise,cl*17.).gr-.5,0.)*.22*seen);' : ''}
         ${o.polyps ? `{vec2 q=(vW.xz+vW.y*vec2(.7,-.6))*2.3;vec2 f=texture2D(uNoise,q).rg-.5,w=texture2D(uNoise,q*3.7).gr-.5;normal=normalize(normal+(vec3(f,0.)*.9+vec3(w,0.)*.7)*exp(-distance(vW,cameraPosition)*.05));}` : ''}
         ${o.ripples ? `{vec2 q=vW.xz+(texture2D(uNoise,vW.xz*.06).rg-.5)*2.6;float s=cos(dot(q,vec2(5.2,8.4)))*.30*exp(-distance(vW,cameraPosition)*.045);normal=normalize(normal+(viewMatrix*vec4(s*.53,0.,s*.85,0.)).xyz);diffuseColor.rgb*=1.+s*.55;}` : ''}
-        ${o.cloth ? `{vec3 q=vP;float hr=smoothstep(1.56,1.60,q.y);
-          vec2 a=vec2(atan(q.x,q.z+.001)*.16,q.y),f=texture2D(uNoise,mix(a*vec2(1.1,2.3)+q.x*.4,vec2(a.x*9.,q.y*.5),hr)).rg-.5,w=texture2D(uNoise,a*vec2(14.,9.)).gr-.5;
-          normal=normalize(normal+(viewMatrix*vec4(f.x,f.y*.8,f.x-f.y,0.)).xyz*mix(.10,.22,hr)+vec3(w,0.)*.12);diffuseColor.rgb*=.98+mix(.05,.16,hr)*f.y+.07*w.x;}` : ''}
         ${o.leaf ? `{vec2 gc=vec2(vW.x+vW.z*.83,vW.y)*2.6;vec2 id=floor(gc);vec3 j=vec3(h2(id),h2(id+7.3),h2(id+3.1))-.5;normal=normalize(normal+j*.13);}` : ''}
         ${wet ? 'normal=normalize(mix(normal,normalize(vNormal)*faceDirection,gWet*.95));' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        ${SEA && !o.walk && !o.folk && !o.glass ? CAUSTICS : ''}
-        ${o.folk ? FILL : ''}
+        ${SEA && !o.folk && !o.glass ? CAUSTICS : ''}
+        ${o.folk ? SEA ? FILL : RIM : ''}
+        ${o.fabric ? 'totalEmissiveRadiance+=diffuseColor.rgb*uSunC*.10*max(0.,-dot(inverseTransformDirection(normal,viewMatrix),uSun))*smoothstep(1.7,1.9,vL.y);' : ''}
         ${o.foliage ? `{float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,1.2,.30)*uSunC*(.02+.16*back)*vAo;}` : ''}
-        ${o.skin ? `{float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.9,.26,.14)*rim*(.03*uSunC+.05*uNight);}` : ''}
         ${o.noGlow ? '' : `{vec2 g=(vW.xz-vec2(${GLOW.x}.,${GLOW.z}.))/vec2(${GLOW.w}.,${GLOW.h}.);
           if(g.x>0.&&g.x<1.&&g.y>0.&&g.y<1.)totalEmissiveRadiance+=diffuseColor.rgb*texture2D(uGlow,g).rgb*exp(-max(vW.y-1.5,0.)*.2)*uNight;}`}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-        ${o.folk ? '{vec3 l=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,.004);reflectedLight.directDiffuse=diffuseColor.rgb*mix(l,dot(l,vec3(.3,.5,.2))*vec3(1.12,1.,.86),.75);reflectedLight.indirectDiffuse=vec3(0.);}' : ''}
+        ${SEA && o.folk ? '{vec3 l=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,.004);reflectedLight.directDiffuse=diffuseColor.rgb*mix(l,dot(l,vec3(.3,.5,.2))*vec3(1.12,1.,.86),.75);reflectedLight.indirectDiffuse=vec3(0.);}' : ''}
         if(inHall()>.5){vec2 hq=hallAt();float open=.20+.55*smoothstep(-uHallS.y+9.,-uHallS.y,hq.y);reflectedLight.indirectDiffuse*=open;reflectedLight.indirectSpecular*=max(open,.45)*vec3(1.,.85,.68);
           vec3 hn=inverseTransformDirection(normal,viewMatrix),lit=vec3(0.),shine=vec3(0.),hv=normalize(cameraPosition-vW);float gl=exp2(9.*(1.-roughnessFactor)+1.);
           for(int i=0;i<3;i++){vec3 lp=vec3(hq.x*.35-hq.x,uHallS.z+(i==0?2.2:4.6)-vW.y,(i==0?uHallS.y-6.5:float(i-1)*uHallS.y*.8-uHallS.y*.5)-hq.y);
@@ -358,6 +339,8 @@ function patch(m, o = {}) {
 }
 
 /** The lamps of the tunnel warm the visitors, and light that sinks into skin comes out red at the edges. */
+/** On land: light glowing through the edges of ears, noses and fingers. */
+const RIM = `{float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.9,.26,.14)*rim*vSkin*(.03*uSunC+.05*uNight);}`;
 const FILL = `{vec3 fn=inverseTransformDirection(normal,viewMatrix);float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
   totalEmissiveRadiance+=diffuseColor.rgb*(vec3(1.,.80,.60)*(.16+.14*fn.y)+vec3(.9,.26,.14)*rim*vSkin*.12);}`;
 const GRIME = { brick: .8, plaster: 1, wallwhite: .95, wall_cream: 1, wall_grey: 1, stone: .9, concrete: .9, roof_brown: .7, roof_red: .7, roof_grey: .7, red: .7, wood: .6, deck: .4,
@@ -386,7 +369,7 @@ function setup(m) {
   if (/^gold/.test(n)) { o.leaf = 1; m.roughness = Math.min(m.roughness, .8); }
   if (/^leaf/.test(n)) { o.foliage = 1; m.color.set(0x9aa38c); m.vertexColors = true; m.alphaToCoverage = true; m.roughness = .62; m.envMapIntensity = .45; }
   if (n === 'folkhair') m.envMapIntensity = .5;
-  if (n === 'skin') { o.skin = 1; m.roughness = .5; m.envMapIntensity = .7; }
+  if (n === 'matte') o.fabric = 1;      // cloth and other dull things: worn, creased, and awnings (the only ones above 1.7 m) let some sun through
   if (GRIME[n]) o.grime = GRIME[n];
   if (m.map || m.normalMap) { if (ROOMS[n]) o.cell = ROOMS[n]; else if (MIXED[n]) o.mixed = MIXED[n]; }
   if (/^lan_|bulb|warm|spark|headlight/.test(n)) o.noGlow = 1;
@@ -445,14 +428,14 @@ function setTime(t) {
   sun.userData.dir = up ? u.sunDir.value.clone() : V(-u.sunDir.value.x, .75, -u.sunDir.value.z).normalize();
   sun.userData.dir.y = Math.max(sun.userData.dir.y, .12);
   sun.color.copy(up ? mixc(0xff8040, 0xfff0dc, smoothstep(e, .03, .4)) : new THREE.Color(0x7d92d8));
-  sun.intensity = up ? 6 * smoothstep(e, -.02, .3) : .35 * smoothstep(-e, .02, .2);
+  sun.intensity = up ? 5.6 * smoothstep(e, -.02, .3) : .35 * smoothstep(-e, .02, .2);
   sunNear.color.copy(sun.color); sunNear.intensity = sun.intensity;
   resun = true;
   U.uSun.value.copy(sun.userData.dir); U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity * .6);
   hemi.color.copy(mixc(mixc(0x3b4474, 0xb58ab0, dusk), 0xbcd8ff, day));
   hemi.groundColor.copy(mixc(0x1c1a22, 0x6b6450, day));
-  hemi.intensity = lerp(lerp(.5, .45, dusk), .42, day);
-  scene.environmentIntensity = lerp(1, .72, day);
+  hemi.intensity = lerp(lerp(.5, .5, dusk), 1.15, day);      // by day the open sky lights the shade too
+  scene.environmentIntensity = 1;
   scene.fog.color.copy(mixc(mixc(0x181a2b, 0x74536b, dusk), 0xa9bfd3, day));
   renderer.toneMappingExposure = lerp(lerp(1.25, 1.1, dusk), .72, day);
   bloom.strength = lerp(.06, .34, nightNow);
@@ -479,7 +462,7 @@ function setTime(t) {
 
 // ---------- loading ----------
 const loader = () => new GLTFLoader().register(p => { p.textureLoader = new THREE.TextureLoader(); return { name: 'img-textures' }; });      // decode pictures through <img>: hosts with a strict content policy block fetch() of blob: addresses
-const FILES = ['city.glb', 'towers.glb', 'movers.glb', 'scene.json'];
+const FILES = ['city.glb', 'towers.glb', 'movers.glb', 'scene.json', 'folk.glb'];
 let got = 0, total = 0;
 async function fetchAll(files, sizes) {
   total += files.reduce((a, f) => a + sizes[f], 0);
@@ -502,18 +485,17 @@ async function loadAll() {
   const sizes = await (await fetch('assets/sizes.json')).json(), text = b => JSON.parse(new TextDecoder().decode(b));
   const base = fetchAll(FILES, sizes); base.catch(() => {});      // reported by the await below
   await themeReady;
-  const extra = SEA ? fetchAll(['sea.glb', 'sea.json', 'folk.glb'], sizes) : [], bufs = [...await base, ...await extra];
+  const extra = SEA ? fetchAll(['sea.glb', 'sea.json'], sizes) : [], bufs = [...await base, ...await extra];
   loading.p = 100; goLabel();
   const L = loader();
-  const [city, towers, movers, sea, folk] = await Promise.all([bufs[0], bufs[1], bufs[2], bufs[4], bufs[6]].map(b => b && L.parseAsync(b, '')));
-  if (folk) {      // the movements become one picture per person
-    const { folk: list, bones, rows } = folk.asset.extras; folk.rows = [...rows, bones];
-    folk.list = await Promise.all(list.map(async f => {
-      const a = (await folk.parser.getDependency('accessor', f.moves)).array, t = new THREE.DataTexture(a, bones * 3, a.length / bones / 12, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true;
-      return { ...f, moves: { value: t } };
-    }));
-  }
-  return { folk, city: city.scene, towers: towers.scene, movers: movers.scene, data: text(bufs[3]), sea: sea?.scene, seaData: SEA && text(bufs[5]) };
+  const [city, towers, movers, folk, sea] = await Promise.all([bufs[0], bufs[1], bufs[2], bufs[4], bufs[5]].map(b => b && L.parseAsync(b, '')));
+  // the movements become one picture per person
+  const { folk: list, bones, rows } = folk.asset.extras; folk.rows = [...rows, bones];
+  folk.list = await Promise.all(list.map(async f => {
+    const a = (await folk.parser.getDependency('accessor', f.moves)).array, t = new THREE.DataTexture(a, bones * 3, a.length / bones / 12, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true;
+    return { ...f, moves: { value: t } };
+  }));
+  return { folk, city: city.scene, towers: towers.scene, movers: movers.scene, data: text(bufs[3]), sea: sea?.scene, seaData: SEA && text(bufs[6]) };
 }
 
 // plain-coloured parts share two materials through vertex colours, so a person or a stall is one draw instead of ten
@@ -562,7 +544,7 @@ function units(root, fn) {
   root.traverse(o => { if (o.isMesh && (o.parent === root || !o.parent.isGroup || o.parent.children[0] === o)) { const g = o.parent !== root && o.parent.isGroup; fn(g ? o.parent.children.filter(c => c.isMesh) : [o], g ? o.parent.name : o.name); } });
 }
 
-const NOCOLLIDE = /^(Vendor|Tree_|Palm|HillForest|Coral|Kelp|HangingGreen|Rubble|CityTrees|CityFabric|Mountains|Sign_|Seated|Monk|Tung|LightStrings|Lotus)/;
+const NOCOLLIDE = /^(Tree_|Palm|HillForest|Coral|Kelp|HangingGreen|Rubble|CityTrees|CityFabric|Mountains|Sign_|Tung|LightStrings|Lotus)/;
 let bvh, lawn;      // lawn: which collision triangles are grass
 const vendors = [], falls = [];
 const distant = [], CELL = 200, cellOf = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
@@ -594,10 +576,8 @@ function batch(roots) {
     root.updateMatrixWorld(true);
     units(root, (meshes, name) => {
       if (!NOCOLLIDE.test(name)) solid.push(...meshes.filter(o => !/^leaf|spark|bulb|flower|orchid|pinkbloom|^palm|fall|water|signtext|^drift|^tin/.test(o.material.name)));
-      const at = meshes[0].matrixWorld.elements;
-      if (/^Vendor/.test(name)) vendors.push({ v: +name[6], pos: V(at[12], at[13], at[14]) });
       for (const o of meshes) if (o.material.name === 'fall') falls.push(new THREE.Box3().setFromObject(o).getCenter(V()));
-      const kind = /^(Vendor|Seated)/.test(name) ? 'people' : /^ParkedScooter/.test(name) ? 'cars' : '';
+      const kind = /^ParkedScooter/.test(name) ? 'cars' : '';
       for (const p of parts(meshes)) (inst.get(p.g.uuid) || inst.set(p.g.uuid, { ...p, kind, list: [] }).get(p.g.uuid)).list.push(meshes[0]);
     });
   }
@@ -731,33 +711,30 @@ const T1 = V(), T2 = V(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E
 const curve = (pts, n) => new Path(new THREE.CatmullRomCurve3(pts, true, 'centripetal').getPoints(n).slice(0, -1), true);
 
 /** All copies of one moving model. */
-const SHOW = { people: true, lanterns: true, cars: true }, still = { people: [], cars: [] };      // still: parked scooters, vendors and people on benches
+const SHOW = { people: true, lanterns: true, cars: true }, still = { cars: [] };      // still: parked scooters
 function setShow(kind, on) {
   SHOW[kind] = on; $('o-' + kind).checked = on;
   still[kind]?.forEach(o => o.layers.set(on ? 0 : 31));      // no camera looks at layer 31
   if (kind === 'people' && !on) talk = null, show($('say'), false);
 }
+const CM = new THREE.Matrix4();
 class Fleet {
   constructor(src, n, opt = {}) {
     this.n = n; this.kind = opt.kind;
     this.m = new THREE.InstancedBufferAttribute(new Float32Array(n * 16), 16).setUsage(THREE.DynamicDrawUsage);
-    if (opt.walk || opt.folk) this.phase = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage);
-    if (opt.walk || opt.folk) this.tint = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    if (opt.folk) this.phase = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage);
+    if (opt.folk) this.tint = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
     if (opt.folk) this.low = this.tint.clone();
     this.parts = [];
     const list = []; src.traverse(o => o.isMesh && list.push(o));
     parts(list).forEach(({ g, m }) => {
-      const cloth = m === FLAT.matte || /^(sinh|batik|lace)/.test(m.name);
       if (opt.patch) { m = m.clone(); patch(m, opt.patch); }
-      if (opt.walk) { const skin = m.name === 'skin'; m = m.clone(); patch(m, { walk: 1, skirt: opt.skirt || 0, cloth: +(cloth || /monk/.test(m.name)), skin: +skin }); g = g.clone(); g.setAttribute('aPhase', this.phase); }
       const bones = x => Object.assign(x, { uMoves: opt.folk.moves });
       if (opt.folk) { m = bones(m.clone()); patch(m, { folk: opt.rows }); g = g.clone(); g.setAttribute('aPhase', this.phase); g.setAttribute('aTop', this.tint); g.setAttribute('aLow', this.low); }
       const im = new THREE.InstancedMesh(g, m, n);
       im.instanceMatrix = this.m; im.frustumCulled = false; im.castShadow = !opt.noShadow; im.receiveShadow = true;
-      if (opt.walk) im.customDepthMaterial = depthOf({ walk: 1, skirt: opt.skirt || 0 });
       if (opt.folk) im.customDepthMaterial = bones(depthOf({ folk: opt.rows }));
       im.layers.set(opt.layer || 0);
-      if (opt.walk && cloth) im.instanceColor = this.tint;
       this.parts.push(im); scene.add(im);
     });
   }
@@ -789,12 +766,13 @@ class Decals {
 const face = d => Math.atan2(d.x, d.z);           // people look along +z
 const nose = d => Math.atan2(d.z, -d.x);          // vehicles look along -x
 
+const LACE = [[1, 1, 1], [.42, 2.1, 2.2], [.62, 2.7, 1.2], [1.35, 3.7, 2.2], [1.3, 2.9, .75]];      // over pink lace, as in humans.py
 const DYES = [[.86, .85, .80], [.10, .16, .30], [.42, .07, .07], [.12, .26, .16], [.55, .38, .10], [.05, .05, .055], [.40, .56, .70], [.62, .30, .36], [.30, .20, .42], [.80, .66, .46]], JEANS = [[1, 1, 1], [1, 1, 1], [.42, .42, .46], [.9, .82, .68]];      // as in humans.py
 const oneOf = a => a[Math.floor(Math.random() * a.length)];
-const FEMALE = new Set([3, 5, 6, 9]);
+const FEMALE = new Set(), MONK = 12;      // as in humans.py: 0 to 11 stroll, 12 is a monk, 13 and 14 sell
 const player = { pos: V(56, 1, 27.5), vy: 0, yaw: -1.25, pitch: .06, fly: false, ride: null, ground: true };
 const near = { cars: [] }, tick = [], riders = { boat: [], tuk: [], train: [], taxi: [], sub: [] }, walkers = [];
-let releaseLantern, loadFine, seaPaths;
+let releaseLantern, seaPaths;
 
 function buildMovers(src, data, sea, seaData, guests) {
   const get = n => src.getObjectByName('M_' + n) || sea.getObjectByName('M_' + n);
@@ -808,26 +786,38 @@ function buildMovers(src, data, sea, seaData, guests) {
     [[B(92, -21), B(92, 24)], 2, 20], [[B(-15, -21), B(-15, 22)], 1.8, 14], [[B(-44, 22, .1), B(-15, 19.5, .1), B(20, 19, .1), B(92, 20, .1)], 1.2, 30],
     [data.terrace.map(p => V(...p)), .5, 16],
   ];
-  const NV = guests ? guests.list.length : 11, count = Array(NV).fill(0);
-  for (const [pts, w, n] of lanes) {
+  const count = guests.list.map(() => 0), cast = [];      // cast: those who sell, sit or ride
+  const person = (v, more) => ({ v, i: count[v]++, size: 1, pos: V(), yaw: 0, ph: rnd(0, 6), stop: 0, stride: guests.list[v].stride, tint: guests.list[v].dye ? oneOf(DYES) : guests.list[v].fem ? oneOf(LACE) : [1, 1, 1], low: oneOf(JEANS), ...more });
+  for (const [pts, w_, n] of lanes) {
     const path = new Path(pts);
     for (let i = 0; i < n; i++) {
-      const v = guests ? i % NV : Math.random() < .04 ? 10 : Math.floor(Math.random() * 10), g = guests?.list[v];
-      walkers.push({ path, s: rnd(0, path.len), sgn: Math.random() < .5 ? 1 : -1, speed: rnd(.85, 1.5), off: rnd(-w, w), v, i: count[v]++, tint: v === 10 ? [1, 1, 1] : [rnd(.72, 1.12), rnd(.72, 1.12), rnd(.72, 1.12)], size: rnd(.93, 1.06), pos: V(), yaw: 0, ph: rnd(0, 6), stop: 0, cur: 1, ...(g && { stride: g.stride, speed: g.stride * rnd(.84, 1.02), tint: g.dye ? oneOf(DYES) : [1, 1, 1], low: oneOf(JEANS) }) });
+      const w = person(Math.random() < .04 ? MONK : i % MONK, { path, s: rnd(0, path.len), sgn: Math.random() < .5 ? 1 : -1, off: rnd(-w_, w_), size: rnd(.93, 1.06), cur: 1 });
+      w.speed = w.stride * rnd(.84, 1.02); walkers.push(w);
     }
   }
-  // each kind of person exists three times: sculpted for those close by, light for the crowd, and very fine (fetched on demand) for high model detail
-  const crowd = (v, src, layer) => new Fleet(src, count[v], { walk: 1, skirt: +(v === 3 || v === 5 || v === 10), layer, kind: 'people' });
-  const folk = guests ? count.map((n, v) => ['Folk', 'FolkFar'].map((k, far) => new Fleet(guests.scene.getObjectByName('M_' + k + v), n, { folk: guests.list[v], rows: guests.rows, layer: far, kind: 'people' })))
-    : count.map((n, v) => n && ['Walker', 'WalkerFar'].map((k, far) => crowd(v, get(k + v), far)));
-  if (guests) { FEMALE.clear(); guests.list.forEach((g, v) => g.fem && FEMALE.add(v)); }
-  loadFine = async () => {
-    if (guests) return;      // the visitors of the sea have only one, already fine, near model
-    const { scene: fine } = await loader().loadAsync('assets/people_hd.glb');
-    folk.forEach((f, v) => { if (f) f[2] = crowd(v, fine.getObjectByName('M_WalkerFine' + v), 0); });
-    await renderer.compileAsync(scene, camera);
-  };
-  const view = V(), feet = new Decals(walkers.length);
+  const tables = [];
+  if (!SEA) for (const [x, y, z, rot, v, state, goods] of data.cast) {
+    if (state < 0) { tables.push({ v, pos: V(x, y, z), yaw: rot }); continue; }
+    const w = person(v, { state, pos: V(x, y, z), yaw: rot }); cast.push(w);
+    if (goods >= 0) vendors.push(Object.assign(w, { goods }));
+  }
+  /** The crew of n vehicles of one kind. */
+  const crew = (name, fleet, n) => { for (let i = 0; i < n; i++) for (const [x, y, z, v, state] of data.riders[name]) cast.push(person(v, { state, on: [fleet, i], seat: new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(x, y, z) })); };
+  const makeFolk = () => count.map((n, v) => n && ['Folk', 'FolkFar'].map((k, far) => new Fleet(guests.scene.getObjectByName('M_' + k + v), n, { folk: guests.list[v], rows: guests.rows, layer: far, kind: 'people' })));
+  let folk;
+  guests.list.forEach((g, v) => g.fem && FEMALE.add(v));
+  const view = V(), feet = new Decals(walkers.length + (data.cast?.length || 0));
+  /** Draws one person this frame, if they can be seen. */
+  function draw(w, state, m) {
+    const d2 = w.pos.distanceToSquared(camera.position), ahead = (w.pos.x - camera.position.x) * view.x + (w.pos.z - camera.position.z) * view.z;
+    if (d2 > (m ? 140 : 220) ** 2 || ahead < -6 && Math.abs(view.y) < .7) return;      // too small to see, or behind the visitor
+    const f = folk[w.v][+(d2 > [3, [6, 10, 15, 18][quality], 30][detail] ** 2)], i = f.k = (f.k ?? -1) + 1;
+    if (m) m.toArray(f.m.array, i * 16); else f.set(i, w.pos, w.yaw, w.size);
+    if (d2 < 3600 && !m && w.state !== 2 && SHOW.people) feet.add(w.pos, w.yaw, .72, .62);
+    f.phase.array[i * 2] = w.ph; f.phase.array[i * 2 + 1] = state;
+    f.tint.array.set(w.tint, i * 3); f.low.array.set(w.low, i * 3);
+  }
+  const bow = (w, t, dt) => { w.wai = clamp((w.wai || 0) + (w.waiTo > t && !(w.cur > .12) ? dt : -dt) * 2.6, 0, 1); return w.wai > .01 ? -smoothstep(w.wai, 0, 1) : 0; };
   tick.push((dt, t) => {
     camera.getWorldDirection(view);
     for (const w of walkers) {
@@ -843,19 +833,31 @@ function buildMovers(src, data, sea, seaData, guests) {
       }
       const goal = w.stop > t ? Math.atan2(player.pos.x - w.pos.x, player.pos.z - w.pos.z) : face(dir) + (want ? 0 : Math.sin(t * .7 + w.ph) * .8);
       w.yaw += Math.atan2(Math.sin(goal - w.yaw), Math.cos(goal - w.yaw)) * Math.min(1, dt * 5);
-      w.ph += w.speed * w.cur * dt * (w.stride ? 6.2832 / w.stride / w.size : 3.6);
-      const d2 = w.pos.distanceToSquared(camera.position), ahead = (w.pos.x - camera.position.x) * view.x + (w.pos.z - camera.position.z) * view.z;
-      if (d2 > 220 ** 2 || ahead < -6 && Math.abs(view.y) < .7) continue;      // too small to see, or behind the visitor
-      const far = detail === 2 && folk[w.v][2] && d2 < 100 ? 2 : +(d2 > [3, [6, 10, 15, 18][quality], 30][detail] ** 2), f = folk[w.v][far], i = f.k = (f.k ?? -1) + 1;
-      f.set(i, w.pos, w.yaw, w.size);
-      if (d2 < 3600 && SHOW.people) feet.add(w.pos, w.yaw, .72, .62);
-      w.wai = clamp((w.wai || 0) + (w.waiTo > t && !(w.stride && w.cur > .12) ? dt : -dt) * 2.6, 0, 1);
-      f.phase.array[i * 2] = w.ph; f.phase.array[i * 2 + 1] = w.wai > .01 ? -smoothstep(w.wai, 0, 1) : w.cur;
-      f.tint.array.set(w.tint, i * 3); if (f.low) f.low.array.set(w.low, i * 3);
+      w.ph += w.speed * w.cur * dt * 6.2832 / w.stride / w.size;
+      draw(w, bow(w, t, dt) || w.cur);
     }
-    for (const pair of folk) if (pair) for (const f of pair) { f.flush((f.k ?? -1) + 1); f.k = -1; }
-    feet.flush();
   });
+  /** Runs after the vehicles, so that a crew sits where its vehicle is in this very frame. */
+  const finish = () => {
+    folk = makeFolk();
+    if (tables.length) {      // goods on the stalls: fine ones close by, plain ones further off
+      const heaps = Array.from({ length: 8 }, (_, v) => ['Goods', 'GoodsFar'].map((k, far) => new Fleet(get(k + v), tables.filter(g => g.v === v).length, { layer: far }))), k = heaps.map(() => [0, 0]);
+      tick.push(() => {
+        k.forEach(q => q.fill(0));
+        for (const g of tables) { const d2 = g.pos.distanceToSquared(camera.position), far = +(d2 > [6, 14, 24][detail] ** 2); if (d2 < 130 ** 2) heaps[g.v][far].set(k[g.v][far]++, g.pos, g.yaw); }
+        heaps.forEach((h, v) => h.forEach((f, far) => f.flush(k[v][far])));
+      });
+    }
+    tick.push((dt, t) => {
+      for (const w of cast) {
+        if (!w.on) { draw(w, w.state || bow(w, t, dt)); continue; }
+        if (SHOW[w.on[0].kind] === false) continue;
+        CM.fromArray(w.on[0].m.array, w.on[1] * 16).multiply(w.seat); w.pos.setFromMatrixPosition(CM); draw(w, w.state, CM);
+      }
+      for (const pair of folk) if (pair) for (const f of pair) { f.flush((f.k ?? -1) + 1); f.k = -1; }
+      feet.flush();
+    });
+  };
 
   if (SEA) {
     monorail();
@@ -864,7 +866,7 @@ function buildMovers(src, data, sea, seaData, guests) {
     const at = (x, y, z) => V(x, z, -y), water = seaWater(scene, U, seaU, [at(25, -14, 5), at(52, -40, 5), at(97, -38, 5), at(112, -37.5, 5), at(36, -40, 5), at(14, -27, 0), at(66, -26, 2), at(80, -9, 1), at(-46, 15, 1), at(-22, 44, 1), at(120, -20, 2), at(150, -36, 2), at(4, -20, 0), at(-10, 30, 1)]);
     releaseLantern = () => { camera.getWorldDirection(T1); water.breathe(T2.copy(camera.position).addScaledVector(T1, 1.6).add(T1.set(0, -.55, 0))); blow(); };
     tick.push(dt => water.tick(dt));
-    return;
+    return finish();
   }
 
   // road traffic: keeps its distance, obeys the two junction lights, and stops for the visitor
@@ -884,8 +886,9 @@ function buildMovers(src, data, sea, seaData, guests) {
   }
   const kc = Array(8).fill(0);
   road.forEach(l => l.cars.forEach(c => { near.cars.push(c); c.kind = c.k === 5 ? 'tuk' : c.k > 5 ? 'scooter' : 'car'; c.i = kc[c.k]++; if (c.k === 5 && l.ew) riders.tuk.push(c); }));
-  const under = new Decals(100), beams = new Decals(100, true), turning = [];
   const cars = kinds.map((k, i) => kc[i] && new Fleet(get(k), kc[i], { kind: 'cars' }));
+  ['TukTuk', 'Scooter', 'ScooterRed'].forEach((n, i) => crew(n, cars[5 + i], kc[5 + i]));
+  const under = new Decals(100), beams = new Decals(100, true), turning = [];
   tick.push((dt, t) => {
     const ph = t % 26, go = ew => ew ? ph < 14 : ph > 16 && ph < 24;
     for (const l of road) {
@@ -932,7 +935,7 @@ function buildMovers(src, data, sea, seaData, guests) {
   // boats circle the moat on two sides of the channel
   const moat = new Path([[-24, -16.2], [-105, -16.2], [-113, -14], [-116.2, -5], [-116.2, 235], [-113, 243], [-105, 246.2], [230, 246.2], [238, 243], [241.2, 235], [241.2, -5], [238, -14], [230, -16.2], [135, -16.2], [131, -14],
     [135, -11.8], [227, -11.8], [235, -9], [236.8, -2], [236.8, 232], [234, 240], [227, 241.8], [-102, 241.8], [-109, 240], [-111.8, 232], [-111.8, -2], [-109, -9], [-102, -11.8], [-25, -11.8], [-22.5, -14]].map(p => B(p[0], p[1], -1.42)), true);
-  const boats = new Fleet(get('Boat'), 14);
+  const boats = new Fleet(get('Boat'), 14); crew('Boat', boats, 14);
   for (let i = 0; i < 14; i++) riders.boat.push({ path: moat, s: i * moat.len / 14, v: 2.4, pos: V(), yaw: 0 });
   tick.push((dt, t) => {
     riders.boat.forEach((b, i) => {
@@ -1009,6 +1012,7 @@ function buildMovers(src, data, sea, seaData, guests) {
     }
     fl.forEach(f => f.flush());
   });
+  finish();
 }
 
 // ---------- places, rides, talking ----------
@@ -1040,7 +1044,7 @@ function card(s) { const [, h, t] = W.spots[spots.indexOf(s)]; sheet(h, t); }
 const purse = { money: 1000, bag: {} };      // bag: 'stall,item' -> how many
 const bagText = () => Object.entries(purse.bag).filter(([, n]) => n > 0).map(([k, n]) => { const [s, i] = k.split(','); return W.stalls[s][+i][0] + (n > 1 ? ' ×' + n : ''); }).join(', ') || W.empty;
 function shop(v) {
-  const [name, ...items] = W.stalls[v.v];
+  const [name, ...items] = W.stalls[v.goods];
   sheet(name, W.wallet(purse.money) + ' · ' + W.bag(bagText()), items.map(([label, price], i) => {
     const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('button');
     s.textContent = label; b.textContent = price > purse.money ? W.poor : W.baht(price); b.disabled = price > purse.money; b.setAttribute('aria-label', label + ' ' + b.textContent);
@@ -1049,10 +1053,10 @@ function shop(v) {
   }));
 }
 function buy(v, i) {
-  const price = W.stalls[v.v][i][1], k = v.v + ',' + i;
+  const price = W.stalls[v.goods][i][1], k = v.goods + ',' + i;
   if (price > purse.money) return false;
   purse.money -= price; purse.bag[k] = (purse.bag[k] || 0) + 1; coin();
-  speak(v, W.thanks[v.v === 3 ? 2 : Math.floor(rnd(0, 2))], 3);
+  v.waiTo = U.uTime.value + 1.8; speak(v, W.thanks[v.goods === 3 ? 2 : Math.floor(rnd(0, 2))], 3);
   return true;
 }
 const halls = [];
@@ -1083,7 +1087,7 @@ function surroundings(t) {
     fall: falls.reduce((m, f) => Math.max(m, Math.exp(-Math.hypot(f.x - c.x, f.z - c.z) / 22)), 0), crowd: Math.min(1, crowd), high: smoothstep(c.y, 6, 60),
     cars: SHOW.cars ? top(near.cars, 3) : [], drones: top(SEA ? riders.sub : riders.taxi, 2) }, t);
 }
-const nearVendor = () => vendors.find(v => v.pos.distanceTo(player.pos) < 3.6);
+const nearVendor = () => vendors.find(v => v.pos.distanceTo(player.pos) < 4.3);
 function goTo(s) {
   leave(); setFly(!!s.swim); player.pray = null;
   player.pos.copy(s.pos); player.yaw = s.yaw; player.pitch = s.pitch ?? .04; player.vy = 0;
@@ -1125,10 +1129,10 @@ function greet(x, y) {
   if (best) hail(best);
 }
 function speak(w, text, secs, next) { talk = { w, until: U.uTime.value + secs, next }; $('say').textContent = text; }
-/** Greet: they stop, turn, wai and answer. Those with a bag in hand only turn. */
+/** Greet: they stop, turn, wai and answer; a monk only bows the head. */
 function hail(w) {
   const t = U.uTime.value; w.stop = t + 6.5; w.met = t + 14;
-  if (SEA || ![5, 6, 7].includes(w.v)) w.waiTo = t + 2;
+  w.waiTo = t + 2;
   speak(w, W[FEMALE.has(w.v) ? 'her' : 'him'], 2.3, W.hello[Math.floor(rnd(0, nightNow < .5 ? 4 : 5))]);      // the last line is about lanterns at night
 }
 
@@ -1402,17 +1406,9 @@ function setQuality(q) {
 }
 // what the visitor chose in the menu; picture 0 = automatic, 1..4 = fixed
 const keep = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
-let detail = clamp(parseInt(keep('detail')) >= 0 ? +keep('detail') : touch ? 1 : 2, 0, 2), picture = clamp(parseInt(keep('picture')) || 0, 0, 4), fine = null;
+let detail = clamp(parseInt(keep('detail')) >= 0 ? +keep('detail') : touch ? 1 : 2, 0, 2), picture = clamp(parseInt(keep('picture')) || 0, 0, 4);
 function setPicture(p) { picture = p; $('o-picture').value = p; settled = p > 0; trial = 0; setQuality(p ? p - 1 : touch ? 1 : 2); }
-async function setDetail(d) {
-  detail = d; $('o-detail').value = d; setQuality(quality);
-  const note = $('hdnote');
-  if (d < 2) return show(note, false);
-  if (fine === true) return;
-  note.textContent = W.fetching; show(note, true);
-  try { await (fine ??= loadFine()); fine = true; show(note, false); }
-  catch (e) { console.warn(e); fine = null; note.textContent = W.noHd; }      // the ordinary people stay in place
-}
+function setDetail(d) { detail = d; $('o-detail').value = d; setQuality(quality); }
 let n = 0;
 function frame(now) {
   const real = clamp((now - last) / 1000, 0, 1), dt = Math.min(.05, real);
@@ -1482,7 +1478,7 @@ async function main() {
   loading.done = true; goLabel();
   setDetail(detail);
   $('view').addEventListener('webglcontextlost', () => { loading.done = false; loading.fail = 'fail'; goLabel(); show($('start'), true); show($('pick'), false); show($('theme'), false); show($('how'), true); });
-  window.app = { get SEA() { return SEA; }, get seaPaths() { return seaPaths; }, interact, cost, halls, vendors, falls, shop, buy, purse, pray, hail, sound, startSound, near, plots, walkersNear: r => walkers.filter(w => w.pos.distanceTo(player.pos) < r), setShow, SHOW, still, readHand, hand, loadHand, startHand, zoom, setLang, player, riders, walkers, setTime, setQuality, setPicture, setDetail, get detail() { return detail; }, get fine() { return fine; }, pose, cursorAt, board, goTo, spots, renderer, scene, camera, floorAt, tryMove, get fps() { return fps; }, get quality() { return quality; }, get bvh() { return bvh; } };
+  window.app = { get SEA() { return SEA; }, get seaPaths() { return seaPaths; }, interact, cost, halls, vendors, falls, shop, buy, purse, pray, hail, sound, startSound, near, plots, walkersNear: r => walkers.filter(w => w.pos.distanceTo(player.pos) < r), setShow, SHOW, still, readHand, hand, loadHand, startHand, zoom, setLang, player, riders, walkers, setTime, setQuality, setPicture, setDetail, get detail() { return detail; }, pose, cursorAt, board, goTo, spots, renderer, scene, camera, floorAt, tryMove, get fps() { return fps; }, get quality() { return quality; }, get bvh() { return bvh; } };
 }
 bindStart();
 main().catch(e => { console.error(e); loading.fail = 'fail'; goLabel(); });

@@ -30,7 +30,7 @@ The phone version makes its own certificate (needs OpenSSL, which comes with Git
 
 ## Build again · สร้างโมเดลใหม่
 
-Needs Blender 5.3. The first build also sculpts the people and takes longer; they are then kept in `people_cache/`.
+Needs Blender 5.3. Make the people first (below): `build.py` and `sea.py` take them from `humans.blend` and `web/assets/folk.glb`.
 
 ```
 blender -b --python-exit-code 1 -P build.py -- --web    # web/assets
@@ -41,10 +41,10 @@ blender -b chiang_mai_underwater.blend -P sea.py -- --quality print --out promo_
 blender -b --python-exit-code 1 -P sea.py -- --web    # its web model; run after every build.py -- --web
 ```
 
-The visitors and divers of the underwater city are made once by `humans.py`, before the two `sea.py` builds. It needs the [MPFB](https://extensions.blender.org/add-ons/mpfb/) add-on and the unpacked [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html); bodies, hair, skins and clothes from there are CC0. `PACK` is the unpacked folder, `TMP` an empty one.
+The people of both cities, the monk, the market sellers and the divers are made once by `humans.py`. It needs the [MPFB](https://extensions.blender.org/add-ons/mpfb/) add-on and the unpacked [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html); bodies, hair, skins and clothes from there are CC0. `PACK` is the unpacked folder, `TMP` an empty one.
 
 ```
-blender -b --python-exit-code 1 -P humans.py -- --one 0 --pack PACK --tmp TMP    # once for each person, 0 to 11
+blender -b --python-exit-code 1 -P humans.py -- --one 0 --pack PACK --tmp TMP    # once for each person, 0 to 14
 blender -b --python-exit-code 1 -P humans.py -- --diver --tmp TMP
 blender -b --python-exit-code 1 -P humans.py -- --join --library --tmp TMP    # web/assets/folk.glb and humans.blend
 ```
@@ -55,8 +55,8 @@ blender -b --python-exit-code 1 -P humans.py -- --join --library --tmp TMP    # 
 |---|---|
 | `build.py` | the city |
 | `sea.py`, `web/sea.js` | the underwater theme |
-| `people.py` | people of the land city, Buddha and naga |
-| `humans.py` | people of the underwater city: bodies, clothes, walk |
+| `people.py` | sculpting tools, Buddha and naga |
+| `humans.py` | the people: bodies, clothes, movements |
 | `surfaces.py` | materials |
 | `kit.py` | modelling helpers |
 | `promo.py` | promotional cameras and lighting |
