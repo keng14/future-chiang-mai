@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เชียงใหม่แห่งอนาคต</title>
+<meta name="claude:search" content="A walkable 3D city in the browser, inspired by Chiang Mai: golden temples, a brick city wall, green towers and a night market. In Thai or English, on computer, tablet or phone, visitors walk in first person, greet people, shop at market stalls, pay respect to the Buddha in prayer halls, ride boats, a tuk-tuk city tour, a monorail and air taxis, release sky lanterns and change the time from day to night. Also called virtual tour or 3D open world.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chonburi&family=Sarabun:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;--lacquer:#6e1423;--lacquer2:#8d2233;--paper:#fff6e4;--ink:#2c1210;--gold:#f2b843;
+--t:max(12px,env(safe-area-inset-top));--r:max(12px,env(safe-area-inset-right));--b:max(12px,env(safe-area-inset-bottom));--l:max(12px,env(safe-area-inset-left))}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--lacquer);color:var(--ink);font:16px/1.5 Sarabun,"Leelawadee UI",Tahoma,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2{font-family:Chonburi,Sarabun,serif;font-weight:400;line-height:1.15;margin:0}
+button,input{font:inherit}
+button{min-height:44px;padding:8px 14px;border:0;border-radius:6px;background:var(--lacquer);color:var(--paper);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:hover{background:var(--lacquer2)}
+button[aria-pressed=true],#go,#langs button{background:var(--gold);color:var(--ink)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#start{position:fixed;inset:0;z-index:5;background:var(--lacquer) url(assets/poster.jpg) center/cover;display:flex;flex-direction:column;justify-content:flex-end}
+#start section{background:var(--lacquer);color:var(--paper);max-height:100%;overflow-y:auto;padding:24px max(20px,var(--r),calc(50vw - 540px)) max(24px,var(--b)) max(20px,var(--l),calc(50vw - 540px))}
+#start h1{font-size:clamp(30px,5vw,52px)}
+#start h1 small{display:block;font-size:.5em;margin-top:6px}
+#pick p{margin:16px 0 0}
+#langs{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:12px;margin-top:10px}
+#langs button{font-size:22px;min-height:60px}
+#how h2{font-size:clamp(24px,3.4vw,34px)}
+#how ul{list-style:none;margin:14px 0 18px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 28px}
+#how li{display:flex;gap:12px;align-items:center}
+#how b{flex:none;width:96px;padding:5px 6px;border-radius:6px;background:var(--paper);color:var(--ink);text-align:center;font-weight:600}
+#how div{display:flex;flex-wrap:wrap;gap:12px}
+#go{font-size:20px;padding:12px 28px;min-width:230px}
+#go:disabled{cursor:progress;background:linear-gradient(90deg,var(--gold) var(--p,0%),#b98a3a 0)}
+#back{background:var(--lacquer2)}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto;position:absolute}
+.sheet{background:var(--paper);border-radius:8px;padding:12px;box-shadow:0 2px 14px #0006}
+#places{top:var(--t);left:var(--l);right:calc(var(--r) + 84px);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#places button{flex:none}
+#top{top:var(--t);right:var(--r);display:flex;gap:6px}
+#top button{width:78px;padding:8px 4px}
+#hud>*{transition:opacity .35s}
+#hud.idle>*:not(#prompt,#say,#stick,#hand,#card,#guide,#aim){opacity:0;pointer-events:none}
+#hud.idle>#top{opacity:.45;pointer-events:auto}
+#opts{top:calc(var(--t) + 52px);right:var(--r);width:min(310px,calc(100vw - 24px));max-height:calc(100% - var(--t) - var(--b) - 60px);overflow-y:auto;z-index:2}
+#opts label{display:flex;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
+#opts label+label{border-top:1px solid #e9d9bb}
+#opts input{appearance:none;flex:none;width:48px;height:28px;margin:0;border-radius:14px;background:#b9a78c;cursor:pointer;position:relative}
+#opts input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+#opts input:checked{background:var(--lacquer)}
+#opts input:checked::after{left:23px}
+#opts select{font:inherit;min-height:40px;max-width:55%;padding:4px 8px;border:1px solid #b9a78c;border-radius:6px;background:#fff;color:var(--ink)}
+#opts .note{margin:0 0 8px;font-size:14px}
+#aim{left:0;top:0;width:0;height:0;pointer-events:none!important;z-index:3}
+#aim::before{content:"";position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:3px solid var(--paper);box-shadow:0 0 0 2px #0008,inset 0 0 0 2px #0008}
+#aim.on::before{border-color:var(--gold);background:#f2b84366}
+.aimed{outline:3px solid var(--gold);outline-offset:2px}
+#opts>div{display:flex;gap:6px;margin-top:8px}
+#opts>div button{flex:1}
+#signs p{margin:0 0 6px;font-size:14px}
+#signs ul{list-style:none;margin:0;padding:0;font-size:15px}
+#signs li{display:flex;gap:10px}
+#signs b{flex:none;width:112px}
+#hand{left:var(--l);top:calc(var(--t) + 56px);width:148px;padding:6px;pointer-events:none}
+#hand video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;transform:scaleX(-1);background:var(--ink)}
+#hand p{margin:4px 0 0;font-size:14px;font-weight:600;text-align:center}
+@media(max-height:480px){#hand{width:110px}}
+@media(prefers-reduced-motion:reduce){#hud>*,#opts input::after{transition:none}}
+#time{right:var(--r);bottom:var(--b);width:min(320px,calc(100vw - 24px))}
+#time label{display:flex;justify-content:space-between;font-weight:600}
+#time input{width:100%;height:32px;accent-color:var(--lacquer)}
+#time div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#time div button{padding:4px;white-space:nowrap}
+#auto{width:100%;margin-top:6px;background:#e9d9bb;color:var(--ink)}
+#act{left:var(--l);bottom:var(--b);display:grid;gap:6px;width:190px}
+#prompt{left:50%;top:62%;transform:translateX(-50%);font-size:18px;width:max-content;max-width:calc(100vw - 24px)}
+#card{left:50%;top:calc(var(--t) + 64px);transform:translateX(-50%);width:min(440px,calc(100vw - 24px));z-index:1}
+#card h2{font-size:26px;color:var(--lacquer)}
+#card p{margin:8px 0 12px}
+#goods{list-style:none;margin:0 0 12px;padding:0}
+#goods li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 0;border-top:1px solid #e9d9bb}
+#goods button{min-width:104px}
+#goods button:disabled{background:#e9d9bb;color:var(--ink);cursor:default}
+#guide{left:50%;top:calc(var(--t) + 64px);transform:translateX(-50%);width:min(460px,calc(100vw - 24px));margin:0;text-align:center;pointer-events:none}
+#say{left:0;top:0;transform:translate(-50%,-100%);padding:4px 12px;pointer-events:none;width:max-content;max-width:240px}
+#stick{left:calc(var(--l) + 12px);bottom:calc(var(--b) + 12px);width:128px;height:128px;border-radius:50%;background:#fff6e455;border:2px solid var(--paper);touch-action:none}
+#stick i{position:absolute;left:50%;top:50%;margin:-23px;width:46px;height:46px;border-radius:50%;background:var(--paper)}
+#keys{left:50%;bottom:var(--b);transform:translateX(-50%);margin:0;width:max-content;color:#fff;text-shadow:0 1px 4px #000,0 0 2px #000;text-align:center;pointer-events:none}
+.touch #keys{display:none}
+.touch #act{left:auto;right:var(--r);bottom:calc(var(--b) + 190px);width:150px}
+@media(max-width:1150px){#keys{display:none}}
+@media(max-width:600px){#time{padding:8px;font-size:14px}#auto{display:none}#act button{font-size:14px;padding:4px}.touch #act{bottom:calc(var(--b) + 134px);width:124px}.touch #stick{bottom:calc(var(--b) + 146px)}#prompt{top:42%;font-size:15px}#how ul{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(max-height:480px){#auto{display:none}#time{padding:6px 10px;width:250px;font-size:14px}#time input{height:24px}.touch #act{bottom:calc(var(--b) + 122px);width:250px;grid-template-columns:1fr 1fr}#act button{font-size:14px;padding:4px}#stick{width:112px;height:112px}#prompt{top:46%;font-size:15px}#card{top:calc(var(--t) + 52px);max-height:calc(100vh - 80px);overflow-y:auto}#start section{padding-top:14px}#how ul{margin:8px 0 10px;gap:6px 24px}}
+</style>
+<script type="importmap">{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+"three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.1/build/index.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="-1" data-label="view"></canvas>
+<div id="hud" hidden>
+  <nav id="places" data-label="places"></nav>
+  <div id="top"><button id="menu" aria-expanded="false" aria-controls="opts" data-i="menu"></button></div>
+  <section id="opts" class="sheet" hidden>
+    <label><span data-i="autohide"></span><input type="checkbox" role="switch" id="o-hide" checked></label>
+    <label><span data-i="people"></span><input type="checkbox" role="switch" id="o-people" checked></label>
+    <label><span data-i="lanterns"></span><input type="checkbox" role="switch" id="o-lanterns" checked></label>
+    <label><span data-i="cars"></span><input type="checkbox" role="switch" id="o-cars" checked></label>
+    <label><span data-i="sound"></span><input type="checkbox" role="switch" id="o-sound" checked></label>
+    <label><span data-i="hand"></span><input type="checkbox" role="switch" id="o-hand"></label>
+    <p id="handwhere" class="note" data-i="handWhere" hidden></p>
+    <label><span data-i="detail"></span><select id="o-detail"></select></label>
+    <p id="hdnote" class="note" role="status" hidden></p>
+    <label><span data-i="picture"></span><select id="o-picture"></select></label>
+    <div id="signs" style="display:block" hidden><p data-i="private"></p><ul></ul></div>
+    <div><button id="help" data-i="help"></button><button id="full" data-i="full" hidden></button></div>
+  </section>
+  <div id="aim" hidden></div>
+  <div id="hand" class="sheet" hidden><video id="cam" muted playsinline></video><p id="sign" role="status"></p></div>
+  <section id="card" class="sheet" hidden><h2></h2><p role="status"></p><ul id="goods" hidden></ul><button id="close" data-i="close"></button></section>
+  <button id="prompt" hidden></button>
+  <p id="guide" class="sheet" role="status" hidden></p>
+  <div id="say" class="sheet" role="status" hidden></div>
+  <div id="act">
+    <button id="lantern" data-i="lantern"></button>
+    <button id="fly" aria-pressed="false" data-i="fly"></button>
+    <button id="exit" hidden></button>
+  </div>
+  <div id="stick" hidden><i></i></div>
+  <p id="keys" data-i="keys"></p>
+  <section id="time" class="sheet">
+    <label for="clock"><span data-i="time"></span> <output id="hh">18:30</output></label>
+    <input id="clock" type="range" min="0" max="24" step="0.05" value="18.5">
+    <div><button data-t="11" data-i="day"></button><button data-t="18.3" data-i="dusk"></button><button data-t="21.5" data-i="night"></button></div>
+    <button id="auto" aria-pressed="false" data-i="auto"></button>
+  </section>
+</div>
+<div id="start">
+  <section id="pick">
+    <h1><span lang="th">เชียงใหม่แห่งอนาคต</span> <small lang="en">Future Chiang Mai</small></h1>
+    <p><span lang="th">เลือกภาษา</span> · <span lang="en">Choose your language</span></p>
+    <div id="langs"><button data-lang="th" lang="th">ไทย</button><button data-lang="en" lang="en">English</button></div>
+  </section>
+  <section id="how" hidden>
+    <h2 data-i="how"></h2>
+    <ul id="steps"></ul>
+    <div><button id="go" disabled></button><button id="goHand" data-i="goHand" disabled hidden></button><button id="back" data-i="back"></button></div>
+  </section>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

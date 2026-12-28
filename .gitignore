@@ -1,0 +1,15 @@
+# private key of the phone server, made on each computer
+.phone-cert/
+# over GitHub's 100 MB file limit; build.py makes them again (attach to a Release to share)
+*.blend
+*.blend1
+/chiang_mai_future*.glb
+# made again when needed
+people_cache/
+__pycache__/
+# full-size pictures; smaller copies are in docs/
+/promo/
+/renders*/
+# older versions and local settings
+/v1_scripts/
+/.claude/
