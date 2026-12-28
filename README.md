@@ -7,6 +7,8 @@ A walkable 3D city that mixes old Lanna temples, brick walls and markets with gr
 ![Temple at dusk](docs/temple_dusk.jpg)
 ![Inside the viharn](docs/viharn.jpg)
 
+**Live demo · เปิดดูเว็บ:** https://keng14.github.io/future-chiang-mai/ (ใช้ได้ทั้งคอมพิวเตอร์ แท็บเล็ต และมือถือ; ท่ามือต้องใช้ https ซึ่งลิงก์นี้มี)
+
 ## Features · ความสามารถ
 
 - Thai and English; computer, tablet and phone · ภาษาไทยและอังกฤษ ใช้ได้ทั้งคอมพิวเตอร์ แท็บเล็ต และมือถือ
