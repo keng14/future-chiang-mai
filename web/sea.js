@@ -39,6 +39,10 @@ export const CAUSTICS = `{float up=clamp(inverseTransformDirection(normal,viewMa
 export const ALGAE = `{float up=smoothstep(.1,.8,normalize(cross(dFdx(vW),dFdy(vW))).y),n=texture2D(uNoise,vec2(vW.x+vW.z*.8,vW.y+vW.z*.3)*.031).r;
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.10,.05)+diffuseColor.rgb*.25,smoothstep(.44,.66,n+up*.09)*(.45+.35*up));}`;
 
+/** Living skin of the corals: a grain of polyps, darker hollows and undersides, pale growing tips. */
+export const POLYPS = `{vec2 q=vW.xz+vW.y*vec2(.7,-.6);float n=texture2D(uNoise,q*2.3).g,m=texture2D(uNoise,q*.55).r,up=normalize(cross(dFdx(vW),dFdy(vW))).y;
+  diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.34))),diffuseColor.rgb,.82)*mix(.55,1.2,smoothstep(.32,.68,n))*mix(.75,1.2,m)*(.62+.42*up);}`;
+
 /** Colours of the water by day, at dusk and by night: far away, straight up, and the sunlight that gets down here. */
 const LOOK = { day: [0x0d7f97, 0x5fd3e0, 0xbdf3ee, 3.5], dusk: [0x0c4c66, 0x3f90a0, 0xffc79a, 2.2], night: [0x03182c, 0x0a3a58, 0x6fa8e0, .9] };
 export function seaLook(day, dusk) {

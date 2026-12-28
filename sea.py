@@ -1,4 +1,5 @@
 """The same city under the sea. Opens the finished land version, never writes to it, and saves chiang_mai_underwater.blend.
+Needs humans.blend (see humans.py).
 Build:   blender -b chiang_mai_future_v4.blend --python-exit-code 1 -P sea.py -- --build
 Render:  blender -b chiang_mai_underwater.blend -P sea.py -- [--quality draft|full|print] [--shot Bridge,Gate,Aerial] [--out folder]
 Browser: blender -b --python-exit-code 1 -P sea.py -- --web     (after build.py -- --web) adds web/assets/sea.glb and sea.json"""
@@ -7,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bmesh, json, time
 from kit import *
 from promo import node, QUALITY
+from humans import dye
 QUALITY = {**QUALITY, 'look': (1280, 64)}
 
 SHOTS = {      # position, heading (0 = east, 90 = north), pitch, focal length as a share of the picture width
@@ -45,15 +47,12 @@ def sea_materials():
         spec(f'coral{i}', '906060', .8, tile=(.7, .7), tex=np.array(c) * (.45 + 1.1 * knob)[..., None], height=knob * .03)
     spec('kelp', '4a5a20', .75, tile=(1, 1), tex=np.array([.30, .36, .10]) * (.5 + 1. * fbm(1., 1, 8))[..., None])
     spec('moss', '34461e', .95, tile=(.6, .6), tex=np.array([.20, .28, .10]) * (.4 + 1.2 * fbm(.8))[..., None])
-    y = np.mgrid[0:N, 0:N][0] / N
-    band = smooth(.45, .55, np.sin(y * 2 * pi * 5) * .5 + .5)
     spec('fish0', 'a8b8c0', .28, .55)
-    spec('fish1', 'c8b040', .4, tile=(1, 1), tex=lerp(np.array((.80, .66, .20)), np.array((.08, .10, .16)), band))
-    spec('fish2', '4a88a8', .35, .3)
-    spec('shell', '5a4a2c', .5, tile=(.5, .5), tex=np.array([.36, .28, .14]) * (.4 + 1.2 * cells_edge())[..., None])
+    for k in range(3): c, h = fish_paint(k); spec(f'scale{k}', '8090a0', .42, .12, tile=(1, 1), tex=c, height=h)
+    c, h = turtle_paint(); spec('shell', '5a4a2c', .42, tile=(1, 1), tex=c, height=h)
     spec('canalwater', '0f5a60', .08, alpha=.8, tile=(6, 6), height=fbm(1.7, kmin=4) * .10)
     spec('hide', '6a7450', .6)
-    spec('ray', '1c2a38', .45); spec('raybelly', 'c8d0d0', .5)
+    top, belly = manta_paint(); spec('ray', '1c2a38', .5, tile=(1, 1), tex=top); spec('raybelly', 'c8d0d0', .55, tile=(1, 1), tex=belly)
     spec('suit', '0c0e12', .5)
     spec('jet', '80e8ff', .4, emit='50c8ff', power=30)
     if WEB: spec('aqua', 'c4eef4', .04, alpha=.16)
@@ -352,14 +351,92 @@ def kelp(name, H):
     return b.mesh(name)
 
 
-def fish(name, mat, deep, L=.5):
+# outline of each fish, nose at x = .5, tail root at x = -.36: height of the back, depth of the belly, height of the back fin and of the belly fin, lobes of the tail and how deep it is forked
+FISH = [((.012, .062, .088, .092, .080, .055, .022), (.012, .060, .090, .096, .078, .050, .022), .055, .040, .17, .13),
+        ((.012, .085, .205, .262, .250, .170, .038), (.012, .070, .180, .245, .240, .165, .038), .085, .085, .14, .02),
+        ((.018, .100, .150, .162, .148, .105, .042), (.018, .080, .130, .150, .140, .100, .042), .070, .060, .19, .10)]
+
+
+def outline(k, x):
+    """Back and belly line of fish k at x."""
+    t = np.clip((.5 - np.asarray(x, float)) / .86, 0, 1) * 6; i = np.minimum(t.astype(int), 5); f = t - i; out = []
+    for c in FISH[k][:2]:
+        c = np.array((2 * c[0] - c[1], *c, 2 * c[-1] - c[-2])); p, a, b, q = c[i], c[i + 1], c[i + 2], c[i + 3]
+        out.append(a + .5 * f * (b - p + f * (2 * p - 5 * a + 4 * b - q + f * (3 * (a - b) + q - p))))
+    return out
+
+
+side = lambda x, z: ((x + .66) / 1.2, z / .8 + .5)      # where a point of the fish lies on its picture
+
+
+def fish_paint(k):
+    v, u = np.mgrid[0:N, 0:N] / N; x, z = u * 1.2 - .66, (v - .5) * .8; back, belly = outline(k, x); q = np.where(z > 0, z / np.maximum(back, 1e-3), z / np.maximum(belly, 1e-3)); mix = lambda a, b, t: lerp(np.array(a, float), np.array(b, float), np.clip(t, 0, 1))
+    row = z * 62; col_ = x * 46 + .5 * (np.floor(row) % 2); d = np.hypot((col_ % 1) - .25, ((row % 1) - .5) * .9); scale = smooth(.35, .62, d) * smooth(.34, .22, x) * smooth(-.40, -.30, x); g = fbm(1.2)[:N, :N]
+    if k == 0:      # blue back, silver flank, yellow line and tail
+        c = mix((.78, .84, .86), (.10, .30, .50), smooth(.05, .75, q)); c = lerp(c, np.array((.92, .72, .16)), (np.exp(-((q - .30) / .13) ** 2) * smooth(.42, .30, x) * .9)[..., None]); c = lerp(c, np.array((.90, .68, .14)), smooth(-.28, -.42, x)[..., None])
+    elif k == 1:      # white and yellow with dark bars
+        c = mix((.90, .88, .80), (.95, .72, .12), smooth(.18, -.25, x) + .35 * smooth(.3, .9, q))
+        for at, w in ((.335, .030), (.10, .052), (-.25, .040)): c = lerp(c, np.array((.05, .045, .05)), (smooth(w + .012, w - .008, np.abs(x - at + .05 * z)))[..., None])
+    else:      # turquoise with a violet back and rosy scale rims
+        c = mix((.20, .58, .56), (.16, .26, .52), smooth(.1, .9, q)); c = lerp(c, np.array((.80, .42, .44)), (scale * .75)[..., None]); c = lerp(c, np.array((.85, .62, .28)), (smooth(.36, .46, x) * .7)[..., None])
+    c = c * (1 - .42 * scale)[..., None] * (.82 + .36 * g)[..., None] * (1 + .10 * np.clip(-q, 0, 1))[..., None]
+    gill = np.abs(np.hypot((x - .40) * 1.0, z * .72 + .004) - .145); c = c * (1 - .55 * smooth(.010, .002, gill) * (x < .33) * (np.abs(q) < .8))[..., None]
+    fin = smooth(.98, 1.06, np.abs(q)) + smooth(-.37, -.39, x); rays_ = .5 + .5 * np.sin(np.where(x < -.37, np.arctan2(z, -x - .26) * 60, (x + .55 * np.abs(z)) * 210)); f = c * (.55 + .5 * rays_)[..., None]
+    c = lerp(c, f, np.clip(fin, 0, 1)[..., None]); e = np.hypot(x - .405, z - .28 * back - .004); r = .024 if k != 1 else .028
+    c = lerp(c, np.array((.86, .80, .55)), smooth(r, r - .004, e)[..., None]); c = lerp(c, np.array((.01, .01, .012)), smooth(r * .62, r * .5, e)[..., None])
+    mouth = smooth(.006, .002, np.abs(z + .010 + .12 * (x - .5))) * (x > .455); c = c * (1 - .7 * mouth)[..., None]
+    return np.clip(c, 0, 1), -.010 * scale - .012 * smooth(.012, .002, gill) + .006 * np.clip(fin, 0, 1) * rays_
+
+
+def fish(name, k, L=.5):
     """Swims towards +x."""
-    b = B(); prof = [(.5, .02), (.42, .10), (.28, .17), (.08, .20), (-.12, .17), (-.30, .08), (-.40, .035)]
-    b.grid([[(x * L, r * .42 * L * math.cos(a), r * deep * L * math.sin(a)) for a in np.arange(14) * 2 * pi / 14] for x, r in prof], mat, True)
-    fin = lambda pts: b.face([(x * L, y * L, z * L) for x, y, z in pts], mat)
-    fin([(-.37, 0, 0), (-.60, 0, .20 * deep), (-.52, 0, 0), (-.60, 0, -.20 * deep)]); fin([(.16, 0, .17 * deep), (-.02, 0, .30 * deep), (-.26, 0, .16 * deep), (-.26, 0, .08 * deep)]); fin([(0, 0, -.16 * deep), (-.14, 0, -.27 * deep), (-.24, 0, -.09 * deep)])
-    for s in (-1, 1): b.ball(.36 * L, s * .045 * L, .03 * L, .018 * L, .012 * L, .018 * L, 'c_0a0a0b', 8, 5); fin([(.14, s * .07, -.02), (0, s * .17, -.08), (.02, s * .07, -.07)])
+    b = B(); hb, hv, lobe, fork = FISH[k][2:]; X = .5 - .86 * np.linspace(0, 1, 17) ** 1.15; back, belly = outline(k, X); at = np.arange(14) * 2 * pi / 14; mat = f'scale{k}'
+    body = [[(x, .40 * (p + q) / 2 * (1 - .35 * smooth(-.05, -.36, x)) * math.copysign(abs(math.cos(a)) ** 1.15, math.cos(a)), (p if math.sin(a) > 0 else q) * math.sin(a)) for a in at] for x, p, q in zip(X, back, belly)]
+    strips = [body]
+    def fin(P): strips.append(P)
+    t = np.linspace(0, 1, 8)
+    for x0, x1, h, sg, line in ((.20, -.30, hb, 1, 0), (-.02, -.30, hv, -1, 1)):      # back and belly fins
+        x = x0 + (x1 - x0) * t; w = outline(k, x)[line]; fin([[(a, 0, sg * (c - .012)), (a - .045 - .03 * e, 0, sg * (c + h * math.sin(pi * min(1, e * .75 + .22)) ** .6))] for a, c, e in zip(x, w, t)])
+    fin([[(-.345, 0, .024 * e), (-.45, 0, .55 * lobe * e), (-.60 + fork * (1 - abs(e)) ** 1.3, 0, lobe * e)] for e in np.linspace(-1, 1, 9)])
+    for s_ in (-1, 1):      # side fins
+        r_ = .40 * float(sum(outline(k, .20))) / 2 * .8
+        fin([[(.225 - .015 * e, s_ * r_, -.03 - .03 * e), (.15 - .02 * e, s_ * (r_ + .035), -.035 - .065 * e), (.075 + .03 * e, s_ * (r_ + .055), -.03 - .10 * e)] for e in np.linspace(0, 1, 4)])
+    for P in strips:
+        P = np.array(P, float); closed = P.shape[1] == 14; UV = np.stack(side(P[..., 0], P[..., 2]), -1); UV = np.concatenate([UV, UV[:, :1]], 1) if closed else UV
+        b.grid((P * L).tolist(), mat, closed, uv=UV)
+    e = float(outline(k, .405)[0])
+    for s_ in (-1, 1): b.ball(.405 * L, s_ * .40 * float(sum(outline(k, .405))) / 2 * .90 * L, (.28 * e + .004) * L, .013 * L, .008 * L, .013 * L, 'c_0a0a0b', 8, 5)
     return b.mesh(name)
+
+
+def turtle_paint():
+    """Seen from above: horn plates on the shell, scales on the skin."""
+    v, u = np.mgrid[0:N, 0:N] / N; x, y = u * 2.2 - 1.1, v * 2.2 - 1.1
+    P = [(.44 - .21 * i, 0) for i in range(5)] + [(.33 - .22 * i, s * .235) for i in range(4) for s in (-1, 1)] + [(.50 * math.cos(a), .40 * math.sin(a)) for a in np.arange(24) * 2 * pi / 24]
+    d = np.sort(np.stack([np.hypot(x - a, (y - b_) * (.8 if abs(b_) < .3 and abs(b_) > 0 else 1.)) + (.0 if i < 13 else .035) for i, (a, b_) in enumerate(P)]), 0); near = np.argmin(np.stack([np.hypot(x - a, y - b_) + (0 if i < 13 else .035) for i, (a, b_) in enumerate(P)]), 0); edge = smooth(.0, .022, d[1] - d[0])
+    c0 = np.array(P)[near]; ang = np.arctan2(y - c0[..., 1], x - c0[..., 0]); streak = .5 + .5 * np.sin(ang * 13 + 5 * fbm(1.4)[:N, :N] + near)
+    shell = lerp(np.array((.16, .09, .035)), np.array((.62, .42, .17)), (streak * .75 * smooth(0, .12, d[0]))[..., None]) * (.25 + .75 * edge)[..., None]
+    g = cells_edge()[:N, :N]; w = cells_edge()[(np.arange(N) * 5) % N][:, (np.arange(N) * 5) % N]; skin_ = lerp(np.array((.70, .64, .42)), np.array((.20, .20, .13)), smooth(.12, .45, w)[..., None])
+    on = smooth(1.03, .99, np.hypot(x / .53, y / .43)); return np.clip(lerp(skin_, shell, on[..., None]) * (.8 + .4 * fbm(1.1)[:N, :N])[..., None], 0, 1), (.016 * edge * on + .008 * smooth(.1, .4, w) * (1 - on))
+
+
+def manta_paint():
+    v, u = np.mgrid[0:N, 0:N] / N; x, y = u * 2.6 - 1.4, (v - .5) * 4.2; g = fbm(1.5)[:N, :N]; h = fbm(1.0, kmin=20)[:N, :N]
+    arm = np.exp(-((x - .42 + .42 * np.abs(y)) / .13) ** 2) * smooth(.14, .34, np.abs(y)) * smooth(1.15, .6, np.abs(y)); top = lerp(np.array((.045, .055, .070)), np.array((.62, .66, .68)), (arm * (.6 + .5 * g))[..., None]) * (.6 + .5 * g + .35 * h)[..., None]
+    rim = smooth(.95, 1.9, np.abs(y) + .25 * np.maximum(0, -x)); under = lerp(np.array((.80, .82, .80)), np.array((.16, .18, .20)), rim[..., None])
+    for i in range(5): under = under * (1 - .75 * np.exp(-((x - .34 + .085 * i + .10 * np.abs(y)) / .011) ** 2) * smooth(.12, .16, np.abs(y)) * smooth(.40, .35, np.abs(y)))[..., None]
+    q = np.random.default_rng(5)
+    for a, b_, w in zip(q.uniform(-.45, .1, 26), q.uniform(-.5, .5, 26), q.uniform(.012, .045, 26)): under = under * (1 - .85 * smooth(w, w * .6, np.hypot(x - a, y - b_)))[..., None]
+    return np.clip(top, 0, 1), np.clip(under * (.85 + .3 * g)[..., None], 0, 1)
+
+
+def from_above(me, mats, x0, w, h):
+    """Lays the picture of an animal on it from above."""
+    ix = {i for i, m in enumerate(me.materials) if m.name.split('.')[0] in mats}; uv = me.uv_layers[0].data
+    for p in me.polygons:
+        if p.material_index in ix:
+            for l in p.loop_indices: c = me.vertices[me.loops[l].vertex_index].co; uv[l].uv = ((c.x - x0) / w, c.y / h + .5)
+    return me
 
 
 def flipper(b, root, tip, w, mat, t=.05):
@@ -369,10 +446,13 @@ def flipper(b, root, tip, w, mat, t=.05):
 
 
 def turtle():
-    b = B(); b.ball(0, 0, .02, .52, .42, .20, 'shell', 28, 14); b.ball(0, 0, -.04, .49, .39, .11, 'hide', 24, 10)
-    b.tube([(.42, 0, 0), (.58, 0, .05), (.66, 0, .06)], [.09, .08, .1], 'hide', 12); b.ball(.72, 0, .07, .13, .085, .085, 'hide', 14, 9)
-    for s in (-1, 1): flipper(b, (.30, s * .28, -.02), (.12, s * 1.0, .16), .27, 'hide'); flipper(b, (-.36, s * .22, -.03), (-.66, s * .46, -.08), .2, 'hide')
-    return b.mesh('Turtle')
+    b = B(); th, ph = np.linspace(0, pi / 2, 11), np.arange(36) * 2 * pi / 36; wide = lambda a: 1 - .20 * max(0., -math.cos(a)) ** 2      # the shell narrows to the back and has a sharp rim
+    b.grid([[(.53 * math.cos(t) * math.cos(a), .43 * math.cos(t) * math.sin(a) * wide(a), .015 + .19 * math.sin(t) ** 1.15 + .012 * math.exp(-(math.sin(a) * math.cos(t) / .12) ** 2) * math.sin(t)) for a in ph] for t in th], 'shell', True)
+    b.grid([[(.53 * k * math.cos(a), .43 * k * math.sin(a) * wide(a), .015 - .10 * (1 - k * k) ** .6) for a in ph[::-1]] for k in np.linspace(1, .02, 8)], 'hide', True)
+    b.tube([(.40, 0, -.01), (.55, 0, .03), (.66, 0, .055)], [.10, .075, .08], 'shell', 14); b.ball(.73, 0, .065, .125, .078, .078, 'shell', 18, 12); b.ball(.835, 0, .045, .045, .038, .045, 'shell', 12, 8)
+    for s in (-1, 1): b.ball(.775, s * .062, .085, .022, .014, .022, 'c_0a0a0b', 10, 7)
+    for s in (-1, 1): flipper(b, (.30, s * .28, -.02), (.12, s * 1.0, .16), .27, 'shell'); flipper(b, (-.36, s * .22, -.03), (-.66, s * .46, -.08), .2, 'shell')
+    return from_above(b.mesh('Turtle'), ('shell',), -1.1, 2.2, 2.2)
 
 
 def manta():
@@ -385,19 +465,30 @@ def manta():
         b.grid(P, m)
     b.tube([(-.4, 0, 0), (-1.4, 0, .04), (-2.4, .1, .10)], [.04, .02, .005], 'ray')
     for s in (-1, 1): b.tube([(.62, s * .28, 0), (.92, s * .32, -.04), (1.05, s * .22, -.10)], [.06, .05, .02], 'ray', 8, flat=.5); b.ball(.6, s * .36, .02, .03, .02, .03, 'c_0a0a0b', 8, 5)
-    return b.mesh('Manta')
+    return from_above(b.mesh('Manta'), ('ray', 'raybelly'), -1.4, 2.6, 4.2)
 
 
 def diver():
-    """Swims towards +x, legs in a kick."""
-    b = B(); T = lambda p, r, m='suit': b.tube(spline(p, 9), np.interp(np.linspace(0, 1, 9), np.linspace(0, 1, len(r)), r), m, 14)
-    T([(-.05, 0, 0), (.2, 0, .03), (.45, 0, .06), (.58, 0, .08)], [.14, .15, .18, .08]); b.ball(.70, 0, .14, .125, .105, .135, 'suit', 16, 10); b.ball(.79, 0, .15, .055, .085, .06, 'aqua', 14, 8)
-    b.tube([(.02, 0, .24), (.08, 0, .25), (.5, 0, .28), (.56, 0, .28)], [.05, .095, .095, .04], 'yellow', 16); b.box(.3, 0, .15, .4, .26, .06, 'suit')
-    for s in (-1, 1):
-        T([(.46, s * .19, .06), (.62, s * .32, -.10), (.86, s * .22, -.12)], [.065, .05, .04]); b.ball(.90, s * .21, -.12, .05, .035, .03, 'suit', 10, 6)
-        q = .16 * s; T([(-.05, s * .09, 0), (-.45, s * .12, q - .05), (-.88, s * .11, q * .4 - .02)], [.095, .07, .05])
-        flipper(b, (-.86, s * .11, q * .4), (-1.45, s * .14, q * .1 - .08), .3, 'c_1a1a1c', .02); b.ball(.70, s * .125, .2, .03, .025, .025, 'jet', 10, 6)
-    T([(.76, .05, .10), (.66, .17, .16), (.5, .06, .30)], [.015, .015, .015], 'darkmetal')
+    """Swims towards +x, legs in a kick: the body comes from humans.blend, the gear is added here."""
+    with bpy.data.libraries.load(os.path.join(HERE, 'humans.blend')) as (src, to): to.meshes = ['DiverBody']
+    m = to.meshes[0]; at = json.loads(m['at']); V, F = np.array([v.co for v in m.vertices]), [p.vertices[:] for p in m.polygons]; b = B(); head, nk = np.array(at['head']), np.array(at['neck_01'])
+    for k, name in ((0, 'suit'), (1, 'c_9a6a4c')): b.add(V, np.array([f for f, p in zip(F, m.polygons) if p.material_index == k]), name, True)
+    c = head + (.075, 0, -.055)      # middle of the face, which looks ahead and a little down
+    b.ball(*(c + (.055, 0, .035)), .040, .074, .046, 'aqua', 18, 10); b.tube([c + (.060, .080 * math.cos(a), .035 + .052 * math.sin(a)) for a in np.linspace(0, 2 * pi, 25)], .011, 'c_1a1a1c', 8); b.tube([c + (.05 - .15 * math.sin(a), .088 * math.cos(a), .045) for a in np.linspace(0, pi, 13)], .010, 'c_1a1a1c', 6)
+    b.ball(*(c + (.075, 0, -.045)), .032, .036, .030, 'darkmetal', 12, 8)
+    z = at['back'] + .10; x0, x1 = at['pelvis'][0] + .02, nk[0] - .06
+    b.tube([(x0, 0, z), (x0 + .03, 0, z), (x0 + .08, 0, z), (x1 - .08, 0, z), (x1 - .02, 0, z), (x1 + .01, 0, z), (x1 + .06, 0, z)], [.05, .086, .094, .094, .075, .03, .028], 'yellow', 20)
+    b.box((x0 + x1) / 2, 0, z - .145, (x1 - x0) * .9, .27, .07, 'c_1a1a1c')
+    for x in (x0 + .12, x1 - .14): b.tube([(x, .100 * math.cos(a), z + .100 * math.sin(a)) for a in np.linspace(0, 2 * pi, 21)], .009, 'c_1a1a1c', 6)
+    for s in (-1, 1):      # harness, air hoses, lamp, fins
+        sh = np.array(at['upperarm_' + 'lr'[s < 0]]); y = sh[1] * .62
+        b.tube(spline([(x1 - .05, y * .7, z - .09), (sh[0] + .085, y, sh[2] + .06), (sh[0] + .06, y, at['front'] - .005), (sh[0] - .12, y * .9, at['front'] - .02), (x0 + .10, y * 1.2, at['front'] + .03)], 14), .020, 'c_1a1a1c', 6)
+        ft, ba = np.array(at['foot_' + 'lr'[s < 0]]), np.array(at['ball_' + 'lr'[s < 0]]); d = (ba - ft) / np.linalg.norm(ba - ft); n = np.cross(d, (0, 1, 0)); n /= np.linalg.norm(n)
+        b.tube([ft + d * .02, ft + d * .09, ba + d * .06], [.050, .058, .056], 'c_1a1a1c', 12); w = np.linspace(-1, 1, 7)
+        b.grid([[ba + d * (.03 + .52 * u) + np.array((0, 1, 0)) * v_ * (.058 + .055 * u) + n * (.012 * math.cos(v_ * 9) - .05 * u * u) - d * .05 * u * v_ * v_ for v_ in w] for u in np.linspace(0, 1, 8)], 'c_1a1a1c')
+        for e in (-1, 1): b.tube([ba + d * (.03 + .50 * u) + np.array((0, 1, 0)) * e * (.058 + .055 * u) - n * .05 * u * u for u in np.linspace(0, 1, 6)], .009, 'yellow', 6)
+    b.tube(spline([c + (.07, -.03, -.045), c + (.02, -.17, -.02), (nk[0] - .02, -.17, z - .02), (x1 + .04, -.02, z)], 16), .011, 'c_1a1a1c', 8); b.tube(spline([(x1 + .04, .02, z), (x1, .20, z - .10), (x1 - .22, .20, at['front'] + .04)], 14), .010, 'c_1a1a1c', 8)
+    b.ball(*(head + (.05, .115, .03)), .035, .018, .018, 'jet', 10, 6)
     return b.mesh('Diver')
 
 
@@ -480,12 +571,17 @@ def tunnel(people):
             last = d; b.tube([ring(i, u, 1.01) for u in np.linspace(-.1, pi + .1, 25)], .05, 'fish0', 8)
             if int(d / 3.6) % 4 == 2: b.lathe([(.8, -.6), (.6, .2), (.6, z0 - .9), (1.3, z0 - .7)], 'concrete', *TUNNEL[i], 14)
     put(b, 'Tunnel', name='GlassTunnel')
+    placed, Q = [], random.Random(7)
     for k in range(130 if people else 0):
         i = int(R.triangular(20, 320, R.choice((60, 150)))); s = R.uniform(-.62, .62); a = math.atan2(t[i][1], t[i][0]) + (pi / 2 if R.random() < .55 else -pi / 2)
-        put(people[k % len(people)], 'Tunnel', TUNNEL[i][0] + q[i][0] * r * s, TUNNEL[i][1] + q[i][1] * r * s, z0 + .05, a + R.uniform(-.3, .3), R.uniform(.94, 1.04))
+        for _ in range(60):      # nobody stands inside somebody else
+            at = TUNNEL[i] + q[i] * r * s
+            if all(math.dist(at, c) > .62 for c in placed): break
+            i, s = Q.randrange(20, 320), Q.uniform(-.62, .62)
+        placed.append(at); w = k * 7 % 12; o = put(people[w][k % len(people[w])], 'Tunnel', TUNNEL[i][0] + q[i][0] * r * s, TUNNEL[i][1] + q[i][1] * r * s, z0 + .05, a + R.uniform(-.3, .3), R.uniform(.96, 1.03)); dye(o, w, k)
     for i in range(6, 325, 12):      # soft light on the walkers
         l = bpy.data.lights.new('TunnelLamp', 'POINT'); l.energy, l.color, l.shadow_soft_size = 45, (1, .86, .66), .5
-        o = bpy.data.objects.new('TunnelLamp', l); o.location = (*TUNNEL[i], z0 + 2.45); collection('Tunnel').objects.link(o)
+        o = bpy.data.objects.new('TunnelLamp', l); o.location = (*TUNNEL[i], z0 + 2.45); o.visible_camera = o.visible_glossy = o.visible_transmission = False; collection('Tunnel').objects.link(o)
     for i, a in ((0, 0), (-1, 0)): b = B(); b.lathe([(3.4, -.3), (3.4, 1.9), (3.6, 1.95), (3.6, 2.1)], 'concrete', n=28); b.grid([[(3.3 * math.cos(e) * math.cos(c), 3.3 * math.cos(e) * math.sin(c), 2 + 3.4 * math.sin(e)) for c in np.arange(28) * 2 * pi / 28] for e in np.linspace(0, pi / 2, 9)], 'aqua', True); put(b, 'Tunnel', *TUNNEL[i], name='TunnelEnd')
 
 
@@ -624,7 +720,11 @@ def build():
         S = D.scenes['Dusk']; bpy.context.window.scene = S; before = {}
         for n in ('Day', 'Night'): D.scenes.remove(D.scenes[n])
         S.name = 'Underwater'
-    people, trees = [] if WEB else [mesh(f'Person{i}') for i in range(10)], [mesh('Tree_A'), mesh('Tree_C')]
+    people = []
+    if not WEB:      # the visitors, frozen in five moments each
+        with D.libraries.load(os.path.join(HERE, 'humans.blend')) as (src, to): to.meshes = [n for n in src.meshes if n.startswith('Folk')]
+        people = [[m for m in to.meshes if m.name.startswith(f'Folk{i}_')] for i in range(12)]; assert all(people)
+    trees = [mesh('Tree_A'), mesh('Tree_C')]
     gone = {'People', 'Market', 'Traffic', 'Lanterns', 'Aircraft', 'Boats', 'Promo cameras', 'Cameras'}
 
     drop = [o for c in S.collection.children if c.name in gone for o in c.all_objects]
@@ -730,7 +830,7 @@ def build():
         x, y = R.uniform(-95, 80), R.uniform(3, 95); ok, p, nrm, _, o, _ = S.ray_cast(dg, Vector((x, y, 60)), Vector((0, 0, -1)))
         if ok and o.name.startswith('Ground'): put(bush, 'Reef', x, y, .9, R.random() * 6, R.uniform(.35, .75))
     # animals
-    kindsf = [fish('FishSilver', 'fish0', 1.), fish('FishStriped', 'fish1', 1.35, .34), fish('FishBlue', 'fish2', .9, .42)]
+    kindsf = [fish('FishSilver', 0), fish('FishStriped', 1, .36), fish('FishBlue', 2, .46)]
     T, Ma, Di, Su, Co = turtle(), manta(), diver(), submarine(), None if WEB else cone()
     if WEB:
         for n, me in (*((f'Fish{i}', f) for i, f in enumerate(kindsf)), ('Turtle', T), ('Manta', Ma), ('Diver', Di), ('Submarine', Su)): put(me, 'Movers', name='M_' + n)
@@ -755,7 +855,7 @@ def build():
     overgrow({'brick': .75, 'stone': .8, 'concrete': .6, 'oldwall': .8, 'drift': .7, 'tin': .75, 'sand': .55, 'paving': .9, 'road': .9, 'roof_brown': .7, 'roof_red': .7, 'roof_grey': .7, 'white': .25, 'win_tower': .55, 'win_blue': .4, 'wallwhite': .35, 'plaster': .4, 'red': .3, 'grass': .85, 'wall_cream': .6, 'wall_grey': .6})
     for m in D.materials:      # water against a surface hardly mirrors: the step in refraction is small
         p = next((n for n in (m.node_tree.nodes if m.node_tree else ()) if n.type == 'BSDF_PRINCIPLED'), None)
-        if p and m.name not in ('canopy', 'canalwater', 'win_tower', 'win_blue', 'solar', 'white'): p.inputs['Specular IOR Level'].default_value = .1
+        if p and not m.name.startswith('folk') and m.name not in ('canopy', 'canalwater', 'win_tower', 'win_blue', 'solar', 'white'): p.inputs['Specular IOR Level'].default_value = .1
     # light, cameras, picture
     S.world = water_world(); sunlight(collection('Sea'))
     for n, (loc, head, pitch, f) in SHOTS.items():
@@ -803,7 +903,7 @@ def export(S, before):
     bpy.ops.export_scene.gltf(filepath=f, use_selection=True, export_image_format='WEBP', export_image_quality=80, export_lights=False, export_cameras=False, export_animations=False)
     lamps = [[*v(o.location), round(o.data.energy), *map(float, o.data.color)] for o in S.objects if o.type == 'LIGHT']
     json.dump(dict(drop=drop, move=move, trim={'CityFabric': TRIMMED['CityFabric']}, tunnel=[v((*p, 1.95)) for p in TUNNEL[4:-4:4]], lights=lamps), open(os.path.join(ASSETS, 'sea.json'), 'w'))
-    sizes = json.load(open(os.path.join(ASSETS, 'sizes.json'))); sizes.update({n: os.path.getsize(os.path.join(ASSETS, n)) for n in ('sea.glb', 'sea.json')}); json.dump(sizes, open(os.path.join(ASSETS, 'sizes.json'), 'w'))
+    sizes = json.load(open(os.path.join(ASSETS, 'sizes.json'))); sizes.update({n: os.path.getsize(os.path.join(ASSETS, n)) for n in ('sea.glb', 'sea.json', 'folk.glb')}); json.dump(sizes, open(os.path.join(ASSETS, 'sizes.json'), 'w'))
     import collections
     c = collections.Counter()
     for o in new: c[o.data.name] += len(o.data.polygons)

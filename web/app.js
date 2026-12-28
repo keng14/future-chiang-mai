@@ -9,7 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { MeshBVH } from 'three-mesh-bvh';
 
 import { sound, startSound, setSound, bell, coin, blow, mix } from './sound.js';
-import { flood, seaFog, seaLook, seaSky, seaWater, seaLife, CAUSTICS, ALGAE } from './sea.js';
+import { flood, seaFog, seaLook, seaSky, seaWater, seaLife, CAUSTICS, POLYPS, ALGAE } from './sea.js';
 
 const $ = id => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -218,13 +218,27 @@ function noiseMap(n = 256) {
 }
 U.uNoise = { value: noiseMap() };
 
+/** People with a real skeleton: every corner follows four bones, whose places are read from a picture of the baked movements (one row per moment). */
+const FOLK = (walk, idle, wai, bones) => `attribute vec2 aPhase;attribute vec3 aTop,aLow;attribute vec4 _bone,_weight,_dye;uniform highp sampler2D uMoves;varying vec3 vDye;varying float vSkin;mat4 gBone;
+  void moment(float row,float k,inout vec4 a,inout vec4 b,inout vec4 c){if(k<=0.)return;int y=int(row);for(int i=0;i<4;i++){float w=_weight[i]*k;if(w<=0.)continue;int x=int(_bone[i]+.5)*3;
+    a+=w*texelFetch(uMoves,ivec2(x,y),0);b+=w*texelFetch(uMoves,ivec2(x+1,y),0);c+=w*texelFetch(uMoves,ivec2(x+2,y),0);}}
+  void round2(float at,float n,float first,float k,inout vec4 a,inout vec4 b,inout vec4 c){float f=fract(at)*n,i=floor(f);moment(first+mod(i,n),k*(1.-f+i),a,b,c);moment(first+mod(i+1.,n),k*(f-i),a,b,c);}
+  void pose(){vec4 a=vec4(0.),b=a,c=a;float wai=clamp(-aPhase.y,0.,1.),am=wai>0.?smoothstep(0.,.3,wai):clamp(aPhase.y,0.,1.);
+    round2(uTime*.11+aPhase.x*.37,${idle}.,${walk}.,1.-am,a,b,c);
+    if(wai>0.){float f=wai*${wai - 1}.,i=min(floor(f),${wai - 2}.);moment(${walk + idle}.+i,am*(1.-f+i),a,b,c);moment(${walk + idle + 1}.+i,am*(f-i),a,b,c);}
+    else round2(aPhase.x*.159155,${walk}.,0.,am,a,b,c);
+    gBone=transpose(mat4(a,b,c,vec4(0.,0.,0.,1.)));vDye=mix(vec3(1.),aTop,_dye.r)*mix(vec3(1.),aLow,_dye.g);vSkin=_dye.b;}\n`;
 /** Adds lamp light, world-space grime, wet reflections and vertex motion to a glTF material. */
 function patch(m, o = {}) {
   const wet = o.wet || 0, grime = o.grime || 0;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
+    if (o.folk) s.uniforms.uMoves = m.uMoves;
     s.vertexShader = `varying vec3 vW;uniform float uTime,uGrow;${o.walk ? 'attribute vec2 aPhase;varying vec3 vP;' : ''}${o.foliage ? 'varying float vAo;' : ''}
-      mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}\n` + s.vertexShader
+      mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}\n${o.folk ? FOLK(...o.folk) : ''}` + s.vertexShader
+      .replace('#include <uv_vertex>', '#include <uv_vertex>' + (o.folk ? '\npose();' : ''))
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + (o.folk ? '\nobjectNormal=mat3(gBone)*objectNormal;' : ''))
+      .replace('#include <begin_vertex>', '#include <begin_vertex>' + (o.folk ? '\ntransformed=(gBone*vec4(transformed,1.)).xyz;' : ''))
       .replace('#include <uv_vertex>', '#include <uv_vertex>' + (o.scroll ? `\nvMapUv.y+=uTime*${o.scroll.toFixed(3)};` : ''))
       .replace('#include <project_vertex>', `
         ${o.walk ? `
@@ -263,12 +277,13 @@ function patch(m, o = {}) {
         transformed+=${o.wind.toFixed(3)}*gust*vec3(sin(uTime*2.1+vW.x*.9+vW.y),.4*sin(uTime*3.3+vW.z*1.3),cos(uTime*1.7+vW.z*.8+vW.y*.7));` : ''}
         ${o.flag ? 'transformed.z+=sin(uTime*3.4+vW.y*1.3+vW.x*2.)*.22;transformed.x+=sin(uTime*2.3+vW.y*.8)*.12;' : ''}
         #include <project_vertex>`);
-    s.fragmentShader = `${o.walk ? 'varying vec3 vP;' : ''}${o.foliage ? 'varying float vAo;' : ''}uniform vec3 uSun,uSunC;varying vec3 vW;uniform float uTime,uNight,uMirrorOn;uniform sampler2D uGlow,uMirror,uNoise;uniform mat4 uMirrorVP;uniform vec4 uHall,uHallS,uBoat[5];float gWet=0.;
+    s.fragmentShader = `${o.walk ? 'varying vec3 vP;' : ''}${o.folk ? 'varying vec3 vDye;varying float vSkin;' : ''}${o.foliage ? 'varying float vAo;' : ''}uniform vec3 uSun,uSunC;varying vec3 vW;uniform float uTime,uNight,uMirrorOn;uniform sampler2D uGlow,uMirror,uNoise;uniform mat4 uMirrorVP;uniform vec4 uHall,uHallS,uBoat[5];float gWet=0.;
       vec2 hallAt(){vec2 d=vW.xz-uHall.xy;return vec2(dot(d,vec2(uHall.z,-uHall.w)),dot(d,vec2(-uHall.w,-uHall.z)));}
       float inHall(){vec2 q=abs(hallAt());return step(q.x,uHallS.x-.2)*step(q.y,uHallS.y-.2)*step(uHallS.z-.15,vW.y)*step(vW.y,uHallS.w);}
       vec3 mirrorAt(vec2 off){vec4 q=uMirrorVP*vec4(vW,1.);return texture2D(uMirror,clamp(q.xy/q.w*.5+.5+off,.002,.998)).rgb;}
       float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n` + s.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
+        ${o.folk ? 'diffuseColor.rgb*=vDye;' : ''}
         ${grime ? `{float up=abs(normalize(cross(dFdx(vW),dFdy(vW))).y),al=vW.x+vW.z*.83;vec2 gp=up>.6?vW.xz:vec2(al,vW.y);
           float big=texture2D(uNoise,gp*.013).r,mid=texture2D(uNoise,gp*.071+.37).r,run=texture2D(uNoise,vec2(al*.16,vW.y*.011)).g;
           float dirt=smoothstep(.42,.72,big)*.55+smoothstep(.5,.8,mid)*.35+(1.-up)*smoothstep(.5,.72,run)*.65;
@@ -276,25 +291,31 @@ function patch(m, o = {}) {
           diffuseColor.rgb*=mix(vec3(1.12),vec3(.34,.30,.25),clamp(dirt*${grime.toFixed(2)},0.,.85));
           float near=smoothstep(26.,3.,distance(vW,cameraPosition));if(near>0.)diffuseColor.rgb*=1.+near*((texture2D(uNoise,gp*.83).g-.5)*.42+(texture2D(uNoise,gp*3.1).g-.5)*.34);}` : ''}
         ${SEA && grime && !o.leaf ? ALGAE : ''}
+        ${o.polyps ? POLYPS : ''}
         ${wet ? `{float p=texture2D(uNoise,vW.xz*.021+.13).r;gWet=smoothstep(.55,.66,p-.045*(1.-uNight))*${wet.toFixed(2)};diffuseColor.rgb*=1.-.5*gWet;}` : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        ${o.folk ? 'roughnessFactor=abs(vSkin-.5)<.1?.1:mix(roughnessFactor,.5,vSkin);' : ''}
         ${o.leaf ? 'roughnessFactor*=.75+.4*h2(floor(vec2(vW.x+vW.z*.83,vW.y)*2.6)+1.7);' : ''}
         ${wet ? 'roughnessFactor=mix(roughnessFactor,.05,gWet);' : ''}`)
       .replace('#include <alphatest_fragment>', (o.foliage ? `{vec2 dx=dFdx(vMapUv)*512.,dy=dFdy(vMapUv)*512.;diffuseColor.a*=1.+.28*max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));}\n` : '') + '#include <alphatest_fragment>')      // keeps far leaves from thinning out
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${o.foliage ? 'normal=normalize(vNormal);' : ''}
+        ${o.polyps ? `{vec2 q=(vW.xz+vW.y*vec2(.7,-.6))*2.3;vec2 f=texture2D(uNoise,q).rg-.5,w=texture2D(uNoise,q*3.7).gr-.5;normal=normalize(normal+(vec3(f,0.)*.9+vec3(w,0.)*.7)*exp(-distance(vW,cameraPosition)*.05));}` : ''}
+        ${o.ripples ? `{vec2 q=vW.xz+(texture2D(uNoise,vW.xz*.06).rg-.5)*2.6;float s=cos(dot(q,vec2(5.2,8.4)))*.30*exp(-distance(vW,cameraPosition)*.045);normal=normalize(normal+(viewMatrix*vec4(s*.53,0.,s*.85,0.)).xyz);diffuseColor.rgb*=1.+s*.55;}` : ''}
         ${o.cloth ? `{vec3 q=vP;float hr=smoothstep(1.56,1.60,q.y);
           vec2 a=vec2(atan(q.x,q.z+.001)*.16,q.y),f=texture2D(uNoise,mix(a*vec2(1.1,2.3)+q.x*.4,vec2(a.x*9.,q.y*.5),hr)).rg-.5,w=texture2D(uNoise,a*vec2(14.,9.)).gr-.5;
           normal=normalize(normal+(viewMatrix*vec4(f.x,f.y*.8,f.x-f.y,0.)).xyz*mix(.10,.22,hr)+vec3(w,0.)*.12);diffuseColor.rgb*=.98+mix(.05,.16,hr)*f.y+.07*w.x;}` : ''}
         ${o.leaf ? `{vec2 gc=vec2(vW.x+vW.z*.83,vW.y)*2.6;vec2 id=floor(gc);vec3 j=vec3(h2(id),h2(id+7.3),h2(id+3.1))-.5;normal=normalize(normal+j*.13);}` : ''}
         ${wet ? 'normal=normalize(mix(normal,normalize(vNormal)*faceDirection,gWet*.95));' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        ${SEA && !o.walk && !o.glass ? CAUSTICS : ''}
+        ${SEA && !o.walk && !o.folk && !o.glass ? CAUSTICS : ''}
+        ${o.folk ? FILL : ''}
         ${o.foliage ? `{float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,1.2,.30)*uSunC*(.02+.16*back)*vAo;}` : ''}
         ${o.skin ? `{float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.9,.26,.14)*rim*(.03*uSunC+.05*uNight);}` : ''}
         ${o.noGlow ? '' : `{vec2 g=(vW.xz-vec2(${GLOW.x}.,${GLOW.z}.))/vec2(${GLOW.w}.,${GLOW.h}.);
           if(g.x>0.&&g.x<1.&&g.y>0.&&g.y<1.)totalEmissiveRadiance+=diffuseColor.rgb*texture2D(uGlow,g).rgb*exp(-max(vW.y-1.5,0.)*.2)*uNight;}`}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        ${o.folk ? '{vec3 l=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,.004);reflectedLight.directDiffuse=diffuseColor.rgb*mix(l,dot(l,vec3(.3,.5,.2))*vec3(1.12,1.,.86),.75);reflectedLight.indirectDiffuse=vec3(0.);}' : ''}
         if(inHall()>.5){vec2 hq=hallAt();float open=.20+.55*smoothstep(-uHallS.y+9.,-uHallS.y,hq.y);reflectedLight.indirectDiffuse*=open;reflectedLight.indirectSpecular*=max(open,.45)*vec3(1.,.85,.68);
           vec3 hn=inverseTransformDirection(normal,viewMatrix),lit=vec3(0.),shine=vec3(0.),hv=normalize(cameraPosition-vW);float gl=exp2(9.*(1.-roughnessFactor)+1.);
           for(int i=0;i<3;i++){vec3 lp=vec3(hq.x*.35-hq.x,uHallS.z+(i==0?2.2:4.6)-vW.y,(i==0?uHallS.y-6.5:float(i-1)*uHallS.y*.8-uHallS.y*.5)-hq.y);
@@ -336,6 +357,9 @@ function patch(m, o = {}) {
   m.customProgramCacheKey = () => JSON.stringify(o);
 }
 
+/** The lamps of the tunnel warm the visitors, and light that sinks into skin comes out red at the edges. */
+const FILL = `{vec3 fn=inverseTransformDirection(normal,viewMatrix);float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
+  totalEmissiveRadiance+=diffuseColor.rgb*(vec3(1.,.80,.60)*(.16+.14*fn.y)+vec3(.9,.26,.14)*rim*vSkin*.12);}`;
 const GRIME = { brick: .8, plaster: 1, wallwhite: .95, wall_cream: 1, wall_grey: 1, stone: .9, concrete: .9, roof_brown: .7, roof_red: .7, roof_grey: .7, red: .7, wood: .6, deck: .4,
   road: .7, paving: .6, line: .9, yellow: .9, white: .28, win_city: .8, win_city2: .8, win_shop: .7, grass: .4, soil: .4, forest: .5, gold: .22, goldlit: .15, bark: .4 };
 /** How far a pattern may slide and still line up with itself. ROOMS: every window picks another room. MIXED: large patches fade between shifted copies. */
@@ -355,10 +379,13 @@ function setup(m) {
   if (n === 'paving' && !SEA) o.wet = .7;
   if (n === 'kelp') o.sway = 1;
   if (SEA && n === 'gold') { m.emissive.set(0xff9a2e); m.emissiveIntensity = .13; }      // the water takes the red out of gold
-  if (/^coral/.test(n)) m.color.multiplyScalar(.6);
+  if (/^coral/.test(n)) { o.polyps = 1; m.color.multiplyScalar(.72); m.roughness = .85; }
+  if (n === 'sand') o.ripples = 1;
+  if (SEA && n === 'white') m.color.multiplyScalar(.62);      // painted decks would burn out in the lights
   if (n === 'aqua') { o.glass = 1; m.depthWrite = false; m.envMapIntensity = 1.4; }
   if (/^gold/.test(n)) { o.leaf = 1; m.roughness = Math.min(m.roughness, .8); }
   if (/^leaf/.test(n)) { o.foliage = 1; m.color.set(0x9aa38c); m.vertexColors = true; m.alphaToCoverage = true; m.roughness = .62; m.envMapIntensity = .45; }
+  if (n === 'folkhair') m.envMapIntensity = .5;
   if (n === 'skin') { o.skin = 1; m.roughness = .5; m.envMapIntensity = .7; }
   if (GRIME[n]) o.grime = GRIME[n];
   if (m.map || m.normalMap) { if (ROOMS[n]) o.cell = ROOMS[n]; else if (MIXED[n]) o.mixed = MIXED[n]; }
@@ -475,11 +502,18 @@ async function loadAll() {
   const sizes = await (await fetch('assets/sizes.json')).json(), text = b => JSON.parse(new TextDecoder().decode(b));
   const base = fetchAll(FILES, sizes); base.catch(() => {});      // reported by the await below
   await themeReady;
-  const extra = SEA ? fetchAll(['sea.glb', 'sea.json'], sizes) : [], bufs = [...await base, ...await extra];
+  const extra = SEA ? fetchAll(['sea.glb', 'sea.json', 'folk.glb'], sizes) : [], bufs = [...await base, ...await extra];
   loading.p = 100; goLabel();
   const L = loader();
-  const [city, towers, movers, sea] = await Promise.all([bufs[0], bufs[1], bufs[2], bufs[4]].map(b => b && L.parseAsync(b, '')));
-  return { city: city.scene, towers: towers.scene, movers: movers.scene, data: text(bufs[3]), sea: sea?.scene, seaData: SEA && text(bufs[5]) };
+  const [city, towers, movers, sea, folk] = await Promise.all([bufs[0], bufs[1], bufs[2], bufs[4], bufs[6]].map(b => b && L.parseAsync(b, '')));
+  if (folk) {      // the movements become one picture per person
+    const { folk: list, bones, rows } = folk.asset.extras; folk.rows = [...rows, bones];
+    folk.list = await Promise.all(list.map(async f => {
+      const a = (await folk.parser.getDependency('accessor', f.moves)).array, t = new THREE.DataTexture(a, bones * 3, a.length / bones / 12, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true;
+      return { ...f, moves: { value: t } };
+    }));
+  }
+  return { folk, city: city.scene, towers: towers.scene, movers: movers.scene, data: text(bufs[3]), sea: sea?.scene, seaData: SEA && text(bufs[5]) };
 }
 
 // plain-coloured parts share two materials through vertex colours, so a person or a stall is one draw instead of ten
@@ -707,17 +741,21 @@ class Fleet {
   constructor(src, n, opt = {}) {
     this.n = n; this.kind = opt.kind;
     this.m = new THREE.InstancedBufferAttribute(new Float32Array(n * 16), 16).setUsage(THREE.DynamicDrawUsage);
-    if (opt.walk) this.phase = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage);
-    if (opt.walk) this.tint = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    if (opt.walk || opt.folk) this.phase = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage);
+    if (opt.walk || opt.folk) this.tint = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    if (opt.folk) this.low = this.tint.clone();
     this.parts = [];
     const list = []; src.traverse(o => o.isMesh && list.push(o));
     parts(list).forEach(({ g, m }) => {
       const cloth = m === FLAT.matte || /^(sinh|batik|lace)/.test(m.name);
       if (opt.patch) { m = m.clone(); patch(m, opt.patch); }
       if (opt.walk) { const skin = m.name === 'skin'; m = m.clone(); patch(m, { walk: 1, skirt: opt.skirt || 0, cloth: +(cloth || /monk/.test(m.name)), skin: +skin }); g = g.clone(); g.setAttribute('aPhase', this.phase); }
+      const bones = x => Object.assign(x, { uMoves: opt.folk.moves });
+      if (opt.folk) { m = bones(m.clone()); patch(m, { folk: opt.rows }); g = g.clone(); g.setAttribute('aPhase', this.phase); g.setAttribute('aTop', this.tint); g.setAttribute('aLow', this.low); }
       const im = new THREE.InstancedMesh(g, m, n);
       im.instanceMatrix = this.m; im.frustumCulled = false; im.castShadow = !opt.noShadow; im.receiveShadow = true;
       if (opt.walk) im.customDepthMaterial = depthOf({ walk: 1, skirt: opt.skirt || 0 });
+      if (opt.folk) im.customDepthMaterial = bones(depthOf({ folk: opt.rows }));
       im.layers.set(opt.layer || 0);
       if (opt.walk && cloth) im.instanceColor = this.tint;
       this.parts.push(im); scene.add(im);
@@ -729,6 +767,7 @@ class Fleet {
   flush(count = this.n) {
     this.m.needsUpdate = true;
     if (this.phase) this.phase.needsUpdate = this.tint.needsUpdate = true;
+    if (this.low) this.low.needsUpdate = true;
     for (const p of this.parts) { p.count = count; p.visible = count > 0 && SHOW[this.kind] !== false; }
   }
 }
@@ -750,12 +789,14 @@ class Decals {
 const face = d => Math.atan2(d.x, d.z);           // people look along +z
 const nose = d => Math.atan2(d.z, -d.x);          // vehicles look along -x
 
+const DYES = [[.86, .85, .80], [.10, .16, .30], [.42, .07, .07], [.12, .26, .16], [.55, .38, .10], [.05, .05, .055], [.40, .56, .70], [.62, .30, .36], [.30, .20, .42], [.80, .66, .46]], JEANS = [[1, 1, 1], [1, 1, 1], [.42, .42, .46], [.9, .82, .68]];      // as in humans.py
+const oneOf = a => a[Math.floor(Math.random() * a.length)];
 const FEMALE = new Set([3, 5, 6, 9]);
 const player = { pos: V(56, 1, 27.5), vy: 0, yaw: -1.25, pitch: .06, fly: false, ride: null, ground: true };
 const near = { cars: [] }, tick = [], riders = { boat: [], tuk: [], train: [], taxi: [], sub: [] }, walkers = [];
 let releaseLantern, loadFine, seaPaths;
 
-function buildMovers(src, data, sea, seaData) {
+function buildMovers(src, data, sea, seaData, guests) {
   const get = n => src.getObjectByName('M_' + n) || sea.getObjectByName('M_' + n);
   const B = (x, y, z = .06) => V(x, z, -y);
   const pos = V(), dir = V();
@@ -767,18 +808,21 @@ function buildMovers(src, data, sea, seaData) {
     [[B(92, -21), B(92, 24)], 2, 20], [[B(-15, -21), B(-15, 22)], 1.8, 14], [[B(-44, 22, .1), B(-15, 19.5, .1), B(20, 19, .1), B(92, 20, .1)], 1.2, 30],
     [data.terrace.map(p => V(...p)), .5, 16],
   ];
-  const NV = 11, count = Array(NV).fill(0);
+  const NV = guests ? guests.list.length : 11, count = Array(NV).fill(0);
   for (const [pts, w, n] of lanes) {
     const path = new Path(pts);
     for (let i = 0; i < n; i++) {
-      const v = Math.random() < .04 ? 10 : Math.floor(Math.random() * 10);
-      walkers.push({ path, s: rnd(0, path.len), sgn: Math.random() < .5 ? 1 : -1, speed: rnd(.85, 1.5), off: rnd(-w, w), v, i: count[v]++, tint: v === 10 ? [1, 1, 1] : [rnd(.72, 1.12), rnd(.72, 1.12), rnd(.72, 1.12)], size: rnd(.93, 1.06), pos: V(), yaw: 0, ph: rnd(0, 6), stop: 0, cur: 1 });
+      const v = guests ? i % NV : Math.random() < .04 ? 10 : Math.floor(Math.random() * 10), g = guests?.list[v];
+      walkers.push({ path, s: rnd(0, path.len), sgn: Math.random() < .5 ? 1 : -1, speed: rnd(.85, 1.5), off: rnd(-w, w), v, i: count[v]++, tint: v === 10 ? [1, 1, 1] : [rnd(.72, 1.12), rnd(.72, 1.12), rnd(.72, 1.12)], size: rnd(.93, 1.06), pos: V(), yaw: 0, ph: rnd(0, 6), stop: 0, cur: 1, ...(g && { stride: g.stride, speed: g.stride * rnd(.84, 1.02), tint: g.dye ? oneOf(DYES) : [1, 1, 1], low: oneOf(JEANS) }) });
     }
   }
   // each kind of person exists three times: sculpted for those close by, light for the crowd, and very fine (fetched on demand) for high model detail
   const crowd = (v, src, layer) => new Fleet(src, count[v], { walk: 1, skirt: +(v === 3 || v === 5 || v === 10), layer, kind: 'people' });
-  const folk = count.map((n, v) => n && ['Walker', 'WalkerFar'].map((k, far) => crowd(v, get(k + v), far)));
+  const folk = guests ? count.map((n, v) => ['Folk', 'FolkFar'].map((k, far) => new Fleet(guests.scene.getObjectByName('M_' + k + v), n, { folk: guests.list[v], rows: guests.rows, layer: far, kind: 'people' })))
+    : count.map((n, v) => n && ['Walker', 'WalkerFar'].map((k, far) => crowd(v, get(k + v), far)));
+  if (guests) { FEMALE.clear(); guests.list.forEach((g, v) => g.fem && FEMALE.add(v)); }
   loadFine = async () => {
+    if (guests) return;      // the visitors of the sea have only one, already fine, near model
     const { scene: fine } = await loader().loadAsync('assets/people_hd.glb');
     folk.forEach((f, v) => { if (f) f[2] = crowd(v, fine.getObjectByName('M_WalkerFine' + v), 0); });
     await renderer.compileAsync(scene, camera);
@@ -799,15 +843,15 @@ function buildMovers(src, data, sea, seaData) {
       }
       const goal = w.stop > t ? Math.atan2(player.pos.x - w.pos.x, player.pos.z - w.pos.z) : face(dir) + (want ? 0 : Math.sin(t * .7 + w.ph) * .8);
       w.yaw += Math.atan2(Math.sin(goal - w.yaw), Math.cos(goal - w.yaw)) * Math.min(1, dt * 5);
-      w.ph += w.speed * w.cur * dt * 3.6;
+      w.ph += w.speed * w.cur * dt * (w.stride ? 6.2832 / w.stride / w.size : 3.6);
       const d2 = w.pos.distanceToSquared(camera.position), ahead = (w.pos.x - camera.position.x) * view.x + (w.pos.z - camera.position.z) * view.z;
       if (d2 > 220 ** 2 || ahead < -6 && Math.abs(view.y) < .7) continue;      // too small to see, or behind the visitor
       const far = detail === 2 && folk[w.v][2] && d2 < 100 ? 2 : +(d2 > [3, [6, 10, 15, 18][quality], 30][detail] ** 2), f = folk[w.v][far], i = f.k = (f.k ?? -1) + 1;
       f.set(i, w.pos, w.yaw, w.size);
       if (d2 < 3600 && SHOW.people) feet.add(w.pos, w.yaw, .72, .62);
-      w.wai = clamp((w.wai || 0) + (w.waiTo > t ? dt : -dt) * 2.6, 0, 1);
+      w.wai = clamp((w.wai || 0) + (w.waiTo > t && !(w.stride && w.cur > .12) ? dt : -dt) * 2.6, 0, 1);
       f.phase.array[i * 2] = w.ph; f.phase.array[i * 2 + 1] = w.wai > .01 ? -smoothstep(w.wai, 0, 1) : w.cur;
-      f.tint.array.set(w.tint, i * 3);
+      f.tint.array.set(w.tint, i * 3); if (f.low) f.low.array.set(w.low, i * 3);
     }
     for (const pair of folk) if (pair) for (const f of pair) { f.flush((f.k ?? -1) + 1); f.k = -1; }
     feet.flush();
@@ -1084,7 +1128,7 @@ function speak(w, text, secs, next) { talk = { w, until: U.uTime.value + secs, n
 /** Greet: they stop, turn, wai and answer. Those with a bag in hand only turn. */
 function hail(w) {
   const t = U.uTime.value; w.stop = t + 6.5; w.met = t + 14;
-  if (![5, 6, 7].includes(w.v)) w.waiTo = t + 2;
+  if (SEA || ![5, 6, 7].includes(w.v)) w.waiTo = t + 2;
   speak(w, W[FEMALE.has(w.v) ? 'her' : 'him'], 2.3, W.hello[Math.floor(rnd(0, nightNow < .5 ? 4 : 5))]);      // the last line is about lanterns at night
 }
 
@@ -1416,7 +1460,7 @@ async function main() {
   glowMap(SEA ? a.data.lights.filter(l => l[2] < 6).concat(a.seaData.lights) : a.data.lights);
   batch(still);
   for (const [x, y, z, rot, cx, cz, hw, hl, h] of a.data.temples) halls.push({ pos: V(x, y, z), rot, mid: V(cx, y, cz), hw, hl, h });
-  buildMovers(a.movers, a.data, a.life, a.seaData);
+  buildMovers(a.movers, a.data, a.life, a.seaData, a.folk);
   if (SEA) { player.pos.set(...SEASPOTS[0].at); player.yaw = SEASPOTS[0].yaw; }
   for (const s of spots) {
     if (s.hall === undefined) { s.pos = s.terrace ? V(...a.data.terraceSpawn) : V(...s.at); continue; }

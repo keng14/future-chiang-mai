@@ -41,13 +41,22 @@ blender -b chiang_mai_underwater.blend -P sea.py -- --quality print --out promo_
 blender -b --python-exit-code 1 -P sea.py -- --web    # its web model; run after every build.py -- --web
 ```
 
+The visitors and divers of the underwater city are made once by `humans.py`, before the two `sea.py` builds. It needs the [MPFB](https://extensions.blender.org/add-ons/mpfb/) add-on and the unpacked [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html); bodies, hair, skins and clothes from there are CC0. `PACK` is the unpacked folder, `TMP` an empty one.
+
+```
+blender -b --python-exit-code 1 -P humans.py -- --one 0 --pack PACK --tmp TMP    # once for each person, 0 to 11
+blender -b --python-exit-code 1 -P humans.py -- --diver --tmp TMP
+blender -b --python-exit-code 1 -P humans.py -- --join --library --tmp TMP    # web/assets/folk.glb and humans.blend
+```
+
 ## Files · ไฟล์
 
 | File | What it does |
 |---|---|
 | `build.py` | the city |
 | `sea.py`, `web/sea.js` | the underwater theme |
-| `people.py` | people, Buddha and naga |
+| `people.py` | people of the land city, Buddha and naga |
+| `humans.py` | people of the underwater city: bodies, clothes, walk |
 | `surfaces.py` | materials |
 | `kit.py` | modelling helpers |
 | `promo.py` | promotional cameras and lighting |
