@@ -9,6 +9,7 @@ people_cache/
 __pycache__/
 # full-size pictures; smaller copies are in docs/
 /promo/
+/promo_sea/
 /renders*/
 # older versions and local settings
 /v1_scripts/

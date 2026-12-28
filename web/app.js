@@ -8,7 +8,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { MeshBVH } from 'three-mesh-bvh';
 
-import { sound, startSound, setSound, bell, coin, mix } from './sound.js';
+import { sound, startSound, setSound, bell, coin, blow, mix } from './sound.js';
+import { flood, seaFog, seaLook, seaSky, seaWater, seaLife, CAUSTICS, ALGAE } from './sea.js';
 
 const $ = id => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -28,9 +29,10 @@ const WORDS = {
     detail: 'ความละเอียดโมเดล', details: ['ต่ำ', 'กลาง', 'สูง'], picture: 'คุณภาพภาพ', pictures: ['อัตโนมัติ', 'ต่ำ', 'กลาง', 'สูง', 'สูงสุด'], fetching: 'กำลังโหลดโมเดลละเอียด…', noHd: 'โหลดโมเดลละเอียดไม่ได้ ลองใหม่อีกครั้ง', private: 'ใช้กล้องหน้า ภาพประมวลผลในเครื่องนี้ ไม่ถูกส่งออก',
     handLoad: 'กำลังเปิดกล้อง…', handOff: 'เปิดกล้องไม่ได้ ตรวจสิทธิ์กล้องของเบราว์เซอร์', handNet: 'โหลดตัวอ่านท่ามือไม่ได้ ตรวจอินเทอร์เน็ต', handNone: 'ยกมือให้กล้องเห็น',
     signs: { Pointing_Up: ['ชี้นิ้วขึ้น', 'เดินหน้า เอียงมือเพื่อเลี้ยว'], Thumb_Down: ['นิ้วโป้งลง', 'ถอยหลัง'], Open_Palm: ['แบมือ', 'เลื่อนเป้า ไปสุดขอบเพื่อหันมอง'], Closed_Fist: ['กำมือ', 'เลือกสิ่งที่เป้าชี้'], Zoom_In: ['กางโป้งกับชี้', 'ซูมเข้า'], Zoom_Out: ['จีบโป้งกับชี้', 'ซูมออก'], Thumb_Up: ['นิ้วโป้งขึ้น', 'โต้ตอบ ขึ้นหรือลงรถ'], Victory: ['ชูสองนิ้ว', 'ปล่อยโคม'], ILoveYou: ['ท่ารักนะ', 'บิน'] },
-    title: 'เชียงใหม่แห่งอนาคต', view: 'เมืองสามมิติ ลากเพื่อมองรอบ ๆ', places: 'ไปยังสถานที่', help: 'วิธีใช้และเปลี่ยนภาษา', full: 'เต็มจอ', close: 'ปิด',
+    pickTheme: 'เลือกโลกที่จะเข้าไป', city: 'เชียงใหม่แห่งอนาคต', citySub: 'วัดทอง ตลาด โคมลอย และหอคอยสวน', under: 'เชียงใหม่โลกใต้น้ำ', underSub: 'อุโมงค์แก้ว ปะการัง และเรือดำน้ำ', langBack: 'เปลี่ยนภาษา',
+    title: 'เชียงใหม่แห่งอนาคต', view: 'เมืองสามมิติ ลากเพื่อมองรอบ ๆ', places: 'ไปยังสถานที่', help: 'วิธีใช้ เปลี่ยนธีม ภาษา', full: 'เต็มจอ', close: 'ปิด',
     lantern: 'ปล่อยโคม', fly: 'โหมดบิน', time: 'เวลา', day: 'กลางวัน', dusk: 'พลบค่ำ', night: 'กลางคืน', auto: 'ให้เวลาเดินเอง',
-    keys: 'W A S D เดิน · ลากเมาส์มองรอบ · Shift วิ่ง · E โต้ตอบ', how: 'วิธีใช้', back: 'เปลี่ยนภาษา', go: 'เข้าเมือง', load: p => `กำลังโหลด ${p}%`, build: 'กำลังสร้างเมือง…',
+    keys: 'W A S D เดิน · ลากเมาส์มองรอบ · Shift วิ่ง · E โต้ตอบ', how: 'วิธีใช้', back: 'เปลี่ยนธีมหรือภาษา', go: 'เข้าเมือง', load: p => `กำลังโหลด ${p}%`, build: 'กำลังสร้างเมือง…',
     fail: 'โหลดไม่สำเร็จ ลองเปิดหน้าใหม่อีกครั้ง', nogl: 'เบราว์เซอร์นี้แสดงภาพสามมิติไม่ได้ ลองอัปเดตหรือใช้ Chrome, Edge, Safari รุ่นใหม่',
     ride: n => 'นั่ง' + n, leave: n => 'ลงจาก' + n, read: n => 'อ่านเรื่อง' + n,
     pc: [['W A S D', 'เดิน (กด Shift เพื่อวิ่ง)'], ['ลากเมาส์', 'มองรอบตัว'], ['E', 'ซื้อของ ทักทาย ไหว้พระ ขึ้นรถ'], ['คลิกคน', 'ทักทาย'], ['L / F', 'ปล่อยโคม / บิน'], ['ปุ่มด้านบน', 'ไปสถานที่ต่าง ๆ ทันที'], ['ล้อเมาส์', 'ซูม'], ['เมนู', 'เปิดปิดคน โคม รถ และท่ามือ']],
@@ -42,6 +44,19 @@ const WORDS = {
       ['ดาดฟ้า', 'ระเบียงลอยฟ้า', 'สวนดาดฟ้ามองเห็นเมืองเก่าทั้งเมือง หอคอยสวนแนวตั้ง และเจดีย์บนดอย'],
       ['เข้าวิหาร', 'วิหารและพระประธาน', 'ถอดรองเท้าก่อนขึ้นบันได เดินเข้าไปด้านในสุดเพื่อไหว้พระประธาน']],
     boat: 'เรือ', tuk: 'รถตุ๊กตุ๊ก', train: 'รถไฟฟ้า', taxi: 'แท็กซี่อากาศ',
+    sea: {
+      title: 'เชียงใหม่โลกใต้น้ำ', view: 'เมืองใต้น้ำสามมิติ ลากเพื่อมองรอบ ๆ', lantern: 'เป่าฟองอากาศ', fly: 'ว่ายน้ำ', go: 'ดำลงสู่เมือง', build: 'กำลังสร้างเมืองใต้น้ำ…', goHand: 'ดำลงด้วยท่ามือ', sub: 'เรือดำน้ำ',
+      keys: 'W A S D เดิน · ลากเมาส์มองรอบ · F ว่ายน้ำ · Shift เร็วขึ้น · E โต้ตอบ',
+      pc: [['W A S D', 'เดินในอุโมงค์แก้ว (กด Shift เพื่อวิ่ง)'], ['ลากเมาส์', 'มองรอบตัว'], ['F', 'ว่ายน้ำ หรือกลับมาเดิน'], ['Space / C', 'ลอยขึ้น / ดำลง ขณะว่ายน้ำ'], ['E', 'ทักทาย ขึ้นเรือดำน้ำ'], ['L', 'เป่าฟองอากาศ'], ['ปุ่มด้านบน', 'ไปสถานที่หรือขึ้นยานพาหนะ'], ['ล้อเมาส์', 'ซูม']],
+      touch: [['วงกลมซ้าย', 'ดันเพื่อเดินหรือว่ายไปทางที่มอง'], ['ลากบนจอ', 'มองรอบตัว'], ['แตะคน', 'ทักทาย'], ['ปุ่มด้านบน', 'ไปสถานที่หรือขึ้นเรือดำน้ำ'], ['ปุ่มขวา', 'เป่าฟอง ว่ายน้ำ ลงจากเรือ'], ['ถ่างสองนิ้ว', 'ซูม']],
+      spots: [['อุโมงค์แก้ว', 'อุโมงค์แก้วกลางเมือง', 'ทางเดินแก้วทอดไปตามคลองเหนือถนนเดิม ข้างในมีอากาศหายใจ จึงเดินชมเมืองได้โดยไม่ต้องใส่ชุดดำน้ำ'],
+        ['ประตูเมือง', 'ประตูเมืองใต้น้ำ', 'กำแพงอิฐและประตูไม้ที่ได้แรงบันดาลใจจากประตูท่าแพ วันนี้มีปะการังและสาหร่ายขึ้นปกคลุม'],
+        ['สะพานเก่า', 'สะพานเก่าและคลอง', 'สะพานปูนลูกกรงโค้งข้ามคลองลึก ฝูงปลาชอบว่ายลอดใต้สะพาน ลองว่ายลงไปดูใกล้ ๆ ได้'],
+        ['สวนปะการัง', 'โดมสวนปะการัง', 'โดมแก้วเลี้ยงปะการังและต้นไม้ไว้ข้างใน เพื่อนำไปปลูกคืนรอบเมืองเก่า'],
+        ['เจดีย์ทอง', 'เจดีย์ทองใต้น้ำ', 'เจดีย์หุ้มทองและวิหารล้านนายังส่องแสงอยู่กลางเมืองเก่า มีเต่าและกระเบนว่ายวนอยู่ด้านบน'],
+        ['มุมสูง', 'เหนือหลังคาเมือง', 'มองเห็นทั้งวัด คลอง อุโมงค์แก้ว และหอคอยคู่ในครั้งเดียว']],
+      hello: ['ยินดีต้อนรับสู่เมืองใต้น้ำ', 'ลองนั่งเรือดำน้ำดูสิ', 'เมื่อกี้เห็นกระเบนตัวใหญ่ว่ายผ่านไป', 'ว่ายออกไปดูเจดีย์หรือยัง', 'ตอนกลางคืนไฟในเมืองสวยมาก'],
+    },
     him: 'สวัสดีครับ', her: 'สวัสดีค่ะ', hello: ['ยินดีต้อนรับสู่เมืองของเรา', 'ลองนั่งเรือรอบคูเมืองดูสิ', 'ข้าวซอยร้านนั้นอร่อยนะ', 'ขึ้นไปดูวิวบนดาดฟ้าหรือยัง', 'คืนนี้โคมสวยมาก'],
   },
   en: {
@@ -54,9 +69,10 @@ const WORDS = {
     detail: 'Model detail', details: ['Low', 'Medium', 'High'], picture: 'Picture quality', pictures: ['Automatic', 'Low', 'Medium', 'High', 'Highest'], fetching: 'Loading detailed models…', noHd: 'Could not load the detailed models. Try again', private: 'Uses the front camera. Pictures stay on this device.',
     handLoad: 'Starting camera…', handOff: 'Cannot open the camera. Check the browser permission', handNet: 'Cannot load the gesture reader. Check the internet', handNone: 'Show your hand to the camera',
     signs: { Pointing_Up: ['Point up', 'Walk, move sideways to turn'], Thumb_Down: ['Thumb down', 'Walk back'], Open_Palm: ['Open hand', 'Move the pointer, to the edge to turn'], Closed_Fist: ['Fist', 'Select what the pointer is on'], Zoom_In: ['Thumb and finger apart', 'Zoom in'], Zoom_Out: ['Thumb and finger pinched', 'Zoom out'], Thumb_Up: ['Thumb up', 'Interact, board, get off'], Victory: ['Two fingers', 'Release a lantern'], ILoveYou: ['Love sign', 'Fly'] },
-    title: 'Future Chiang Mai', view: '3D city, drag to look around', places: 'Go to a place', help: 'How to use, and language', full: 'Full screen', close: 'Close',
+    pickTheme: 'Choose a world to enter', city: 'Futuristic Chiang Mai', citySub: 'Golden temples, a market, sky lanterns and garden towers', under: 'Underwater World Chiang Mai', underSub: 'A glass tunnel, coral reefs and submarines', langBack: 'Change language',
+    title: 'Futuristic Chiang Mai', view: '3D city, drag to look around', places: 'Go to a place', help: 'How to use, theme, language', full: 'Full screen', close: 'Close',
     lantern: 'Release lantern', fly: 'Fly', time: 'Time', day: 'Day', dusk: 'Dusk', night: 'Night', auto: 'Let time run',
-    keys: 'W A S D walk · drag to look · Shift run · E interact', how: 'How to use', back: 'Change language', go: 'Enter the city', load: p => `Loading ${p}%`, build: 'Building the city…',
+    keys: 'W A S D walk · drag to look · Shift run · E interact', how: 'How to use', back: 'Change theme or language', go: 'Enter the city', load: p => `Loading ${p}%`, build: 'Building the city…',
     fail: 'Could not load. Please reload the page', nogl: 'This browser cannot show 3D. Try updating it, or use a recent Chrome, Edge or Safari',
     ride: n => 'Ride the ' + n, leave: n => 'Leave the ' + n, read: n => 'Read about the ' + n[0].toLowerCase() + n.slice(1),
     pc: [['W A S D', 'Walk (hold Shift to run)'], ['Drag', 'Look around'], ['E', 'Shop, greet, pray, board'], ['Click', 'Greet a person'], ['L / F', 'Release a lantern / fly'], ['Top bar', 'Jump to a place or a ride'], ['Wheel', 'Zoom'], ['Menu', 'People, lanterns, cars, hand control']],
@@ -68,15 +84,29 @@ const WORDS = {
       ['Rooftop', 'Sky terrace', 'A roof garden looking over the whole old town, the garden towers and the temple on the hill.'],
       ['Prayer hall', 'Prayer hall and Buddha', 'Take off your shoes before the stairs, then walk to the far end to pay respect to the Buddha.']],
     boat: 'boat', tuk: 'tuk-tuk', train: 'monorail', taxi: 'air taxi',
+    sea: {
+      title: 'Underwater World Chiang Mai', view: '3D underwater city, drag to look around', lantern: 'Blow bubbles', fly: 'Swim', go: 'Dive in', build: 'Building the underwater city…', goHand: 'Dive in with hand control', sub: 'submarine',
+      keys: 'W A S D walk · drag to look · F swim · Shift faster · E interact',
+      pc: [['W A S D', 'Walk in the glass tunnel (hold Shift to run)'], ['Drag', 'Look around'], ['F', 'Swim, or walk again'], ['Space / C', 'Rise / sink while swimming'], ['E', 'Greet, board a submarine'], ['L', 'Blow bubbles'], ['Top bar', 'Jump to a place or a ride'], ['Wheel', 'Zoom']],
+      touch: [['Left circle', 'Push to walk, or swim where you look'], ['Drag', 'Look around'], ['Tap', 'Greet a person'], ['Top bar', 'Jump to a place or a submarine'], ['Right side', 'Blow bubbles, swim, get off'], ['Pinch', 'Zoom']],
+      spots: [['Glass tunnel', 'The glass tunnel', 'A glass walkway follows the canal above the old street. It is filled with air, so you can see the city without diving gear.'],
+        ['City gate', 'The sunken city gate', 'A brick wall and wooden gate inspired by Tha Phae Gate, now overgrown with coral and weed.'],
+        ['Old bridge', 'The old bridge and canal', 'A curved bridge with stone railings over the deep canal. Fish like to pass underneath. Swim down for a closer look.'],
+        ['Coral garden', 'The coral garden dome', 'Glass domes raise coral and trees that are planted back around the old town.'],
+        ['Golden chedi', 'The underwater chedi', 'The gilded chedi and Lanna halls still glow in the old town, with turtles and rays circling above.'],
+        ['High view', 'Above the roofs', 'See the temples, the canal, the glass tunnel and the twin towers all at once.']],
+      hello: ['Welcome to the underwater city', 'You should try a submarine ride', 'A huge manta ray just swam past', 'Have you swum out to the chedi?', 'The city lights are lovely at night'],
+    },
     him: 'Sawasdee khrap!', her: 'Sawasdee kha!', hello: ['Welcome to our city', 'Try a boat ride around the moat', 'The khao soi over there is great', 'Have you seen the view from the rooftop?', 'The lanterns are lovely tonight'],
   },
 };
+let SEA = false, theme = '';      // the theme is fixed once a city is being built; choosing the other one loads the page again
 let lang = 'th', W = WORDS.th, touch = matchMedia('(pointer:coarse)').matches, loading = { p: 0 };
 const steps = () => $('steps').replaceChildren(...W[touch ? 'touch' : 'pc'].map(([k, v]) => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = k; s.textContent = v; li.append(b, s); return li; }));
 function goLabel() { $('go').textContent = loading.fail ? W[loading.fail] : loading.done ? W.go : loading.p < 100 ? W.load(loading.p) : W.build; $('go').style.setProperty('--p', loading.p + '%'); $('go').disabled = $('goHand').disabled = !loading.done; show($('goHand'), canHand() && !hand.on); }
 function setTouch(on) { touch = on; document.documentElement.classList.toggle('touch', on); $('stick').hidden = !on; steps(); }
 function setLang(l) {
-  lang = l; W = WORDS[l];
+  lang = l; W = SEA ? { ...WORDS[l], ...WORDS[l].sea } : WORDS[l];
   document.documentElement.lang = l; document.title = W.title;
   document.querySelectorAll('[data-i]').forEach(e => e.textContent = W[e.dataset.i]);
   document.querySelectorAll('[data-label]').forEach(e => e.setAttribute('aria-label', W[e.dataset.label]));
@@ -88,11 +118,22 @@ function setLang(l) {
   for (const [id, list] of [['o-detail', W.details], ['o-picture', W.pictures]]) { const e = $(id), v = e.value; e.replaceChildren(...list.map((t, i) => new Option(t, i))); if (v) e.value = v; }
   steps(); goLabel();
 }
-/** First page: language. Second page: how to use. Then the city. */
+let themeChosen; const themeReady = new Promise(f => themeChosen = f);
+function setTheme(t) {
+  if (theme && theme !== t) { location.hash = t + '-' + lang; location.reload(); return false; }
+  if (!theme) {
+    theme = t; SEA = t === 'sea'; document.documentElement.classList.toggle('sea', SEA);
+    if (SEA) { spots.splice(0, spots.length, ...SEASPOTS); rides.splice(0, rides.length, 'sub', 'train'); for (const k of ['lanterns', 'cars']) $('o-' + k).closest('label').hidden = true; }
+    themeChosen();
+  }
+  setLang(lang); return true;
+}
+/** Pages: language, theme, how to use. Then the city. */
 function bindStart() {
-  const page = p => { show($('start'), true); show($('pick'), p === 'pick'); show($('how'), p === 'how'); keys.clear(); $(p).querySelector('button:not(:disabled)')?.focus({ preventScroll: true }); };
-  document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); page('how'); });
-  $('back').onclick = () => page('pick');
+  const page = p => { show($('start'), true); for (const k of ['pick', 'theme', 'how']) show($(k), p === k); keys.clear(); $(p).querySelector('button:not(:disabled)')?.focus({ preventScroll: true }); };
+  document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); page('theme'); });
+  document.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => setTheme(b.dataset.theme) && page('how'));
+  $('back').onclick = () => page('theme'); $('langBack').onclick = () => page('pick');
   $('help').onclick = () => { openMenu(false); goLabel(); page('how'); };
   $('go').onclick = () => { show($('start'), false); show($('hud'), true); $('view').focus(); wake(); startSound(); };
   $('goHand').onclick = () => { $('go').onclick(); startHand(true); };
@@ -100,6 +141,8 @@ function bindStart() {
   show($('full'), !!can); document.documentElement.classList.toggle('canfull', !!can);
   addEventListener('pointerdown', e => { if ((e.pointerType === 'touch') !== touch && e.pointerType !== 'pen') setTouch(e.pointerType === 'touch'); }, true);      // tablets with a mouse, laptops with a touch screen
   setTouch(touch); setLang('th');
+  const [, t, l] = location.hash.match(/^#(city|sea)-(th|en)$/) || [];      // coming back from a change of theme, or a shared link
+  if (t) { history.replaceState(null, '', location.pathname + location.search); setLang(l); setTheme(t); page('how'); }
 }
 
 // ---------- renderer ----------
@@ -150,7 +193,7 @@ const U = {
   uTime: { value: 0 }, uNight: { value: 1 }, uGlow: { value: null }, uMirror: { value: mirror.rt.texture },
   uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(0) },
   uMirrorVP: { value: new THREE.Matrix4() }, uMirrorOn: { value: 1 }, uBoat: { value: Array.from({ length: 5 }, () => new THREE.Vector4(1e5, 1e5, 1, 0)) },
-  uHall: { value: new THREE.Vector4(1e5, 1e5, 1, 0) }, uHallS: { value: new THREE.Vector4(1, 1, 0, 5) }, uGrow: { value: 26 },
+  uHall: { value: new THREE.Vector4(1e5, 1e5, 1, 0) }, uHallS: { value: new THREE.Vector4(1, 1, 0, 5) }, uGrow: { value: 26 }, px: { value: 900 },
 };
 const NOISE = `
 float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -213,6 +256,9 @@ function patch(m, o = {}) {
         vec2 sway=vec2(sin(uTime*1.7+root.x*.45+root.z*.3),sin(uTime*1.3+root.z*.5))*.055+sin(uTime*4.+root.x*3.+root.z*5.)*.012;
         vec2 tread=root.xz-cameraPosition.xz;sway+=normalize(tread+.001)*.22*smoothstep(.75,.2,dq);
         vec3 push=vec3(sway.x,-.3*length(sway),sway.y)*up2;transformed+=(transpose(mat3(instanceMatrix))*push)*(1.-smoothstep(uGrow*.6,uGrow*.95,dq));` : ''}
+        ${o.sway ? 'transformed.xz+=vec2(sin(uTime*.9+vW.x*.5+position.y*.7),cos(uTime*.7+vW.z*.5+position.y*.6))*position.y*.055;' : ''}
+        ${o.swim ? `transformed.z+=sin(uTime*8.+position.x*7.+float(gl_InstanceID)*1.7)*${(.05 * o.swim).toFixed(3)}*smoothstep(.35,-.4,position.x);` : ''}
+        ${o.flap ? `transformed.y+=sin(uTime*1.7+float(gl_InstanceID)*1.9-abs(position.z)*.9)*pow(abs(position.z),1.4)*${o.flap.toFixed(3)};` : ''}
         ${o.wind ? `float gust=.6+.4*sin(uTime*.5+vW.x*.03);
         transformed+=${o.wind.toFixed(3)}*gust*vec3(sin(uTime*2.1+vW.x*.9+vW.y),.4*sin(uTime*3.3+vW.z*1.3),cos(uTime*1.7+vW.z*.8+vW.y*.7));` : ''}
         ${o.flag ? 'transformed.z+=sin(uTime*3.4+vW.y*1.3+vW.x*2.)*.22;transformed.x+=sin(uTime*2.3+vW.y*.8)*.12;' : ''}
@@ -229,6 +275,7 @@ function patch(m, o = {}) {
           dirt+=(1.-up)*smoothstep(1.5,.0,vW.y+mid)*.55*step(-.5,vW.y);
           diffuseColor.rgb*=mix(vec3(1.12),vec3(.34,.30,.25),clamp(dirt*${grime.toFixed(2)},0.,.85));
           float near=smoothstep(26.,3.,distance(vW,cameraPosition));if(near>0.)diffuseColor.rgb*=1.+near*((texture2D(uNoise,gp*.83).g-.5)*.42+(texture2D(uNoise,gp*3.1).g-.5)*.34);}` : ''}
+        ${SEA && grime && !o.leaf ? ALGAE : ''}
         ${wet ? `{float p=texture2D(uNoise,vW.xz*.021+.13).r;gWet=smoothstep(.55,.66,p-.045*(1.-uNight))*${wet.toFixed(2)};diffuseColor.rgb*=1.-.5*gWet;}` : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         ${o.leaf ? 'roughnessFactor*=.75+.4*h2(floor(vec2(vW.x+vW.z*.83,vW.y)*2.6)+1.7);' : ''}
@@ -242,6 +289,7 @@ function patch(m, o = {}) {
         ${o.leaf ? `{vec2 gc=vec2(vW.x+vW.z*.83,vW.y)*2.6;vec2 id=floor(gc);vec3 j=vec3(h2(id),h2(id+7.3),h2(id+3.1))-.5;normal=normalize(normal+j*.13);}` : ''}
         ${wet ? 'normal=normalize(mix(normal,normalize(vNormal)*faceDirection,gWet*.95));' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        ${SEA && !o.walk && !o.glass ? CAUSTICS : ''}
         ${o.foliage ? `{float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,1.2,.30)*uSunC*(.02+.16*back)*vAo;}` : ''}
         ${o.skin ? `{float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.9,.26,.14)*rim*(.03*uSunC+.05*uNight);}` : ''}
         ${o.noGlow ? '' : `{vec2 g=(vW.xz-vec2(${GLOW.x}.,${GLOW.z}.))/vec2(${GLOW.w}.,${GLOW.h}.);
@@ -302,9 +350,13 @@ function setup(m) {
   if (/^leaf|^palm|flower|orchid|pinkbloom/.test(n)) o.wind = .07;
   if (/^tung|^f_e0b020/.test(n)) o.flag = 1;
   if (n === 'fall') o.scroll = .16;
-  if (n === 'water') o.water = 1;
-  if (n === 'road') o.wet = .95;
-  if (n === 'paving') o.wet = .7;
+  if (n === 'water' || n === 'canalwater') o.water = 1;
+  if (n === 'road' && !SEA) o.wet = .95;
+  if (n === 'paving' && !SEA) o.wet = .7;
+  if (n === 'kelp') o.sway = 1;
+  if (SEA && n === 'gold') { m.emissive.set(0xff9a2e); m.emissiveIntensity = .13; }      // the water takes the red out of gold
+  if (/^coral/.test(n)) m.color.multiplyScalar(.6);
+  if (n === 'aqua') { o.glass = 1; m.depthWrite = false; m.envMapIntensity = 1.4; }
   if (/^gold/.test(n)) { o.leaf = 1; m.roughness = Math.min(m.roughness, .8); }
   if (/^leaf/.test(n)) { o.foliage = 1; m.color.set(0x9aa38c); m.vertexColors = true; m.alphaToCoverage = true; m.roughness = .62; m.envMapIntensity = .45; }
   if (n === 'skin') { o.skin = 1; m.roughness = .5; m.envMapIntensity = .7; }
@@ -344,12 +396,14 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(4200, 48, 32), new THREE.Sha
    c=mix(c,mix(vec3(.035,.022,.014),vec3(.11,.10,.07),day),bake*smoothstep(.02,-.10,v.y));
    gl_FragColor=vec4(c,1.);}`,
 }));
+const landSky = sky.material;
 sky.frustumCulled = false;
 sky.renderOrder = 1;
 scene.add(sky);
 const skyOnly = new THREE.Scene(), pmrem = new THREE.PMREMGenerator(renderer);
 let env = null, envAt = -9;
 
+const seaU = { far: null, up: null, sun: null, power: { value: 1 }, dark: { value: 0 } };
 let resun = true, clock = 18.5, autoTime = false, nightNow = 1;
 const mixc = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 function setTime(t) {
@@ -375,6 +429,15 @@ function setTime(t) {
   scene.fog.color.copy(mixc(mixc(0x181a2b, 0x74536b, dusk), 0xa9bfd3, day));
   renderer.toneMappingExposure = lerp(lerp(1.25, 1.1, dusk), .72, day);
   bloom.strength = lerp(.06, .34, nightNow);
+  if (SEA) {
+    const k = seaLook(day, dusk);
+    u.far.value.copy(k.far); u.up.value.copy(k.up); u.sun.value.copy(k.sun).multiplyScalar(.35 + k.power * .16); seaU.power.value = k.power; seaU.dark.value = 1 - day;
+    scene.fog.color.copy(k.far); sun.userData.dir.y = Math.max(sun.userData.dir.y, .75); sun.userData.dir.normalize();      // refraction: from down here the sun always stands high
+    u.sunDir.value.copy(sun.userData.dir); U.uSun.value.copy(sun.userData.dir);
+    for (const l of [sun, sunNear]) { l.color.copy(k.sun); l.intensity = k.power * .85; }
+    U.uSunC.value.copy(k.sun).multiplyScalar(k.power * .5); U.uNight.value = Math.max(.4, nightNow);
+    hemi.color.copy(k.up); hemi.groundColor.copy(k.far); hemi.intensity = lerp(.7, 1.1, day); scene.environmentIntensity = 1; renderer.toneMappingExposure = lerp(1.25, 1.02, day); bloom.strength = .22;
+  }
   if (Math.abs(clock - envAt) > .2) {        // re-bake sky reflections only when the sky has visibly changed
     envAt = clock;
     skyOnly.add(sky); u.bake.value = 1;
@@ -390,11 +453,10 @@ function setTime(t) {
 // ---------- loading ----------
 const loader = () => new GLTFLoader().register(p => { p.textureLoader = new THREE.TextureLoader(); return { name: 'img-textures' }; });      // decode pictures through <img>: hosts with a strict content policy block fetch() of blob: addresses
 const FILES = ['city.glb', 'towers.glb', 'movers.glb', 'scene.json'];
-async function loadAll() {
-  const sizes = await (await fetch('assets/sizes.json')).json();
-  const total = FILES.reduce((a, f) => a + sizes[f], 0);
-  let got = 0;
-  const bufs = await Promise.all(FILES.map(async f => {
+let got = 0, total = 0;
+async function fetchAll(files, sizes) {
+  total += files.reduce((a, f) => a + sizes[f], 0);
+  return Promise.all(files.map(async f => {
     const r = await fetch('assets/' + f);
     if (!r.ok) throw Error(f + ' ' + r.status);
     const parts = [], rd = r.body.getReader();
@@ -403,14 +465,21 @@ async function loadAll() {
       if (done) break;
       parts.push(value); got += value.length;
       const p = Math.min(99, Math.round(got / total * 100));
-      loading.p = p; goLabel();
+      if (p !== loading.p) { loading.p = p; goLabel(); }
     }
     return new Blob(parts).arrayBuffer();
   }));
+}
+/** Both themes start from the same city, so it loads while the visitor is still choosing. */
+async function loadAll() {
+  const sizes = await (await fetch('assets/sizes.json')).json(), text = b => JSON.parse(new TextDecoder().decode(b));
+  const base = fetchAll(FILES, sizes); base.catch(() => {});      // reported by the await below
+  await themeReady;
+  const extra = SEA ? fetchAll(['sea.glb', 'sea.json'], sizes) : [], bufs = [...await base, ...await extra];
   loading.p = 100; goLabel();
   const L = loader();
-  const [city, towers, movers] = await Promise.all(bufs.slice(0, 3).map(b => L.parseAsync(b, '')));
-  return { city: city.scene, towers: towers.scene, movers: movers.scene, data: JSON.parse(new TextDecoder().decode(bufs[3])) };
+  const [city, towers, movers, sea] = await Promise.all([bufs[0], bufs[1], bufs[2], bufs[4]].map(b => b && L.parseAsync(b, '')));
+  return { city: city.scene, towers: towers.scene, movers: movers.scene, data: text(bufs[3]), sea: sea?.scene, seaData: SEA && text(bufs[5]) };
 }
 
 // plain-coloured parts share two materials through vertex colours, so a person or a stall is one draw instead of ten
@@ -459,7 +528,7 @@ function units(root, fn) {
   root.traverse(o => { if (o.isMesh && (o.parent === root || !o.parent.isGroup || o.parent.children[0] === o)) { const g = o.parent !== root && o.parent.isGroup; fn(g ? o.parent.children.filter(c => c.isMesh) : [o], g ? o.parent.name : o.name); } });
 }
 
-const NOCOLLIDE = /^(Vendor|Tree_|Palm|HillForest|CityTrees|CityFabric|Mountains|Sign_|Seated|Monk|Tung|LightStrings|Lotus)/;
+const NOCOLLIDE = /^(Vendor|Tree_|Palm|HillForest|Coral|Kelp|HangingGreen|Rubble|CityTrees|CityFabric|Mountains|Sign_|Seated|Monk|Tung|LightStrings|Lotus)/;
 let bvh, lawn;      // lawn: which collision triangles are grass
 const vendors = [], falls = [];
 const distant = [], CELL = 200, cellOf = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
@@ -490,7 +559,7 @@ function batch(roots) {
   for (const root of roots) {
     root.updateMatrixWorld(true);
     units(root, (meshes, name) => {
-      if (!NOCOLLIDE.test(name)) solid.push(...meshes.filter(o => !/^leaf|spark|bulb|flower|orchid|pinkbloom|^palm|fall|water|signtext/.test(o.material.name)));
+      if (!NOCOLLIDE.test(name)) solid.push(...meshes.filter(o => !/^leaf|spark|bulb|flower|orchid|pinkbloom|^palm|fall|water|signtext|^drift|^tin/.test(o.material.name)));
       const at = meshes[0].matrixWorld.elements;
       if (/^Vendor/.test(name)) vendors.push({ v: +name[6], pos: V(at[12], at[13], at[14]) });
       for (const o of meshes) if (o.material.name === 'fall') falls.push(new THREE.Box3().setFromObject(o).getCenter(V()));
@@ -512,7 +581,7 @@ function batch(roots) {
         part.forEach((o, i) => im.setMatrixAt(i, o.matrixWorld));
         im.computeBoundingSphere();
         g.computeBoundingSphere();
-        if (g.boundingSphere.radius < 9) im.userData.far = g.boundingSphere.radius < 4 ? 130 : 420;      // small things vanish into the haze
+        if (g.boundingSphere.radius < 9) im.userData.far = g.boundingSphere.radius < 4 ? SEA && g.boundingSphere.radius < 1.7 ? 65 : 130 : 420;      // small things vanish into the haze
         finish(im, kind);
       }
     }
@@ -521,7 +590,7 @@ function batch(roots) {
   function finish(o, kind) {
     if (kind) still[kind].push(o);
     const n = o.material.name;
-    o.castShadow = !o.material.transparent && !/water|road|forest|soil|spark|bulb/.test(n);
+    o.castShadow = !o.material.transparent && !/aqua|water|road|forest|soil|spark|bulb/.test(n);
     o.receiveShadow = true;
     if (o.material.userData.depth) o.customDepthMaterial = o.material.userData.depth;
     o.matrixAutoUpdate = false;
@@ -644,6 +713,7 @@ class Fleet {
     const list = []; src.traverse(o => o.isMesh && list.push(o));
     parts(list).forEach(({ g, m }) => {
       const cloth = m === FLAT.matte || /^(sinh|batik|lace)/.test(m.name);
+      if (opt.patch) { m = m.clone(); patch(m, opt.patch); }
       if (opt.walk) { const skin = m.name === 'skin'; m = m.clone(); patch(m, { walk: 1, skirt: opt.skirt || 0, cloth: +(cloth || /monk/.test(m.name)), skin: +skin }); g = g.clone(); g.setAttribute('aPhase', this.phase); }
       const im = new THREE.InstancedMesh(g, m, n);
       im.instanceMatrix = this.m; im.frustumCulled = false; im.castShadow = !opt.noShadow; im.receiveShadow = true;
@@ -682,16 +752,17 @@ const nose = d => Math.atan2(d.z, -d.x);          // vehicles look along -x
 
 const FEMALE = new Set([3, 5, 6, 9]);
 const player = { pos: V(56, 1, 27.5), vy: 0, yaw: -1.25, pitch: .06, fly: false, ride: null, ground: true };
-const near = { cars: [] }, tick = [], riders = { boat: [], tuk: [], train: [], taxi: [] }, walkers = [];
-let releaseLantern, loadFine;
+const near = { cars: [] }, tick = [], riders = { boat: [], tuk: [], train: [], taxi: [], sub: [] }, walkers = [];
+let releaseLantern, loadFine, seaPaths;
 
-function buildMovers(src, data) {
-  const get = n => src.getObjectByName('M_' + n);
+function buildMovers(src, data, sea, seaData) {
+  const get = n => src.getObjectByName('M_' + n) || sea.getObjectByName('M_' + n);
   const B = (x, y, z = .06) => V(x, z, -y);
   const pos = V(), dir = V();
 
   // people
-  const lanes = [
+  const tunnel = SEA && new Path(seaData.tunnel.map(p => V(...p)));
+  const lanes = SEA ? [[seaData.tunnel.map(p => V(...p)), 1.35, 96]] : [
     [[B(-90, -36.8, .18), B(330, -36.8, .18)], 1.0, 105], [[B(64, -17), B(123, -17)], 2.6, 26], [[B(76, -9), B(112, -9)], 2, 24],
     [[B(92, -21), B(92, 24)], 2, 20], [[B(-15, -21), B(-15, 22)], 1.8, 14], [[B(-44, 22, .1), B(-15, 19.5, .1), B(20, 19, .1), B(92, 20, .1)], 1.2, 30],
     [data.terrace.map(p => V(...p)), .5, 16],
@@ -741,6 +812,16 @@ function buildMovers(src, data) {
     for (const pair of folk) if (pair) for (const f of pair) { f.flush((f.k ?? -1) + 1); f.k = -1; }
     feet.flush();
   });
+
+  if (SEA) {
+    monorail();
+    Object.assign(seaU, { far: sky.material.uniforms.far, up: sky.material.uniforms.up, sun: sky.material.uniforms.sun });
+    seaPaths = seaLife({ Fleet, curve, tick, riders, scene, get, tunnel, look: seaU });
+    const at = (x, y, z) => V(x, z, -y), water = seaWater(scene, U, seaU, [at(25, -14, 5), at(52, -40, 5), at(97, -38, 5), at(112, -37.5, 5), at(36, -40, 5), at(14, -27, 0), at(66, -26, 2), at(80, -9, 1), at(-46, 15, 1), at(-22, 44, 1), at(120, -20, 2), at(150, -36, 2), at(4, -20, 0), at(-10, 30, 1)]);
+    releaseLantern = () => { camera.getWorldDirection(T1); water.breathe(T2.copy(camera.position).addScaledVector(T1, 1.6).add(T1.set(0, -.55, 0))); blow(); };
+    tick.push(dt => water.tick(dt));
+    return;
+  }
 
   // road traffic: keeps its distance, obeys the two junction lights, and stops for the visitor
   const kinds = ['Car0', 'Car1', 'Car2', 'Car3', 'Car4', 'TukTuk', 'ScooterA', 'ScooterB'], LEN = [5, 5, 5, 5, 5, 4.2, 2.4, 2.4];
@@ -820,6 +901,8 @@ function buildMovers(src, data) {
   });
 
   // monorail
+  monorail();
+  function monorail() {
   const rail = new Path(data.rail.map(p => V(...p))), wagon = [0, 1, 2].map(i => new Fleet(get('TrainCar' + i), 4));
   for (let i = 0; i < 4; i++) riders.train.push({ path: rail, s: 60 + i * rail.len / 4, pos: V(), yaw: 0, v: 13, sgn: i % 2 ? 1 : 1 });
   tick.push(dt => {
@@ -833,6 +916,7 @@ function buildMovers(src, data) {
     });
     wagon.forEach(f => f.flush());
   });
+  }
 
   // aircraft
   const tour = curve([[-60, -70, 46], [50, -52, 50], [130, -30, 58], [214, 14, 74], [232, 118, 84], [205, 210, 92], [100, 226, 88], [0, 185, 78], [-45, 140, 66], [-104, 128, 60], [-108, 20, 48]].map(p => B(...p)), 400);
@@ -893,7 +977,15 @@ const spots = [
   { hall: 1 },
 ];      // names and texts: WORDS[..].spots, same order
 const rides = ['boat', 'tuk', 'train', 'taxi'];
-const SEAT = { boat: [-2.5, 1.75], tuk: [.75, 1.55], train: [-10.2, 2.3], taxi: [-3.4, .55] };
+const SEASPOTS = [
+  { at: [52, 1.96, 21], yaw: -1.9, info: null },
+  { at: [82, 5, 26], yaw: -.35, swim: 1, info: [92, 0, 6, 16] },
+  { at: [-9, 5.5, 34], yaw: -1.25, swim: 1, info: [14, 0, 26.5, 12] },
+  { at: [-29, 3, -5], yaw: 1.05, swim: 1, info: [-46, 0, -15, 14] },
+  { at: [-22, 9, -26], yaw: 0, swim: 1, info: [-22, 0, -60, 16] },
+  { at: [-66, 48, 70], yaw: -.75, swim: 1, pitch: -.2 },
+];
+const SEAT = { sub: [-5.2, .5], boat: [-2.5, 1.75], tuk: [.75, 1.55], train: [-10.2, 2.3], taxi: [-3.4, .55] };
 let back = null, action = null;
 
 const show = (el, on) => { if (el.hidden === on) el.hidden = !on; };
@@ -943,14 +1035,14 @@ function surroundings(t) {
   const top = (l, n) => [...l].sort((a, b) => d(a) - d(b)).slice(0, n), dx = Math.max(-114 - c.x, c.x - 239), dz = Math.max(-244 - c.z, c.z - 14), edge = dx > 0 || dz > 0 ? Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) : Math.min(-dx, -dz);
   const own = player.ride, crowd = SHOW.people ? walkers.reduce((s, w) => s + (d(w) < 26 ? 1 - d(w) / 26 : 0), 0) / 7 + vendors.reduce((s, w) => s + (d(w) < 20 ? 1 - d(w) / 20 : 0), 0) / 7 : 0;
   camera.getWorldDirection(T2);
-  mix({ ear: { x: c.x, y: c.y, z: c.z, fx: T2.x, fz: T2.z }, day: 1 - nightNow, green: c.x > -100 && c.x < 225 && c.z < 0 && c.z > -230 ? 1 : .45, water: Math.max(own?.kind === 'boat' ? 1 : 0, Math.exp(-edge / 9) * Math.exp(-Math.max(0, c.y - 3) / 12)),
+  mix({ sea: SEA, inside: SEA && !player.fly && !own, ear: { x: c.x, y: c.y, z: c.z, fx: T2.x, fz: T2.z }, day: 1 - nightNow, green: c.x > -100 && c.x < 225 && c.z < 0 && c.z > -230 ? 1 : .45, water: Math.max(own?.kind === 'boat' ? 1 : 0, Math.exp(-edge / 9) * Math.exp(-Math.max(0, c.y - 3) / 12)),
     fall: falls.reduce((m, f) => Math.max(m, Math.exp(-Math.hypot(f.x - c.x, f.z - c.z) / 22)), 0), crowd: Math.min(1, crowd), high: smoothstep(c.y, 6, 60),
-    cars: SHOW.cars ? top(near.cars, 3) : [], drones: top(riders.taxi, 2) }, t);
+    cars: SHOW.cars ? top(near.cars, 3) : [], drones: top(SEA ? riders.sub : riders.taxi, 2) }, t);
 }
 const nearVendor = () => vendors.find(v => v.pos.distanceTo(player.pos) < 3.6);
 function goTo(s) {
-  leave(); setFly(false); player.pray = null;
-  player.pos.copy(s.pos); player.yaw = s.yaw; player.pitch = .04; player.vy = 0;
+  leave(); setFly(!!s.swim); player.pray = null;
+  player.pos.copy(s.pos); player.yaw = s.yaw; player.pitch = s.pitch ?? .04; player.vy = 0;
 }
 function board(kind) {
   player.pray = null;
@@ -1175,9 +1267,9 @@ function move(dt) {
     return;
   }
   if (player.fly) {
-    const sp = (run ? 70 : 24) * dt, up = k('Space') - k('KeyC'), cp = Math.cos(player.pitch);
+    const sp = (SEA ? run ? 16 : 5.5 : run ? 70 : 24) * dt, up = k('Space') - k('KeyC'), cp = Math.cos(player.pitch);
     p.x = clamp(p.x + (-sy * f * cp + cy * r) * sp, -900, 1000); p.z = clamp(p.z + (-cy * f * cp - sy * r) * sp, -900, 500);
-    p.y = clamp(p.y + (Math.sin(player.pitch) * f + up) * sp, floorAt(p.x, p.y, p.z), 420);
+    p.y = clamp(p.y + (Math.sin(player.pitch) * f + up) * sp, floorAt(p.x, p.y, p.z), SEA ? 95 : 420);
   } else {
     const sp = (run ? 6.5 : 2.6) * dt, dx = (-sy * f + cy * r) * sp, dz = (-cy * f - sy * r) * sp;
     tryMove(dx, 0); tryMove(0, dz);
@@ -1190,7 +1282,8 @@ function move(dt) {
     if (f || r) bob += dt * (run ? 13 : 8.5);
   }
   const amp = matchMedia('(prefers-reduced-motion:reduce)').matches || player.fly ? 0 : .022;
-  camera.position.set(p.x, p.y + 1.64 + Math.sin(bob) * amp, p.z);
+  const drift = SEA && player.fly && !matchMedia('(prefers-reduced-motion:reduce)').matches ? Math.sin(U.uTime.value * .9) * .07 : 0;
+  camera.position.set(p.x, p.y + 1.64 + Math.sin(bob) * amp + drift, p.z);
   camera.rotation.set(player.pitch, player.yaw, 0);
 }
 function prompts(t) {
@@ -1199,7 +1292,7 @@ function prompts(t) {
   const line = player.ride?.kind === 'tuk' ? W.tour.find(q => Math.abs(q[0] - player.pos.x) < 17)?.[1] : '';
   if (line && $('guide').textContent !== line) $('guide').textContent = line;
   show($('guide'), !!line);
-  if (!player.ride && !player.fly && !player.pray) {
+  if (!player.ride && (!player.fly || SEA) && !player.pray) {
     const h = halls.find(h => h.pos.distanceTo(player.pos) < 5), v = SHOW.people && nearVendor();
     const p = SHOW.people && walkers.find(w => !(w.met > t) && Math.abs(w.pos.y - player.pos.y) < 1.5 && Math.hypot(w.pos.x - player.pos.x, w.pos.z - player.pos.z) < 2.3 && (w.pos.x - player.pos.x) * -Math.sin(player.yaw) + (w.pos.z - player.pos.z) * -Math.cos(player.yaw) > .6);
     if (h) { text = W.pray; action = () => pray(h); }
@@ -1207,7 +1300,7 @@ function prompts(t) {
     else if (p) { text = W.greet; action = () => hail(p); }
     else for (const k of rides) {
       if (k === 'train' || k === 'taxi' || k === 'tuk' && !SHOW.cars) continue;
-      if (riders[k].some(r => r.pos.distanceTo(player.pos) < (k === 'boat' ? 9 : 4.5))) { text = W.ride(W[k]); action = () => board(k); }
+      if (riders[k].some(r => r.pos.distanceTo(player.pos) < (k === 'boat' || k === 'sub' ? 9 : 4.5))) { text = W.ride(W[k]); action = () => board(k); }
     }
     if (!action) for (const s of spots) if (s.info && Math.hypot(player.pos.x - s.info[0], player.pos.z - s.info[2]) < s.info[3]) { text = W.read(W.spots[spots.indexOf(s)][1]); action = () => card(s); }
   }
@@ -1255,10 +1348,10 @@ function resize() {
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
   composer.setPixelRatio(pr); composer.setSize(w, h);
   mirror.rt.setSize(Math.ceil(w * pr / 2), Math.ceil(h * pr / 2));
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  camera.aspect = w / h; camera.updateProjectionMatrix(); U.px.value = h * pr;
 }
 function setQuality(q) {
-  quality = q; U.uGrow.value = detail ? [0, 16, 26, 30][q] : 0; bloom.enabled = q > 0; mirror.on = q > 0; U.uMirrorOn.value = +(q > 0);
+  quality = q; U.uGrow.value = detail ? [0, 16, 26, 30][q] : 0; bloom.enabled = q > 0; mirror.on = q > 0 && !SEA; U.uMirrorOn.value = +mirror.on;
   const px = Math.min(q === 3 ? 4096 : q ? 2048 : 1024, renderer.capabilities.maxTextureSize);
   for (const { shadow } of [sunNear, sun]) if (shadow.mapSize.x !== px) { shadow.mapSize.set(px, px); shadow.map?.dispose(); shadow.map = null; }
   resun = true; resize();
@@ -1314,10 +1407,17 @@ function frame(now) {
 // ---------- start ----------
 async function main() {
   const a = await loadAll();
-  glowMap(a.data.lights);
-  batch([a.city, a.towers]);
+  const still = [a.city, a.towers];
+  if (SEA) {
+    seaFog(); flood(still, a.seaData); sky.material = seaSky(U); landSky.dispose(); clock = 11;
+    a.life = new THREE.Group(); for (const o of [...a.sea.children]) if (/^M_/.test(o.name)) a.life.add(o);
+    still.push(a.sea);
+  }
+  glowMap(SEA ? a.data.lights.filter(l => l[2] < 6).concat(a.seaData.lights) : a.data.lights);
+  batch(still);
   for (const [x, y, z, rot, cx, cz, hw, hl, h] of a.data.temples) halls.push({ pos: V(x, y, z), rot, mid: V(cx, y, cz), hw, hl, h });
-  buildMovers(a.movers, a.data);
+  buildMovers(a.movers, a.data, a.life, a.seaData);
+  if (SEA) { player.pos.set(...SEASPOTS[0].at); player.yaw = SEASPOTS[0].yaw; }
   for (const s of spots) {
     if (s.hall === undefined) { s.pos = s.terrace ? V(...a.data.terraceSpawn) : V(...s.at); continue; }
     const h = halls[s.hall], out = h.hl + 12.5; s.yaw = h.rot; s.pos = V(h.mid.x + Math.sin(h.rot) * out, .3, h.mid.z + Math.cos(h.rot) * out); s.info = [s.pos.x, 0, s.pos.z, 5];
@@ -1337,8 +1437,8 @@ async function main() {
   renderer.setAnimationLoop(frame);
   loading.done = true; goLabel();
   setDetail(detail);
-  $('view').addEventListener('webglcontextlost', () => { loading.done = false; loading.fail = 'fail'; goLabel(); show($('start'), true); show($('pick'), false); show($('how'), true); });
-  window.app = { cost, halls, vendors, falls, shop, buy, purse, pray, hail, sound, startSound, near, plots, walkersNear: r => walkers.filter(w => w.pos.distanceTo(player.pos) < r), setShow, SHOW, still, readHand, hand, loadHand, startHand, zoom, setLang, player, riders, walkers, setTime, setQuality, setPicture, setDetail, get detail() { return detail; }, get fine() { return fine; }, pose, cursorAt, board, goTo, spots, renderer, scene, camera, floorAt, tryMove, get fps() { return fps; }, get quality() { return quality; }, get bvh() { return bvh; } };
+  $('view').addEventListener('webglcontextlost', () => { loading.done = false; loading.fail = 'fail'; goLabel(); show($('start'), true); show($('pick'), false); show($('theme'), false); show($('how'), true); });
+  window.app = { get SEA() { return SEA; }, get seaPaths() { return seaPaths; }, interact, cost, halls, vendors, falls, shop, buy, purse, pray, hail, sound, startSound, near, plots, walkersNear: r => walkers.filter(w => w.pos.distanceTo(player.pos) < r), setShow, SHOW, still, readHand, hand, loadHand, startHand, zoom, setLang, player, riders, walkers, setTime, setQuality, setPicture, setDetail, get detail() { return detail; }, get fine() { return fine; }, pose, cursorAt, board, goTo, spots, renderer, scene, camera, floorAt, tryMove, get fps() { return fps; }, get quality() { return quality; }, get bvh() { return bvh; } };
 }
 bindStart();
 main().catch(e => { console.error(e); loading.fail = 'fail'; goLabel(); });

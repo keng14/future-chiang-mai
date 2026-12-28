@@ -1,6 +1,6 @@
 // City sounds, all synthesised here: birds, crickets, water, market chatter, engines, air taxis, bells and coins.
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
-let ctx = null, out = null, loops = {}, voices = [], nextBird = 0;
+let ctx = null, out = null, loops = {}, voices = [], nextBird = 0, nextWhale = 0;
 export const sound = { on: true, get ctx() { return ctx; }, levels: {} };
 
 function buffer(sec, rate, fill) { const b = ctx.createBuffer(1, Math.round(sec * rate), rate), d = b.getChannelData(0); fill(d, rate); return b; }
@@ -74,6 +74,9 @@ export function startSound() {
 export function setSound(on) { sound.on = on; if (!ctx) return; if (on) ctx.resume(); out.gain.setTargetAtTime(on ? .8 : 0, ctx.currentTime, .15); }
 function tone(f, t, dur, vol, type = 'sine', to = out, f2 = f) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2 !== f) o.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.012, dur / 3)); g.gain.exponentialRampToValueAtTime(.0004, t + dur); o.connect(g).connect(to); o.start(t); o.stop(t + dur + .02); }
 export function bell() { if (ctx) for (const [r, v, d] of [[1, .20, 5], [2.01, .11, 3.6], [2.76, .08, 2.6], [5.4, .04, 1.3]]) tone(392 * r, ctx.currentTime + .02, d, v); }
+/** Air rising through water: quick notes that climb. */
+function gurgle(n, vol, to = out) { let t = ctx.currentTime + .02; for (let i = 0; i < n; i++) { const f = rnd(260, 900); tone(f, t, rnd(.05, .13), vol * rnd(.4, 1), 'sine', to, f * rnd(1.5, 2.3)); t += rnd(.02, .11); } }
+export function blow() { if (ctx) gurgle(22, .11); }
 export function coin() { if (ctx) { tone(1568, ctx.currentTime, .12, .13, 'triangle'); tone(2093, ctx.currentTime + .08, .35, .13, 'triangle'); } }
 function bird(x, y, z) {
   const p = panner(9), song = Math.floor(rnd(0, 4)), base = rnd(2300, 4200); put(p, x, y, z); p.connect(out);
@@ -90,17 +93,22 @@ export function mix(s, t) {
   if (!ctx || ctx.state !== 'running' || !sound.on) return;
   const now = ctx.currentTime, L = ctx.listener, e = s.ear;
   if (L.positionX) { L.positionX.value = e.x; L.positionY.value = e.y; L.positionZ.value = e.z; L.forwardX.value = e.fx; L.forwardY.value = 0; L.forwardZ.value = e.fz; } else { L.setPosition(e.x, e.y, e.z); L.setOrientation(e.fx, 0, e.fz, 0, 1, 0); }
-  const lv = sound.levels = { wind: .05 + .22 * s.high, water: .55 * s.water, fall: .16 * s.fall, crowd: .55 * s.crowd, crickets: .30 * (1 - s.day) * s.green };
+  const lv = sound.levels = s.sea ? { wind: s.inside ? .16 : .34, water: s.inside ? .05 : .14, fall: 0, crowd: s.inside ? .30 * s.crowd : 0, crickets: 0 } : { wind: .05 + .22 * s.high, water: .55 * s.water, fall: .16 * s.fall, crowd: .55 * s.crowd, crickets: .30 * (1 - s.day) * s.green };
   for (const k in lv) loops[k].gain.setTargetAtTime(lv[k], now, .4);
   let c = 0, d = 0;
   for (const v of voices) {
     const m = v.kind === 'drone' ? s.drones[d++] : s.cars[c++];
     if (!m) { v.g.gain.setTargetAtTime(0, now, .2); continue; }
-    const f = v.kind === 'drone' ? 150 + 12 * Math.sin(t * 2.3 + d) : m.kind === 'scooter' ? 95 + m.v * 9 : m.kind === 'tuk' ? 62 + m.v * 6 : 42 + m.v * 4.5;
+    const f = s.sea ? 46 + 3 * Math.sin(t * 1.3 + d) : v.kind === 'drone' ? 150 + 12 * Math.sin(t * 2.3 + d) : m.kind === 'scooter' ? 95 + m.v * 9 : m.kind === 'tuk' ? 62 + m.v * 6 : 42 + m.v * 4.5;
     for (const [o, r] of v.osc) o.frequency.setTargetAtTime(f * r, now, .12);
     if (v.kind !== 'drone') v.f.frequency.setTargetAtTime((m.kind === 'car' ? 260 : 620) + m.v * 40, now, .15);
     v.g.gain.setTargetAtTime(v.kind === 'drone' ? .20 : (m.kind === 'car' ? .16 : .20) * (.45 + Math.min(1, m.v / 9) * .6), now, .15);
     put(v.p, m.pos.x, m.pos.y + .5, m.pos.z);
+  }
+  if (s.sea) {      // bubbles near and far, and now and then a whale a long way off
+    if (t > nextBird) { nextBird = t + rnd(.8, 3.6); const p = panner(6), a = rnd(0, TAU), r = rnd(3, 14); put(p, e.x + Math.cos(a) * r, e.y + rnd(-2, 3), e.z + Math.sin(a) * r); p.connect(out); gurgle(Math.floor(rnd(3, 12)), s.inside ? .05 : .12, p); setTimeout(() => p.disconnect(), 4000); }
+    if (t > nextWhale) { if (nextWhale) { const f = rnd(110, 190); tone(f, now, 3.2, .05, 'sine', out, f * rnd(1.3, 1.8)); tone(f * 1.6, now + 2.6, 2.8, .035, 'sine', out, f * .8); } nextWhale = t + rnd(18, 45); }
+    return;
   }
   if (t > nextBird) { nextBird = t + rnd(.7, 3.4) / Math.max(.15, s.green); if (s.day > .25 && Math.random() < s.day) { const a = rnd(0, TAU), r = rnd(6, 28); bird(e.x + Math.cos(a) * r, e.y + rnd(3, 9), e.z + Math.sin(a) * r); } }
 }

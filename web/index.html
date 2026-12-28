@@ -26,6 +26,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
 #pick p{margin:16px 0 0}
 #langs{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:12px;margin-top:10px}
 #langs button{font-size:22px;min-height:60px}
+#theme h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:12px}
+#themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:12px}
+#themes button{display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(150px,34vh,300px);padding:0;overflow:hidden;text-align:left;background:var(--lacquer2) url(assets/poster.jpg) center/cover;border:2px solid var(--gold)}
+#themes [data-theme=sea]{background-image:url(assets/poster_sea.jpg)}
+#themes span{padding:10px 14px 0;background:var(--lacquer);font:400 clamp(18px,2.2vw,26px)/1.2 Chonburi,Sarabun,serif}
+#themes [data-theme=sea] span,#themes [data-theme=sea] small{background:#063f52}
+#themes small{padding:4px 14px 12px;background:var(--lacquer);font-size:15px}
+#themes button:hover{border-color:var(--paper)}
+#langBack{background:var(--lacquer2)}
+.sea{--lacquer:#063f52;--lacquer2:#0b5d75;--gold:#6fe3dc;--ink:#04222d;--paper:#eefbfa}
+.sea #start{background-image:url(assets/poster_sea.jpg)}
 #how h2{font-size:clamp(24px,3.4vw,34px)}
 #how ul{list-style:none;margin:14px 0 18px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 28px}
 #how li{display:flex;gap:12px;align-items:center}
@@ -33,7 +44,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
 #how div{display:flex;flex-wrap:wrap;gap:12px}
 #go{font-size:20px;padding:12px 28px;min-width:230px}
 #go:disabled{cursor:progress;background:linear-gradient(90deg,var(--gold) var(--p,0%),#b98a3a 0)}
-#back{background:var(--lacquer2)}
+#back,#goHand{background:var(--lacquer2)}
 #hud{position:fixed;inset:0;pointer-events:none}
 #hud>*{pointer-events:auto;position:absolute}
 .sheet{background:var(--paper);border-radius:8px;padding:12px;box-shadow:0 2px 14px #0006}
@@ -91,8 +102,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
 .touch #keys{display:none}
 .touch #act{left:auto;right:var(--r);bottom:calc(var(--b) + 190px);width:150px}
 @media(max-width:1150px){#keys{display:none}}
-@media(max-width:600px){#time{padding:8px;font-size:14px}#auto{display:none}#act button{font-size:14px;padding:4px}.touch #act{bottom:calc(var(--b) + 134px);width:124px}.touch #stick{bottom:calc(var(--b) + 146px)}#prompt{top:42%;font-size:15px}#how ul{grid-template-columns:minmax(0,1fr);gap:8px}}
-@media(max-height:480px){#auto{display:none}#time{padding:6px 10px;width:250px;font-size:14px}#time input{height:24px}.touch #act{bottom:calc(var(--b) + 122px);width:250px;grid-template-columns:1fr 1fr}#act button{font-size:14px;padding:4px}#stick{width:112px;height:112px}#prompt{top:46%;font-size:15px}#card{top:calc(var(--t) + 52px);max-height:calc(100vh - 80px);overflow-y:auto}#start section{padding-top:14px}#how ul{margin:8px 0 10px;gap:6px 24px}}
+@media(max-width:600px){#themes{grid-template-columns:minmax(0,1fr)}#themes button{min-height:clamp(120px,24vh,200px)}#time{padding:8px;font-size:14px}#auto{display:none}#act button{font-size:14px;padding:4px}.touch #act{bottom:calc(var(--b) + 134px);width:124px}.touch #stick{bottom:calc(var(--b) + 146px)}#prompt{top:42%;font-size:15px}#how ul{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(max-height:480px){#themes button{min-height:110px}#auto{display:none}#time{padding:6px 10px;width:250px;font-size:14px}#time input{height:24px}.touch #act{bottom:calc(var(--b) + 122px);width:250px;grid-template-columns:1fr 1fr}#act button{font-size:14px;padding:4px}#stick{width:112px;height:112px}#prompt{top:46%;font-size:15px}#card{top:calc(var(--t) + 52px);max-height:calc(100vh - 80px);overflow-y:auto}#start section{padding-top:14px}#how ul{margin:8px 0 10px;gap:6px 24px}}
 </style>
 <script type="importmap">{"imports":{
 "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
@@ -140,9 +151,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
 </div>
 <div id="start">
   <section id="pick">
-    <h1><span lang="th">เชียงใหม่แห่งอนาคต</span> <small lang="en">Future Chiang Mai</small></h1>
+    <h1><span lang="th">เชียงใหม่แห่งอนาคต</span> <small lang="en">Futuristic Chiang Mai</small></h1>
     <p><span lang="th">เลือกภาษา</span> · <span lang="en">Choose your language</span></p>
     <div id="langs"><button data-lang="th" lang="th">ไทย</button><button data-lang="en" lang="en">English</button></div>
+  </section>
+  <section id="theme" hidden>
+    <h2 data-i="pickTheme"></h2>
+    <div id="themes"><button data-theme="city"><span data-i="city"></span><small data-i="citySub"></small></button><button data-theme="sea"><span data-i="under"></span><small data-i="underSub"></small></button></div>
+    <button id="langBack" data-i="langBack"></button>
   </section>
   <section id="how" hidden>
     <h2 data-i="how"></h2>

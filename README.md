@@ -36,6 +36,9 @@ Needs Blender 5.3. The first build also sculpts the people and takes longer; the
 blender -b --python-exit-code 1 -P build.py -- --web    # web/assets
 blender -b --python-exit-code 1 -P build.py -- --glb    # chiang_mai_future_v4.blend and .glb
 blender -b chiang_mai_future_v4.blend -P promo.py -- --quality print --out promo    # 4K pictures
+blender -b chiang_mai_future_v4.blend --python-exit-code 1 -P sea.py -- --build    # underwater city: chiang_mai_underwater.blend
+blender -b chiang_mai_underwater.blend -P sea.py -- --quality print --out promo_sea    # its 4K pictures
+blender -b --python-exit-code 1 -P sea.py -- --web    # its web model; run after every build.py -- --web
 ```
 
 ## Files · ไฟล์
@@ -43,6 +46,7 @@ blender -b chiang_mai_future_v4.blend -P promo.py -- --quality print --out promo
 | File | What it does |
 |---|---|
 | `build.py` | the city |
+| `sea.py`, `web/sea.js` | the underwater theme |
 | `people.py` | people, Buddha and naga |
 | `surfaces.py` | materials |
 | `kit.py` | modelling helpers |
