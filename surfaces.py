@@ -40,8 +40,9 @@ def normal_map(h, tile):
     return v / np.linalg.norm(v, axis=-1, keepdims=True) * .5 + .5
 
 
-def fbm(beta=1.6, ax=1., ay=1., kmin=1, n=N):
+def fbm(beta=1.6, ax=1., ay=1., kmin=1, n=None):
     """Tileable fractal noise in 0..1; ax/ay > 1 stretch it along the other axis."""
+    n = n or N
     kx, ky = np.meshgrid(np.fft.fftfreq(n) * n, np.fft.fftfreq(n) * n)
     k = np.hypot(kx * ax, ky * ay)
     amp = np.where(k >= kmin, 1 / np.maximum(k, 1) ** beta, 0)
@@ -59,14 +60,25 @@ def lerp(a, b, t):
     return np.array(a) * (1 - t) + np.array(b) * t
 
 
-def cells(rows, cols, offset=0., warp=0., n=N):
+def cells(rows, cols, offset=0., warp=0., n=None):
     """Row/column index and position inside each cell, with optional ragged edges."""
+    n = n or N
     y, x = np.mgrid[0:n, 0:n] / n
     if warp:
         x, y = x + (fbm(1.3, n=n) - .5) * warp / cols, y + (fbm(1.3, n=n) - .5) * warp / rows
     r = np.floor(y * rows).astype(int)
     cx = x * cols + (r % 2) * offset
     return r % rows, np.floor(cx).astype(int) % cols, y * rows % 1, cx % 1
+
+
+def fine(make, *a, **k):
+    """A surface the visitor stands next to, 1024 wide in the browser as well. Everything after it still draws the same random numbers."""
+    global N
+    if not WEB: return make(*a, **k)
+    start = NR.bit_generator.state; make(*a, **k); after = NR.bit_generator.state
+    NR.bit_generator.state = start; N = 1024
+    try: return make(*a, **k)
+    finally: N = 512; NR.bit_generator.state = after
 
 
 # ---------- surfaces: each returns dict(tex, height, rtex) ----------
@@ -129,6 +141,15 @@ def grass():
     col = lerp((.16, .26, .07), (.46, .58, .20), np.clip(f * 1.5 - .25, 0, 1))
     col = lerp(col, np.array([.34, .30, .15]) * (.6 + .7 * f)[..., None], smooth(.62, .9, big) * .5)
     return dict(tex=col, height=fbm(1.1) * .10)
+
+
+def scales(n=6):
+    """Overlapping serpent scales: rounded tips, a ridge down the middle. n must be even to tile."""
+    y, x = np.mgrid[0:N, 0:N] / N
+    r = np.floor(y * n); d = y * n - r + 1
+    a, c = ((x * n + .5 * ((r - k) % 2)) % 1 - .5 for k in (1, 0))
+    top = d < .95 + .5 * np.sqrt(np.maximum(0, 1 - 4 * a * a))
+    return np.where(top, d, d - 1) / 1.45 - .5 * abs(np.where(top, a, c))
 
 
 def soil():
@@ -377,19 +398,20 @@ def define_materials():
     spec('concrete', '9a9a96', tile=(7, 7), **plaster((.55, .55, .53), .75))
     spec('darkmetal', '1d1f23', .38, .8)
     dent = fbm(1.5)
-    spec('gold', 'eaa838', .3, .95, 'ff9a28', .06, tile=(3, 3), height=dent * .035, rtex=.2 + .3 * dent)
-    spec('goldlit', 'eaa838', .3, .9, 'ff9a20', .4, tile=(3, 3), height=dent * .035)
+    spec('gold', 'eaa838', .3, .95, 'ff9a28', .06, tile=(3, 3), height=dent * .012, rtex=.2 + .22 * dent)
+    spec('goldscale', 'eaa838', .3, .95, 'ff9a28', .06, tile=(.475, .475), tex=np.array([.90, .64, .23]) * (.28 + .85 * scales())[..., None], height=scales() * .022, rtex=.42 - .2 * scales())
+    spec('goldlit', 'eaa838', .3, .9, 'ff9a20', .4, tile=(3, 3), height=dent * .012)
     pat, gb = ornament((.26, .07, .03), (.92, .62, .20))
     spec('gable', 'd69a32', .4, .55, tile=(2, 2), emit='ff9a30', power=.03, **gb)
     m = np.ones((N, N, 4)) * (1, .78, .36, 1)
     m[..., 3] = ornament((0, 0, 0), (1, 1, 1), 1)[0]
     spec('motif', 'ffc860', .6, emit='ffb648', power=2.2, tex=m)
     spec('red', '6b1d14', tile=(5, 5), **plaster((.42, .13, .08), .5))
-    spec('brick', '9a4a2c', tile=(2.2, 2.2), **brick(24, 8, [(.66, .33, .20), (.58, .27, .16), (.72, .42, .27), (.48, .24, .16)], (.45, .38, .31)))
+    spec('brick', '9a4a2c', tile=(2.2, 2.2), **fine(brick, 24, 8, [(.66, .33, .20), (.58, .27, .16), (.72, .42, .27), (.48, .24, .16)], (.45, .38, .31)))
     spec('roof_brown', '5a3527', tile=(4, 4), **tiles([(.40, .24, .18), (.33, .20, .16), (.46, .28, .20)]))
     spec('roof_red', '8a4028', tile=(4, 4), **tiles([(.58, .27, .17), (.48, .22, .14), (.64, .34, .21)]))
     spec('roof_grey', '4a4a4e', tile=(4, 4), **tiles([(.30, .30, .31), (.24, .24, .26), (.36, .35, .34)]))
-    spec('wood', '5b3520', tile=(2.4, 4.8), **planks((.36, .20, .115), 12, .45))
+    spec('wood', '5b3520', tile=(2.4, 4.8), **fine(planks, (.36, .20, .115), 12, .45))
     spec('deck', '7a4a2c', tile=(2, 6), **planks((.47, .28, .175), 14, .26))
     spec('win_city', '9a9a92', power=1.1, tile=(26, 26), **windows((.60, .59, .55), (.06, .08, .11), .30, mull=.2, sill=.3))
     spec('win_city2', '8a8074', power=1.1, tile=(24, 26), **windows((.52, .46, .38), (.05, .07, .10), .28, mull=.24, sill=.34))
@@ -424,8 +446,8 @@ def define_materials():
     spec('grass', '3a4f24', 1, tile=(9, 9), **grass())
     spec('soil', '4a453c', 1, tile=(40, 40), **soil())
     spec('forest', '1c2f22', 1, tile=(170, 170), **canopy())
-    spec('road', '34353a', tile=(9, 9), **asphalt())
-    spec('paving', '8a6a55', tile=(4.8, 4.8), **brick(12, 8, [(.47, .36, .30), (.42, .31, .26), (.52, .41, .34), (.40, .35, .32)], (.24, .21, .19), .006, .12))
+    spec('road', '34353a', tile=(9, 9), **fine(asphalt))
+    spec('paving', '8a6a55', tile=(4.8, 4.8), **fine(brick, 12, 8, [(.47, .36, .30), (.42, .31, .26), (.52, .41, .34), (.40, .35, .32)], (.24, .21, .19), .006, .12))
     spec('line', 'c8c4b4', tile=(4, 4), **plaster((.74, .73, .67), .9))
     spec('yellow', 'c89020', tile=(4, 4), **plaster((.78, .55, .10), .9))
     for i, (cloth, trim) in enumerate((((.62, .10, .12), (.96, .74, .26)), ((.93, .66, .16), (.62, .10, .12)), ((.90, .88, .82), (.20, .42, .46)))):

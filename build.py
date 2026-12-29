@@ -6,7 +6,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from kit import *
-from people import buddha, naga
+from people import buddha, lion, naga
 from humans import dye, VISITORS, MONK, SELLERS, WALK, IDLE, STILLS, SEATED
 
 assert bpy.app.background, 'this wipes the open file: run it with blender -b'
@@ -204,24 +204,33 @@ def chedi(name, H=34, W=15, mat='gold', base='wallwhite'):
 def chedi_luang():
     """Broken brick chedi seen in image 3."""
     b = B()
-    prof = [(34, 0), (34, 3), (32, 3), (32, 6), (27, 6), (27, 8), (24, 8), (23, 9), (22, 9), (22, 19), (23.5, 19.4), (23.5, 20.4), (21, 21),
-            (20, 23), (18, 23), (17, 26), (14.5, 26), (13.5, 29), (10, 29.5), (8, 32)]
+    prof = []
+    for w, z0, z1 in ((34, 0, 3), (32, 3, 6), (27, 6, 8), (24, 8, 9), (22, 9, 19.4)):      # each terrace stands on a foot and ends in a lip
+        prof += [(w + .7, z0), (w + .7, z0 + .35), (w + .3, z0 + .5), (w, z0 + .7), (w, z1 - .6), (w + .4, z1 - .45), (w + .7, z1 - .3), (w + .7, z1)]
+    prof += [(23.5, 19.5), (23.5, 20.4), (21, 21), (20, 23), (18, 23), (17, 26), (14.5, 26), (13.5, 29), (10, 29.5), (8, 32)]
     b.loft([redent(w, .1) for w, _ in prof], [z for _, z in prof], 'brick', 'brick')
     for k in range(4):
         b.push(rot=k * pi / 2)
-        b.box(0, -10.8, 9, 8.5, 1.6, 9.5, 'brick')
-        b.box(0, -11.5, 9.5, 5, .5, 7, 'warm')
-        b.box(0, -11.6, 9.5, 1.8, .7, 4.2, 'goldlit')
-        b.face([(-4.8, -11.7, 18.4), (4.8, -11.7, 18.4), (0, -11.7, 23)], 'brick')
-        for i in range(16):
-            b.box(0, -11.6 - (15 - i) * .55, 0, 6, .56, 8.2 - (15 - i) * .52, 'stone')
+        b.box(0, -12.2, 7.9, 8.8, 3., .5, 'stone'); b.box(0, -11.3, 8.4, 4.4, .5, 6.4, 'plaster')      # niche: a real recess with a Buddha in it
         for sx in (-1, 1):
-            b.tube([(sx * 3.4, -11.5, 9), (sx * 3.4, -20, 1), (sx * 3.4, -21, 1.2), (sx * 3.4, -21.6, 3)], [.7, .7, .6, .2], 'stone', 7)
-            b.box(sx * 9.6, -11.2, 6, 2.2, 2.2, 3.6, 'brick')
+            b.box(sx * 3.1, -12.3, 8.4, 2.1, 2.5, 6., 'brick'); b.box(sx * 3.1, -12.35, 8.4, 2.4, 2.7, .5, 'brick'); b.box(sx * 3.1, -12.35, 13.6, 2.4, 2.7, .3, 'stone')
+            b.box(sx * 1.75, -12.3, 13.2, .7, 2.4, .7, 'brick'); b.box(sx * 1.2, -12.3, 13.9, 1.8, 2.4, .5, 'brick')      # corbelled arch
+            b.box(sx * 9.6, -11.2, 9, 2.2, 1.2, 9.6, 'brick')
+        for i, w in enumerate((8.6, 7.2, 5.4, 3.6, 1.9)):
+            b.box(0, -12.3, 14.4 + i * .85, w, 2.6 - i * .22, .7, 'brick'); b.box(0, -12.3, 15.1 + i * .85, w + .3, 2.8 - i * .22, .15, 'stone')
+        b.lathe([(.5, 18.6), (.6, 19), (.25, 19.6), (.3, 19.9), (.02, 21.4)], 'stone', 0, -12.3, 10)
+        b.box(0, -12.2, 14.3, 1.4, .3, .08, 'warm')
+        b.box(0, -12.2, 8.4, 3.4, 1.7, .5, 'goldlit'); buddha(b, 0, -12.1, 8.9, 1.45)
+        for i in range(32):      # steps a person can climb: 25 cm high
+            y = -13.85 - (31 - i) * .3205
+            b.box(0, y, 0, 6, .33, .25 * (i + 1) - .05, 'stone'); b.box(0, y - .025, .25 * (i + 1) - .05, 6, .38, .05, 'stone')
+        for sx in (-1, 1):
+            b.tube([(sx * 3.4, -13.6, 8.1), (sx * 3.4, -23.9, .1)], .62, 'stone', 4, False)
+            b.push(sx * 3.4, -19.3, sc=1.3); naga(b, 0, 0, 'stone'); b.pop()
         b.pop()
-    for i in range(70):
-        a, r = R.random() * 2 * pi, R.uniform(2, 9)
-        b.box(r * math.cos(a), r * math.sin(a), 32 - r * .55 - 1.5, R.uniform(1, 2.6), R.uniform(1, 2.6), R.uniform(1, 2.6), 'brick', R.random())
+    for i in range(230):
+        a, r = R.random() * 2 * pi, R.uniform(1, 9.5); k = R.uniform(.5, 1.7)
+        b.box(r * math.cos(a), r * math.sin(a), 32 - r * .55 - 1.2, k * 1.5, k, k * R.uniform(.5, 1.1), 'brick', R.random() * 3)
     return b.mesh('ChediLuang')
 
 
@@ -294,7 +303,7 @@ def palm(name='Palm', h=9):
 def planter(b, pts, z, p=.5, r=.9, hang=.4, leaf=.36):
     for x, y in pts:
         if R.random() < p:
-            b.clump(x, y, z + .5, r * R.uniform(.7, 1.3), int(9 / leaf), leaf * 1.3)
+            b.clump(x, y, z + .5, r * R.uniform(.7, 1.3), int(3.2 / leaf ** 2), leaf * 1.3)
             if R.random() < hang:
                 L = R.uniform(1.5, 4)
                 n = int(L * 3 / leaf)
@@ -947,7 +956,7 @@ def ground():
         b.box(g, 14, 0, 7, 30, .05, 'paving')
     b.box(200, -29, 0, 1500, 11, .04, 'road')
     b.box(200, -22.4, 0, 1500, 2.4, .16, 'paving')
-    b.box(200, -37, 0, 1500, 5, .16, 'paving')
+    b.box(200, -38, 0, 1500, 7, .16, 'paving')
     b.box(X0 - 28, 100, 0, 11, 700, .045, 'road')
     b.box(GATES[0], -200, 0, 9, 330, .045, 'road')
     b.box(X1 + 28, 100, 0, 11, 700, .045, 'road')
@@ -1071,7 +1080,7 @@ put(C_small, 'OldTown', 38, 28)
 put(C_small, 'OldTown', -36, 92, sc=.8)
 hall(V_gold, 24, -34, 112, .45, 1.15)
 hall(V_white, 34, -84, 34, .75, .82)
-hall(V_gold, 24, -62, 24, 1.35, .6)
+hall(V_gold, 24, -57.5, 23, 1.35, .6)
 put(SALA, 'OldTown', 5, 27, rot=.3)
 # image 3 group, further into the old town
 put(chedi_luang(), 'OldTown', 18, 128)
@@ -1249,7 +1258,7 @@ b.pop()
 o = ell(-40, 38, 20, 46, .1)
 b.loft([o, o], [9, 10.6], 'white', 'grass', base=True)
 b.loft([o, o], [10.6, 11.7], 'glass')
-planter(b, o, 10.7, .8, 1.3, .8)
+planter(b, o, 10.7, .8, 1.3, .8, .2)
 b.box(-42, 38, 0, 6, 30, 9, 'win_shop')
 put(b, 'Terrace', TX, TY, TZ, TA, name='SkyTerrace')
 for x, y, zz, p in ((px, py - 3, 3.2, 260), (px - 3, py + 1, 3.2, 160), (-9, 20, 1.4, 45), (-5, 30, 1.2, 40), (-14, 31, 1.6, 60), (-12, 15, 1.7, 50), (-9, 50, 2, 90), (-2, 15, .8, 30)):
@@ -1306,7 +1315,7 @@ b = B()
 for x in range(-96, 130, 6):      # garden lanterns on posts
     for y in (24, 33):
         if free(x, y):
-            b.tube([(x, y, 0), (x, y, 1.1)], .06, 'darkmetal', 4); b.ball(x, y, 1.25, .16, .16, .2, 'bulb', 6, 4)
+            b.tube([(x, y, 0), (x, y, 1.1)], .06, 'darkmetal', 4); b.lathe([(.10, 1.1), (.13, 1.14), (.12, 1.42), (.05, 1.46)], 'bulb', x, y, 12); b.lathe([(.2, 1.44), (.17, 1.5), (.03, 1.58)], 'darkmetal', x, y, 12); b.lathe([(.12, .3), (.12, .36), (.07, .4)], 'darkmetal', x, y, 10)
 put(b, 'OldTown', name='GardenLamps')
 def crowd(n, x0, x1, y0, y1, z=0.06, keep=lambda x, y: True):
     k = 0
@@ -1359,21 +1368,7 @@ def singha():
     """Seated guardian lion, facing -Y."""
     b = B(); w = 'wallwhite'
     b.box(0, 0, 0, 1.5, 2., .35, 'stone'); b.box(0, 0, .35, 1.3, 1.8, .75, 'brick'); b.box(0, 0, 1.1, 1.5, 2., .15, 'stone')
-    z = 1.25
-    b.tube([(0, .62, z + .35), (0, .35, z + .75), (0, -.05, z + 1.25), (0, -.2, z + 1.6)], [.42, .44, .40, .30], w, 16)
-    b.ball(0, -.34, z + 1.85, .33, .36, .34, w, 18, 12); b.ball(0, -.64, z + 1.74, .21, .22, .16, w, 14, 8); b.ball(0, -.66, z + 1.60, .17, .18, .07, 'red', 12, 6)
-    b.ball(0, -.84, z + 1.82, .07, .05, .05, 'goldlit', 8, 6)
-    for s in (-1, 1):
-        b.tube([(s * .24, -.22, z + 1.1), (s * .27, -.5, z + .55), (s * .27, -.55, z + .08)], [.17, .13, .11], w, 10); b.ball(s * .27, -.66, z + .09, .14, .22, .1, w, 10, 6)
-        b.ball(s * .36, .42, z + .35, .2, .42, .36, w, 14, 9); b.ball(s * .4, .02, z + .1, .13, .26, .11, w, 10, 6)
-        b.ball(s * .15, -.62, z + 1.96, .06, .05, .06, 'goldlit', 10, 6); b.ball(s * .15, -.665, z + 1.96, .028, .02, .03, 'c_101010', 6, 5)
-        b.tube([(s * .22, -.2, z + 2.08), (s * .34, -.12, z + 2.25), (s * .36, 0, z + 2.42)], [.1, .07, .01], w, 8)
-    for k in range(5):
-        a = -.9 + k * .45
-        for r, q in ((.36, 1.9), (.44, 1.55)):
-            b.tube([(math.sin(a) * r, -.12, z + q + .1 * math.cos(a)), (math.sin(a) * r * 1.35, .1, z + q + .25 * math.cos(a)), (math.sin(a) * r * 1.45, .2, z + q + .5 * math.cos(a))], [.1, .08, .01], 'gold', 8)
-    b.tube([(0, .7, z + .4), (0, .98, z + .8), (0, .85, z + 1.4), (0, 1.05, z + 1.95)], [.1, .12, .17, .02], 'gold', 10)
-    b.lathe([(.12, z + 2.12), (.2, z + 2.2), (.09, z + 2.35), (.01, z + 2.75)], 'gold', 0, -.3, 12)
+    lion(b, 1.25)
     return b.mesh('Singha')
 SINGHA = singha()
 for x, y, a in ((86.5, 7, pi), (97.5, 7, pi), (86.5, -7.2, 0), (97.5, -7.2, 0), (-20.5, 7, pi), (-9.5, 7, pi), (-26, 49, .2), (-13, 50, .2)):
@@ -1442,14 +1437,14 @@ for (xa, ya), (xb, yb) in zip(poles, poles[1:]):
 for i in range(60):
     x = 40 + i * 5.3 + R.uniform(-1, 1)
     b.lathe([(.2, .16), (.3, .6), (.27, .6)], R.choice(('c_7a4028', 'wall_grey', 'c_2a4a6a')), x, -34.95, 12)
-    b.clump(x, -34.95, 1.05, .5, 40, .16)
+    b.clump(x, -34.95, .95, .42, 110, .085)
 for x in (84, 100):
     b.tube([(x, -5.2, 0), (x, -5.2, 13)], .05, 'stone', 6)
     b.grid([[(x + .05 + u * 1.1, -5.2 + .12 * math.sin(u * 7), 12.7 - v * 3.4 - u * .3) for u in np.linspace(0, 1, 8)] for v in (0, .5, 1)], 'f_e0b020')
 put(b, 'Traffic', name='StreetClutter')
 PARK = parked()
 for i in range(44):
-    put(PARK[i % 3], 'Traffic', 44 + i * 1.15 + (i // 9) * 16, -33.9, .05, pi / 2 + R.uniform(-.12, .12))
+    put(PARK[i % 3], 'Traffic', 45 + i * 1.15 + (i // 9) * 16, -33.9, .05, pi / 2 + R.uniform(-.12, .12))
 # image 2 foreground
 for x, y, r in ((57.2, -20.6, 2), (58, -20, 2.2), (60.5, -19, 2.1), (61.4, -18.2, 1.9), (63, -20.5, -1), (66, -19.5, -1.2), (67.5, -20.2, 2), (70, -18.8, 1.8)):
     stroller(R.randrange(10), x, y, .06, r)
@@ -1497,17 +1492,17 @@ for i, m in enumerate(('teal', 'interior', 'signred')):      # projecting light 
     b = B()
     b.box(0, .55, 0, .16, .9, 2.2, 'signboard'); b.box(0, .55, .1, .2, .78, 2., m); b.tube([(0, 0, 1.8), (0, .2, 1.8)], .03, 'darkmetal', 5)
     BLADE.append(b.mesh(f'BladeSign{i}'))
-x, k = -96, 0
+x, k, FRONT = -96, 0, -50      # far enough back for the stalls before the shops
 while x < 420:
     w = R.choice((7, 8, 9, 11))
     if abs(x + w / 2 + 15) > w / 2 + 5:
         fl = R.choice((2, 2, 3, 3, 4)) if x > 40 else R.choice((1, 2, 2, 3))
-        put(shophouse(f'Shophouse{k}', w, fl, R.choice(('wallwhite', 'plaster', 'wall_cream', 'wall_grey', 'wood')), R.random() < .35), 'City', x + w / 2, -46.5)
+        o = put(shophouse(f'Shophouse{k}', w, fl, R.choice(('wallwhite', 'plaster', 'wall_cream', 'wall_grey', 'wood')), R.random() < .35), 'City', x + w / 2, FRONT); o.scale.x = min(1, (w + .26) / np.ptp([v.co.x for v in o.data.vertices]))      # eaves end at the neighbour's wall
         word = WORDS[k % len(WORDS)]
         z = 3.4 if fl > 1 else 2.95
-        put(SIGNS[word], 'City', x + w / 2 + w * .1, -46.5 + 7.3, z + .2, 0, min(1.15, w * .44 / WIDTH[word]))
+        put(SIGNS[word], 'City', x + w / 2 + w * .1, FRONT + 7.3, z + .2, 0, min(1.15, w * .44 / WIDTH[word]))
         if fl > 1 and k % 2:
-            put(BLADE[k % 3], 'City', x + w - .4, -39.6, 4.4)
+            put(BLADE[k % 3], 'City', x + w - .4, FRONT + 6.9, 4.4)
         k += 1
     x += w + .3
 b = B()
@@ -1531,9 +1526,17 @@ for gx in range(-900, 1000, 19):
         elif R.random() < .025 and near > 330:
             fl = R.randint(12, 26)
         h = fl * 3.25
+        hw, hd = w / 2 + 1.1, d / 2 + 1.1      # a wide house stands in the middle of its plot, a small one may stray
+        if gy == -59:      # right behind the shops
+            d = min(d, 10); hd = d / 2 + 1.1; y = min(y, -57.2 - hd)
+        else: y = gy + min(max(y - gy, hd - 9.4), 9.4 - hd) if hd < 9.4 else gy
+        x = gx + min(max(x - gx, hw - 9.4), 9.4 - hw) if hw < 9.4 else gx
         if fl <= 2 and R.random() < .75:
             if near < 260:
-                put(R.choice(LANNA), 'City', x, y, 0, rot + R.choice((0, pi / 2)), R.uniform(.9, 1.15))
+                m, a, k = R.choice(LANNA), rot + R.choice((0, pi / 2)), min(1.04, R.uniform(.9, 1.15))
+                if gy == -59: k *= .72; y = -57.2 - 7.7 * k
+                else: y = gy
+                put(m, 'City', gx, y, 0, a, k)
                 continue
             b.push(x, y, 0, rot + R.choice((0, pi / 2)))
             b.box(0, 0, 0, w, d, h, 'win_city')
@@ -1618,6 +1621,16 @@ for c in ('Traffic', 'Boats'):
     for o in list(bpy.data.collections[c].objects):
         if o.data.name in RIDERS: crew(o)
 
+# ---------- nothing grows through anything else ----------
+bpy.context.view_layer.update(); room = Room(); trees = [o for o in bpy.data.collections['Trees'].objects if o.name.startswith(('Tree_', 'Palm'))]
+for c in ('City', 'OldTown', 'Market', 'Towers', 'Transit', 'Terrace', 'HillTemple'):
+    for o in bpy.data.collections[c].objects:
+        if o.type == 'MESH' and not o.name.startswith(('LightStrings', 'Tree_', 'Goods')): room.add(o, .5)
+street, garden = [o for o in trees if -24 < o.location.y < 0], [o for o in trees if X0 + 6 < o.location.x < X1 - 6 and o.location.y > 6]
+rest = [o for o in trees if o not in street and o not in garden]
+print('TREES street:', room.settle(street, (1, 1.2, 1.4, 1.6, 1.8, .8), allow=2), '| garden:', room.settle(garden, (1, .85), (3, 6, 10, 15, 21, 28, 36, 45), lambda x, y: X0 + 7 < x < X1 - 7 and 7 < y < Y1 - 7 and free(x, y, 1), allow=2),
+      '| outside:', room.settle(rest, (1, .8), (2, 4, 6), lambda x, y: abs(x - X0 + 28) > 16 and abs(x - X1 - 28) > 16 and not -60 < y < 0, allow=2))
+
 # ================= browser export =================
 if WEB:
     import json
@@ -1634,8 +1647,7 @@ if WEB:
             o.select_set(False)
         for o in objs:
             o.select_set(True)
-        bpy.ops.export_scene.gltf(filepath=os.path.join(out, name), use_selection=True, export_image_format='WEBP', export_image_quality=80,
-                                  export_lights=False, export_cameras=False, export_animations=False)
+        export_web(os.path.join(out, name))
         print('WEB', name, len(objs), 'objects', sum(len(o.data.polygons) for o in objs), 'faces drawn', os.path.getsize(os.path.join(out, name)) // 10 ** 6, 'MB')
     big = [bpy.data.collections[c] for c in ('Towers', 'Terrace', 'HillTemple', 'Trees')]
     export([o for o in static if o.users_collection[0] not in big], 'city.glb')

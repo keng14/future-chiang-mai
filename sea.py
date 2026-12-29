@@ -43,14 +43,14 @@ def sea_materials():
     h = fbm(1.5, kmin=3)
     spec('sand', '6a6250', 1, tile=(9, 9), tex=np.array([.30, .25, .17]) * (.55 + .9 * fbm(1.1))[..., None], height=h * .22)
     knob = fbm(.9, kmin=24)
+    bump = knob * .03      # one array, so all corals share one normal map
     for i, c in enumerate(((.92, .42, .48), (.95, .50, .22), (.86, .46, .62), (.82, .74, .32), (.36, .66, .68), (.90, .72, .58))):
-        spec(f'coral{i}', '906060', .8, tile=(.7, .7), tex=np.array(c) * (.45 + 1.1 * knob)[..., None], height=knob * .03)
+        spec(f'coral{i}', '906060', .8, tile=(.7, .7), tex=np.array(c) * (.45 + 1.1 * knob)[..., None], height=bump)
     spec('kelp', '4a5a20', .75, tile=(1, 1), tex=np.array([.30, .36, .10]) * (.5 + 1. * fbm(1., 1, 8))[..., None])
     spec('moss', '34461e', .95, tile=(.6, .6), tex=np.array([.20, .28, .10]) * (.4 + 1.2 * fbm(.8))[..., None])
     spec('fish0', 'a8b8c0', .28, .55)
     for k in range(3): c, h = fish_paint(k); spec(f'scale{k}', '8090a0', .42, .12, tile=(1, 1), tex=c, height=h)
     c, h = turtle_paint(); spec('shell', '5a4a2c', .42, tile=(1, 1), tex=c, height=h)
-    spec('canalwater', '0f5a60', .08, alpha=.8, tile=(6, 6), height=fbm(1.7, kmin=4) * .10)
     spec('hide', '6a7450', .6)
     top, belly = manta_paint(); spec('ray', '1c2a38', .5, tile=(1, 1), tex=top); spec('raybelly', 'c8d0d0', .55, tile=(1, 1), tex=belly)
     spec('suit', '0c0e12', .5)
@@ -523,7 +523,7 @@ def bubbles(name, n, H, spread, trail=False):
 def dome(r, garden, trees):
     b = B(); n = 48      # radius r
     b.grid([[(r * math.cos(t) * math.cos(a), r * math.cos(t) * math.sin(a), r * .82 * math.sin(t)) for a in np.arange(n) * 2 * pi / n] for t in np.linspace(0, pi / 2, 18)], 'aqua', True)
-    b.lathe([(r + .35, -.6), (r + .35, .25), (r - .1, .4)], 'white', n=48); b.lathe([(r - .2, .2), (0.01, .5)], 'grass', n=40)
+    b.lathe([(r + .35, -.6), (r + .35, .25), (r - .1, .4)], 'white', n=48, cap=False); b.lathe([(r - .1, .38), (r * .8, .42), (0.01, .5)], 'grass', n=40)
     for a in np.arange(26) * 2 * pi / 26: b.box(*(np.array(up(a)) * (r - .5)), .4, .25, .25, .1, 'tealbright')
     me = b.mesh(f'Dome{r}')
 
@@ -547,7 +547,7 @@ def bed(x, y):
     h = .12 + 1.0 * bank + .22 * math.sin(x * .43 + y * .31) * math.sin(y * .57 - x * .17) * bank + .07 * math.sin(x * 1.7 + 2 * math.sin(y)) * bank
     north = float(smooth(-22.5, -20, np.float64(y))); fill = float(smooth(6, 16, np.float64(x)) * smooth(206, 196, np.float64(x)))
     h = h * (1 - north * (1 - fill)) - 1.9 * north * (1 - fill)
-    h -= 1.3 * float(smooth(26, 12, np.float64(math.hypot(x - 14, (y + 27) * 1.6))))      # deeper water under the bridge
+    h -= .02 * float(smooth(26, 12, np.float64(math.hypot(x - 14, (y + 27) * 1.6))))
     return h * float(smooth(-39.5, -36, np.float64(y))) - .15 * (1 - float(smooth(-39.5, -36, np.float64(y))))
 
 
@@ -740,23 +740,25 @@ def build():
     ob['Tower_Horn_D'].location = (24, 262, 0); ob['Tower_Horn_E'].location = (380, -42, 0); ob['Tower_Horn_E'].rotation_euler.z = -1.6; ob['Tower_Horn_C'].location = (322, 146, 0); ob['Tower_Horn_C'].rotation_euler.z = -1.5; ob['Tower_Horn_C'].scale = (1.25,) * 3; cut(ob['CityWall'], lambda x, y: x > 226 and y > 8)
     e = put(ob['Tower_Horn_E'].data, 'Towers', 292, -104, rot=-1.7)
     old = [o for o in ob if o.name.startswith('LannaHouse') and 200 < o.location.x < 420 and -80 < o.location.y < 130]; D.batch_remove(old)
-    print('CUT', cut(ob['CityFabric'], lambda x, y: -110 < x < 262 and -72 < y < -30 or 180 < x < 400 and -30 < y < 200), round(time.time() - t0))
+    print('CUT', cut(ob['CityFabric'], lambda x, y: -110 < x < 262 and -69.5 < y < -30 or 180 < x < 400 and -30 < y < 200), round(time.time() - t0))
     D.batch_remove([o for o in ob if o.name.startswith('LannaHouse') and not free(o.location.x, o.location.y, 12) and o.location.y < -2])      # the land city's houses in the way of the tunnel
     sea_materials()
+    for me in D.meshes:      # no water surface at the bottom of the sea: silt fills the moat and the ponds
+        for k, m in enumerate(me.materials):
+            if m and m.name == 'water': me.materials[k] = material('sand')
     # temple at the end of the street
-    for n, x, y, r, sc in (('Chedi_Main', 226, -40, 0, 1.25), ('Chedi_Small', 206, -40, 0, .8), ('Viharn_Gold', 196, -52, -1.2, .8), ('Viharn_Red', 256, -58, -1.35, 1.)): put(mesh(n), 'OldTown', x, y, .1, r, sc)
+    for n, x, y, r, sc in (('Chedi_Main', 226, -40, 0, 1.25), ('Chedi_Small', 206, -40, 0, .8), ('Viharn_Gold', 194, -54, -1.2, .8), ('Viharn_Red', 256, -58, -1.35, 1.)): put(mesh(n), 'OldTown', x, y, .1, r, sc)
     for x, y, p in ((206, -32, 4500), (222, -28, 6000), (188, -44, 3500), (240, -40, 4000), (112, 418, 60000), (140, 418, 60000), (98, 440, 40000)):
         l = D.lights.new('TempleGlow', 'POINT'); l.energy, l.color, l.shadow_soft_size = p, (1, .62, .28), .8; o = ob.new('TempleGlow', l); o.location = (x, y, 4 if y < 0 else 66); collection('Sea').objects.link(o)
     # seabed
     b = B(); X, Y = np.arange(-108, 262, .8), np.arange(-40, -2.2, .7); b.grid([[(x, y, bed(x, y)) for y in Y[::-1]] for x in X], 'sand')
-    b.grid([[(x, canal(x) + v, .62 - .55 * k) for v in (6.4 + 4 * k, 0, -6.4 - 3 * k)] for x in np.arange(-108, 262, 2.) for k in [float(smooth(26, 16, np.float64(abs(x - 14))))]], 'canalwater');
     put(b, 'Sea', name='Seabed')
     # ruins
     kinds = [ruin(f'Ruin{i}', w, d, along, k) for i, (w, d, along, k) in enumerate(((9.5, 8, True, .35), (7.6, 8.5, False, .45), (10.5, 8, True, .6), (8, 9, False, .3), (6.6, 7.5, False, .7), (9, 8, True, .5)))]
     x, i = -96., 0
     while x < 186:
         k = kinds[(i * 5 + i // 6) % 6]; w = k_width(k); near = 78 < x < 118
-        if x + w < -17 or x > 37: put(k, 'Ruins', x + w / 2, (-28.2 if near else -40.8) + R.uniform(-.8, .3), -.05, pi + R.uniform(-.06, .06))
+        if x + w < -17 or x > 37: put(k, 'Ruins', x + w / 2, (-28.2 if near else -40.8) + R.uniform(-.8, .3), -.05, pi + R.uniform(-.06, .06)).scale.x = w / (w + 1.4)      # eaves end at the neighbour's wall
         x += w + (R.uniform(.2, 1.6) if i % 5 else 3.5); i += 1
         if near or R.random() < .5 and not -20 < x < 44: put(kinds[(i + 2) % 6], 'Ruins', x - 4, -44 if near else -53, -.05, pi + R.uniform(-.2, .2))
     for x, y, r, k in ((25, -54, 3.0, 0), (35, -49.5, 2.95, 3), (45, -45.5, 3.0, 5), (18, -14.5, .05, 1), (28.5, -13.5, -.08, 2), (39, -15, .06, 0), (49.5, -13, -.05, 3), (24, -4.8, .1, 4), (110, -5.6, .05, 1), (119, -7, -.04, 2), (128, -13, .05, 5), (138, -14, -.05, 1), (148, -13, .08, 2), (158, -14, 0, 3), (168, -13, .05, 0), (178, -14, -.06, 4), (188, -13, .04, 5)):
@@ -779,7 +781,7 @@ def build():
     put(b, 'Transit', name='RailTube')
     # reef
     reef = corals(); weeds = [kelp('KelpSmall', 2.2), kelp('KelpMid', 5), kelp('KelpTall', 13)]
-    at = dome(9, reef, trees); spots = ((*floor('Aerial', .335, .85), .1, 1.2), (*spot('Gate', .54, .53, 150), 1.), (*spot('Gate', .785, .515, 175), 1.15), (*spot('Bridge', .13, .475, 85), 1.2), (*spot('Bridge', .73, .50, 150), 1.2), (-46, 15, .1, 1.1), (-4, 16, .1, .7), (-70, 10, .1, .8), (24, 20, .1, .9), (44, 44, .1, .8), (64, 14, .1, .7), (162, -5, 3.2, 1.1), (118, -61, 0, 1.15), (208, 14, .1, 1.1), (170, 14, .1, 1.1), (238, -66, 3, 1.), (8, -70, 0, 1.2), (150, 44, 0, .9))
+    at = dome(9, reef, trees); spots = ((*floor('Aerial', .335, .85), .1, 1.2), (*spot('Gate', .54, .53, 150), 1.), (*spot('Gate', .785, .515, 175), 1.15), (*spot('Bridge', .13, .475, 85), 1.2), (*spot('Bridge', .73, .50, 150), 1.2), (-36, 12, .1, .85), (-4, 16, .1, .7), (-70, 10, .1, .8), (24, 20, .1, .9), (41, 43, .1, .7), (64, 14, .1, .7), (162, -5, 3.2, 1.1), (118, -58.5, 0, 1.), (208, 14, .1, 1.1), (170, 14, .1, 1.1), (238, -66, 3, 1.), (3, -76, 0, 1.2), (150, 44, 0, .9))
     D.batch_remove({o for o in S.objects if o.name.startswith(('Tree_', 'Palm')) and any(math.hypot(o.location.x - x, o.location.y - y) < 9 * k + 3 for x, y, z, k in spots)})
     for q in spots: at(*q)
     for _ in range(900):
@@ -829,6 +831,15 @@ def build():
         if ok and p.z < .3: put(R.choice(reef), 'Reef', x, y, 0, R.random() * 6, R.uniform(1., 2.8)); grown += 1
         x, y = R.uniform(-95, 80), R.uniform(3, 95); ok, p, nrm, _, o, _ = S.ray_cast(dg, Vector((x, y, 60)), Vector((0, 0, -1)))
         if ok and o.name.startswith('Ground'): put(bush, 'Reef', x, y, .9, R.random() * 6, R.uniform(.35, .75))
+    # nothing stands in anything else
+    bpy.context.view_layer.update(); room, soft, ivy = Room(), Room(), Room(); inn = lambda c, *n: [o for o in D.collections[c].objects if o.type == 'MESH' and o.name.startswith(n)]
+    shells = inn('Domes', 'Dome') + inn('Tunnel', 'GlassTunnel', 'TunnelEnd') + inn('Transit', 'RailTube') + [o for o in inn('Ruins', '') if not o.name.startswith(('Ruin', 'Rubble'))]
+    houses = [o for o in ob if o.type == 'MESH' and o.name.startswith('LannaHouse')]; trees = [o for o in ob if o.type == 'MESH' and o.name.startswith(('Tree_', 'Palm')) and o.users_collection[0].name != 'Domes']
+    for o in shells + [o for o in ob if o.type == 'MESH' and o.name.startswith(('Viharn', 'Chedi', 'Tower_', 'Podium', 'CityWall', 'CityFabric'))]: room.add(o, .5)
+    print('RUINS', room.settle(inn('Ruins', 'Ruin'), steps=(1, 2, 3, 4.5, 6), ok=lambda x, y: free(x, y, 5), box=True, allow=10), '| houses:', room.settle(houses, box=True, allow=10), '| trees:', room.settle(trees, allow=4))
+    for o in shells + inn('Ruins', 'Ruin') + trees_left(ob): soft.add(o)
+    print('RUBBLE', soft.settle(inn('Ruins', 'Rubble') + inn('Reef', 'Rubble'), (1, .75, .55), (2, 4), lambda x, y: free(x, y, 3.6), allow=2))
+    print('REEF', soft.settle(inn('Domes', 'Coral') + inn('Reef', 'Coral', 'Kelp'), (1, .8, .62, .48), slim=.72, allow=3, step=.25), '| ivy:', ivy.settle(inn('Reef', 'HangingGreen'), slim=.5, allow=8))
     # animals
     kindsf = [fish('FishSilver', 0), fish('FishStriped', 1, .36), fish('FishBlue', 2, .46)]
     T, Ma, Di, Su, Co = turtle(), manta(), diver(), submarine(), None if WEB else cone()
@@ -855,7 +866,7 @@ def build():
     overgrow({'brick': .75, 'stone': .8, 'concrete': .6, 'oldwall': .8, 'drift': .7, 'tin': .75, 'sand': .55, 'paving': .9, 'road': .9, 'roof_brown': .7, 'roof_red': .7, 'roof_grey': .7, 'white': .25, 'win_tower': .55, 'win_blue': .4, 'wallwhite': .35, 'plaster': .4, 'red': .3, 'grass': .85, 'wall_cream': .6, 'wall_grey': .6})
     for m in D.materials:      # water against a surface hardly mirrors: the step in refraction is small
         p = next((n for n in (m.node_tree.nodes if m.node_tree else ()) if n.type == 'BSDF_PRINCIPLED'), None)
-        if p and not m.name.startswith('folk') and m.name not in ('canopy', 'canalwater', 'win_tower', 'win_blue', 'solar', 'white'): p.inputs['Specular IOR Level'].default_value = .1
+        if p and not m.name.startswith('folk') and m.name not in ('canopy', 'win_tower', 'win_blue', 'solar', 'white'): p.inputs['Specular IOR Level'].default_value = .1
     # light, cameras, picture
     S.world = water_world(); sunlight(collection('Sea'))
     for n, (loc, head, pitch, f) in SHOTS.items():
@@ -900,7 +911,7 @@ def export(S, before):
         bm = bmesh.new(); bm.from_object(o, bpy.context.evaluated_depsgraph_get()); bpy.data.objects.remove(o); bm.to_mesh(me); bm.free()
     for o in S.objects: o.select_set(o in new)
     f = os.path.join(ASSETS, 'sea.glb')
-    bpy.ops.export_scene.gltf(filepath=f, use_selection=True, export_image_format='WEBP', export_image_quality=80, export_lights=False, export_cameras=False, export_animations=False)
+    export_web(f)
     lamps = [[*v(o.location), round(o.data.energy), *map(float, o.data.color)] for o in S.objects if o.type == 'LIGHT']
     json.dump(dict(drop=drop, move=move, trim={'CityFabric': TRIMMED['CityFabric']}, tunnel=[v((*p, 1.95)) for p in TUNNEL[4:-4:4]], lights=lamps), open(os.path.join(ASSETS, 'sea.json'), 'w'))
     sizes = json.load(open(os.path.join(ASSETS, 'sizes.json'))); sizes.update({n: os.path.getsize(os.path.join(ASSETS, n)) for n in ('sea.glb', 'sea.json', 'folk.glb')}); json.dump(sizes, open(os.path.join(ASSETS, 'sizes.json'), 'w'))
@@ -908,6 +919,10 @@ def export(S, before):
     c = collections.Counter()
     for o in new: c[o.data.name] += len(o.data.polygons)
     print('WEB', len(new), 'new', len(drop), 'dropped', len(move), 'moved', sum(c.values()), 'faces drawn', os.path.getsize(f) // 10 ** 6, 'MB', c.most_common(22))
+
+
+def trees_left(ob):
+    return [o for o in ob if o.type == 'MESH' and o.name.startswith(('Tree_', 'Palm'))]
 
 
 def k_width(me):

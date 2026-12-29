@@ -171,7 +171,7 @@ def drape(V, F, pin, body, lo, hi, ease, frames=34, stiff=.35):
 _made = {}
 
 
-def naga(b, x, y):
+def naga(b, x, y, mat='goldscale'):
     """Lanna stair serpent: scaled body down the balustrade, raised neck, open jaw and flame crest. y: top end of the stair."""
     if 'naga' not in _made:
         path = [(0, 1.0, 2.25), (0, -.4, 2.0), (0, -1.6, 1.45), (0, -2.7, .72), (0, -3.5, .42), (0, -4.15, .72), (0, -4.35, 1.35), (0, -4.15, 2.0), (0, -4.25, 2.5)]
@@ -200,9 +200,55 @@ def naga(b, x, y):
                 h = smin(h, smin(seg(p, (0, y0, z0), m, r, r * .72), seg(p, m, (0, y1 - .06, z1), r * .72, .012), .03), .04)
             h = smin(h, smin(seg(q, (.18, -4.24, 2.66), (.36, -4.04, 2.84), .075, .05), seg(q, (.36, -4.04, 2.84), (.37, -3.98, 3.10), .05, .01), .03), .04)      # cheek fins
             return smin(d, h, .08)
-        _made['naga'] = thin(*net(f, (-.55, -5.25, .02), (.55, 1.4, 3.75), .030), 1500 if WEB else 14000)
-    v, t = _made['naga']
-    b.add(v + (x, y, 0), t, 'gold', True, np.stack([v[:, 0] - v[:, 1], v[:, 2]], 1)[t])
+        v, t = thin(*net(f, (-.55, -5.25, .02), (.55, 1.4, 3.75), .030), 4500 if WEB else 14000)
+        best, uv, run = np.full(len(v), 9.), np.zeros((len(v), 2)), 0.      # scales run along the body: u around it, v from head to tail
+        for p, q in zip(np.array(path), np.array(path)[1:]):
+            L = norm(q - p); k = (q - p) / L; s = np.clip((v - p) @ k, 0, L); d = v - p - s[:, None] * k; near = norm(d) < best
+            uv[near] = np.stack([np.arctan2(d[:, 0], d @ A(0, k[2], -k[1])) / (2 * math.pi) * 1.9, -run - s], 1)[near]; best = np.minimum(best, norm(d)); run += L
+        uv = uv[t]; uv[..., 0] -= np.round((uv[..., 0] - uv[:, :1, 0]) / 1.9) * 1.9      # triangles across the belly seam
+        _made['naga'] = v, t, uv
+    v, t, uv = _made['naga']
+    b.add(v + (x, y, 0), t, mat, True, uv)
+
+
+def lion(b, z):
+    """Seated Lanna guardian lion facing -Y: broad chest, open jaw with fangs, a mane of gold flames."""
+    def body(p):
+        q = p * A(1, 1, 1); q[..., 0] = abs(q[..., 0])
+        d = smin(ell(q, (.30, .42, .42), (.25, .46, .42)), seg(p, (0, .55, .48), (0, .02, 1.22), .40, .38), .14)
+        d = smin(d, ell(p, (0, -.20, 1.12), (.40, .35, .42)), .12)
+        d = smin(d, seg(q, (.25, -.26, 1.0), (.26, -.50, .14), .18, .125), .09)
+        d = smin(d, seg(q, (.36, .10, .35), (.42, -.10, .14), .14, .11), .08)
+        for c in (.17, .26, .35):      # toes
+            d = smin(d, seg(q, (c, -.50, .10), (c, -.76, .065), .075, .055), .025)
+            d = smin(d, seg(q, (c + .15, -.02, .10), (c + .15, -.32, .06), .07, .05), .025)
+        h = smin(ell(p, (0, -.32, 1.88), (.33, .35, .32)), rbox(p, (0, -.66, 1.76), (.20, .21, .115), .09), .10)
+        h = smin(h, ell(q, (.10, -.80, 1.72), (.11, .10, .085)), .04)      # lips
+        h = smin(h, seg(p, (0, -.60, 1.95), (0, -.84, 1.87), .07, .085), .05)      # nose
+        h = smin(h, seg(q, (.07, -.64, 2.06), (.27, -.50, 2.14), .06, .035), .04)      # brows
+        h = smax(h, -ell(q, (.155, -.655, 1.965), (.075, .06, .055)), .03)      # eye sockets
+        h = smin(h, smin(rbox(p, (0, -.58, 1.49), (.155, .20, .05), .045), seg(p, (0, -.68, 1.47), (0, -.80, 1.36), .07, .02), .04), .06)      # jaw and beard
+        h = smin(h, seg(q, (.135, -.80, 1.68), (.13, -.80, 1.55), .03, .005), .012)      # fangs
+        h = smin(h, seg(q, (.115, -.72, 1.51), (.12, -.73, 1.62), .025, .005), .012)
+        h = smin(h, seg(q, (.25, -.20, 2.08), (.37, -.12, 2.36), .10, .02), .05)
+        return smin(d, h, .12)
+
+    def mane(p):
+        d = np.full(p.shape[:-1], 9.)
+        for ring, (r, y, z0, out, n) in enumerate(((.36, -.22, 1.86, .17, 9), (.43, -.04, 1.76, .22, 10), (.45, .14, 1.60, .24, 9))):
+            for i in range(n):
+                a = (i / (n - 1) - .5) * 4.6; c = A(math.sin(a) * r, y, z0 + math.cos(a) * r); o = A(math.sin(a), .45, math.cos(a)) * out
+                m = c + o * .7; d = np.minimum(d, smin(seg(p, c, m, .085, .06), seg(p, m, m + o * .6 + A(0, .02, .10), .06, .008), .03))
+        for i in range(9):      # necklace with drops
+            a = (i / 8 - .5) * 2.6; c = A(math.sin(a) * .40, -.21 - math.cos(a) * .37, 1.17 - .12 * math.cos(a)); d = np.minimum(d, smin(ell(p, c, (.065, .05, .05)), seg(p, c, c - A(0, .01, .13), .035, .012), .03))
+        d = np.minimum(d, smin(seg(p, (0, .86, .35), (0, 1.05, .85), .09, .11), smin(seg(p, (0, 1.05, .85), (0, .88, 1.35), .11, .14), seg(p, (0, .88, 1.35), (0, 1.02, 1.95), .13, .01), .06), .06))      # tail
+        return np.minimum(d, smin(ell(p, (0, -.28, 2.22), (.16, .16, .08)), seg(p, (0, -.28, 2.26), (0, -.28, 2.72), .10, .008), .05))
+    for f, m, n in ((body, 'wallwhite', 4200), (mane, 'gold', 4200)):
+        v, t = thin(*net(f, (-.95, -1.0, .01), (.95, 1.25, 2.8), .03), n if WEB else n * 4)
+        b.add(v + (0, 0, z), t, m, True)
+    b.ball(0, -.55, z + 1.56, .12, .16, .04, 'red', 12, 6)
+    for s in (-1, 1):
+        b.ball(s * .155, -.645, z + 1.965, .058, .05, .05, 'goldlit', 12, 8); b.ball(s * .155, -.69, z + 1.965, .026, .015, .03, 'c_101010', 8, 6)
 
 
 def buddha(b, x, y, z, s):

@@ -187,6 +187,22 @@ class B:
         return me
 
 
+def export_web(path):
+    """Write the selected objects for the browser: WebP pictures and Meshopt geometry.
+    Blender rounds every number to 12 bits, a metre off at the far end of this 6 km ground; here places keep 18 bits and only directions are rounded hard."""
+    from io_scene_gltf2.io.exp import meshopt
+    enc, plain = meshopt.MeshoptEncoder, meshopt.MeshoptEncoder.encode_attribute
+    def encode(name, data, *more):
+        meshopt.EXP_FILTER_BITS = 10 if 'NORMAL' in name or 'TANGENT' in name else 18
+        if name.startswith('TEXCOORD'): data = (np.round(data * 8192) / 8192).astype(data.dtype)      # an eighth of a texel, and far fewer digits to send
+        return plain(name, data, *more)
+    enc.encode_attribute = staticmethod(encode); bits = meshopt.EXP_FILTER_BITS
+    try:
+        bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_image_format='WEBP', export_image_quality=80, export_meshopt_compression_enable=True,
+                                  export_lights=False, export_cameras=False, export_animations=False)
+    finally: enc.encode_attribute = staticmethod(plain); meshopt.EXP_FILTER_BITS = bits
+
+
 def collection(name):
     c = bpy.data.collections.get(name)
     if not c:
@@ -202,6 +218,55 @@ def put(me, col, x=0, y=0, z=0, rot=0, sc=1, name=None):
     o.location, o.rotation_euler, o.scale = (x, y, z), (0, 0, rot), (sc,) * 3
     collection(col).objects.link(o)
     return o
+
+
+# ---------- keeping models out of one another ----------
+class Room:
+    """What already stands where, as points on its surfaces. Things that may still move are fitted in between."""
+    points, shape = {}, {}
+
+    def __init__(self): self.cells = {}
+
+    @classmethod
+    def surface(cls, me, step):
+        if me.name not in cls.points:
+            me.calc_loop_triangles(); v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); t = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', t)
+            a, b, c = v.reshape(-1, 3)[t.reshape(-1, 3)].transpose(1, 0, 2); n = np.ceil(np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2 / step ** 2).astype(int).clip(1, 4000)
+            i = np.repeat(np.arange(len(n)), n); g = np.random.default_rng(1); u, w = g.random((2, len(i), 1)); u, w = np.where(u + w > 1, 1 - u, u), np.where(u + w > 1, 1 - w, w)
+            p = a[i] + (b - a)[i] * u + (c - a)[i] * w; key = np.unique(np.floor(p / step * 2).astype(int), axis=0, return_index=True)[1]; cls.points[me.name] = p[key]
+        return cls.points[me.name]
+
+    def add(self, o, step=.4):
+        m = np.array(o.matrix_basis); p = self.surface(o.data, step) @ m[:3, :3].T + m[:3, 3]; c = np.floor(p[:, :2] / 4).astype(int); i = np.lexsort(c.T); p, c = p[i], c[i]
+        for q in np.split(np.arange(len(p)), np.flatnonzero((np.diff(c, axis=0) != 0).any(1)) + 1): self.cells.setdefault(tuple(c[q[0]]), []).append(p[q])
+
+    def hits(self, o, x, y, k=1., box=False, slim=1.):
+        """How many of those points lie within o, were it at x, y and k times as big: by its outline of rings, or by its box."""
+        me, sc, z = o.data, o.scale.z * k, o.location.z
+        if me.name not in self.shape:
+            p = self.surface(me, .4); r = np.hypot(p[:, 0], p[:, 1]); R = np.quantile(r, .96); i = np.minimum(r / R * 8, 7.99).astype(int)
+            rings = np.array([(p[i == j, 2].min(), p[i == j, 2].max()) if (i == j).any() else (0, 0) for j in range(8)]); self.shape[me.name] = R, rings, p.min(0), p.max(0)
+        R, rings, lo, hi = self.shape[me.name]; far = (np.abs([lo, hi])[:, :2].max(0) @ (1, 1) if box else R) * sc
+        near = [q for i in range(int((x - far) // 4), int((x + far) // 4) + 1) for j in range(int((y - far) // 4), int((y + far) // 4) + 1) for q in self.cells.get((i, j), ())]
+        if not near: return 0
+        q = (np.concatenate(near) - (x, y, z)) / sc
+        if box:
+            a = o.matrix_basis.to_euler().z; q = np.c_[q[:, 0] * math.cos(a) + q[:, 1] * math.sin(a), q[:, 1] * math.cos(a) - q[:, 0] * math.sin(a), q[:, 2]]; q[:, 0] *= sc / o.scale.x / k; m = .12 / sc
+            return int(((q > lo + (m, m, .4 / sc)) & (q < hi - m)).all(1).sum())
+        r = np.hypot(q[:, 0], q[:, 1]) / R / slim; i = np.minimum(r * 8, 7).astype(int)
+        return int(((r < 1) & (q[:, 2] > rings[i, 0] + .15) & (q[:, 2] < rings[i, 1] - .05)).sum())
+
+    def settle(self, objs, scales=(1,), steps=(), ok=lambda x, y: True, box=False, slim=1., allow=2, step=.4):
+        """Each takes its own place if that is empty, else another size, else a spot close by, else it goes."""
+        gone = moved = 0
+        for o in objs:
+            x, y = o.location[:2]
+            tries = [(0, 0, k) for k in scales] + [(d * math.cos(a), d * math.sin(a), 1) for d in steps for a in np.arange(12) * pi / 6 + d]
+            t = next((t for t in tries if (t[:2] == (0, 0) or ok(x + t[0], y + t[1])) and self.hits(o, x + t[0], y + t[1], t[2], box, slim) <= allow), None)
+            if t is None: gone += 1; bpy.data.objects.remove(o); continue
+            if t != (0, 0, 1): moved += 1; o.location.x += t[0]; o.location.y += t[1]; o.scale = o.scale * t[2]
+            self.add(o, step)
+        return f'{moved} moved or resized, {gone} left out'
 
 
 # ---------- outlines (counter-clockwise) ----------

@@ -41,6 +41,8 @@ blender -b chiang_mai_underwater.blend -P sea.py -- --quality print --out promo_
 blender -b --python-exit-code 1 -P sea.py -- --web    # its web model; run after every build.py -- --web
 ```
 
+The web models use WebP pictures and Meshopt geometry (`EXT_meshopt_compression`): places keep 18 bits, directions 10. Pictures are 512 wide, and 1024 for the surfaces a visitor stands next to: wrap them in `fine(...)` in `surfaces.py`. Other viewers need a Meshopt decoder to open these files; `--glb` writes a plain one.
+
 The people of both cities, the monk, the market sellers and the divers are made once by `humans.py`. It needs the [MPFB](https://extensions.blender.org/add-ons/mpfb/) add-on and the unpacked [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html); bodies, hair, skins and clothes from there are CC0. `PACK` is the unpacked folder, `TMP` an empty one.
 
 ```
@@ -58,6 +60,6 @@ blender -b --python-exit-code 1 -P humans.py -- --join --library --tmp TMP    # 
 | `people.py` | sculpting tools, Buddha and naga |
 | `humans.py` | the people: bodies, clothes, movements |
 | `surfaces.py` | materials |
-| `kit.py` | modelling helpers |
+| `kit.py` | modelling helpers and `export_web()`, the one place with the .glb export settings |
 | `promo.py` | promotional cameras and lighting |
-| `web/` | the web app |
+| `web/` | the web app; `ao.js` is the contact shading |

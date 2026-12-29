@@ -6,9 +6,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { MeshBVH } from 'three-mesh-bvh';
 
 import { sound, startSound, setSound, bell, coin, blow, mix } from './sound.js';
+import { AOPass } from './ao.js';
 import { flood, seaFog, seaLook, seaSky, seaWater, seaLife, CAUSTICS, POLYPS, ALGAE } from './sea.js';
 
 const $ = id => document.getElementById(id);
@@ -30,7 +32,7 @@ const WORDS = {
     handLoad: 'กำลังเปิดกล้อง…', handOff: 'เปิดกล้องไม่ได้ ตรวจสิทธิ์กล้องของเบราว์เซอร์', handNet: 'โหลดตัวอ่านท่ามือไม่ได้ ตรวจอินเทอร์เน็ต', handNone: 'ยกมือให้กล้องเห็น',
     signs: { Pointing_Up: ['ชี้นิ้วขึ้น', 'เดินหน้า เอียงมือเพื่อเลี้ยว'], Thumb_Down: ['นิ้วโป้งลง', 'ถอยหลัง'], Open_Palm: ['แบมือ', 'เลื่อนเป้า ไปสุดขอบเพื่อหันมอง'], Closed_Fist: ['กำมือ', 'เลือกสิ่งที่เป้าชี้'], Zoom_In: ['กางโป้งกับชี้', 'ซูมเข้า'], Zoom_Out: ['จีบโป้งกับชี้', 'ซูมออก'], Thumb_Up: ['นิ้วโป้งขึ้น', 'โต้ตอบ ขึ้นหรือลงรถ'], Victory: ['ชูสองนิ้ว', 'ปล่อยโคม'], ILoveYou: ['ท่ารักนะ', 'บิน'] },
     pickTheme: 'เลือกโลกที่จะเข้าไป', city: 'เชียงใหม่แห่งอนาคต', citySub: 'วัดทอง ตลาด โคมลอย และหอคอยสวน', under: 'เชียงใหม่โลกใต้น้ำ', underSub: 'อุโมงค์แก้ว ปะการัง และเรือดำน้ำ', langBack: 'เปลี่ยนภาษา',
-    title: 'เชียงใหม่แห่งอนาคต', view: 'เมืองสามมิติ ลากเพื่อมองรอบ ๆ', places: 'ไปยังสถานที่', help: 'วิธีใช้ เปลี่ยนธีม ภาษา', full: 'เต็มจอ', close: 'ปิด',
+    title: 'เชียงใหม่แห่งอนาคต', view: 'เมืองสามมิติ ลากเพื่อมองรอบ ๆ', places: 'ไปยังสถานที่', help: 'วิธีใช้ เปลี่ยนธีม ภาษา', full: 'เต็มจอ', close: 'ปิด', loading: 'กำลังโหลดเมือง',
     lantern: 'ปล่อยโคม', fly: 'โหมดบิน', time: 'เวลา', day: 'กลางวัน', dusk: 'พลบค่ำ', night: 'กลางคืน', auto: 'ให้เวลาเดินเอง',
     keys: 'W A S D เดิน · ลากเมาส์มองรอบ · Shift วิ่ง · E โต้ตอบ', how: 'วิธีใช้', back: 'เปลี่ยนธีมหรือภาษา', go: 'เข้าเมือง', load: p => `กำลังโหลด ${p}%`, build: 'กำลังสร้างเมือง…',
     fail: 'โหลดไม่สำเร็จ ลองเปิดหน้าใหม่อีกครั้ง', nogl: 'เบราว์เซอร์นี้แสดงภาพสามมิติไม่ได้ ลองอัปเดตหรือใช้ Chrome, Edge, Safari รุ่นใหม่',
@@ -70,7 +72,7 @@ const WORDS = {
     handLoad: 'Starting camera…', handOff: 'Cannot open the camera. Check the browser permission', handNet: 'Cannot load the gesture reader. Check the internet', handNone: 'Show your hand to the camera',
     signs: { Pointing_Up: ['Point up', 'Walk, move sideways to turn'], Thumb_Down: ['Thumb down', 'Walk back'], Open_Palm: ['Open hand', 'Move the pointer, to the edge to turn'], Closed_Fist: ['Fist', 'Select what the pointer is on'], Zoom_In: ['Thumb and finger apart', 'Zoom in'], Zoom_Out: ['Thumb and finger pinched', 'Zoom out'], Thumb_Up: ['Thumb up', 'Interact, board, get off'], Victory: ['Two fingers', 'Release a lantern'], ILoveYou: ['Love sign', 'Fly'] },
     pickTheme: 'Choose a world to enter', city: 'Futuristic Chiang Mai', citySub: 'Golden temples, a market, sky lanterns and garden towers', under: 'Underwater World Chiang Mai', underSub: 'A glass tunnel, coral reefs and submarines', langBack: 'Change language',
-    title: 'Futuristic Chiang Mai', view: '3D city, drag to look around', places: 'Go to a place', help: 'How to use, theme, language', full: 'Full screen', close: 'Close',
+    title: 'Futuristic Chiang Mai', view: '3D city, drag to look around', places: 'Go to a place', help: 'How to use, theme, language', full: 'Full screen', close: 'Close', loading: 'Loading the city',
     lantern: 'Release lantern', fly: 'Fly', time: 'Time', day: 'Day', dusk: 'Dusk', night: 'Night', auto: 'Let time run',
     keys: 'W A S D walk · drag to look · Shift run · E interact', how: 'How to use', back: 'Change theme or language', go: 'Enter the city', load: p => `Loading ${p}%`, build: 'Building the city…',
     fail: 'Could not load. Please reload the page', nogl: 'This browser cannot show 3D. Try updating it, or use a recent Chrome, Edge or Safari',
@@ -103,16 +105,17 @@ const WORDS = {
 let SEA = false, theme = '';      // the theme is fixed once a city is being built; choosing the other one loads the page again
 let lang = 'th', W = WORDS.th, touch = matchMedia('(pointer:coarse)').matches, loading = { p: 0 };
 const steps = () => $('steps').replaceChildren(...W[touch ? 'touch' : 'pc'].map(([k, v]) => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = k; s.textContent = v; li.append(b, s); return li; }));
-function goLabel() { $('go').textContent = loading.fail ? W[loading.fail] : loading.done ? W.go : loading.p < 100 ? W.load(loading.p) : W.build; $('go').style.setProperty('--p', loading.p + '%'); $('go').disabled = $('goHand').disabled = !loading.done; show($('goHand'), canHand() && !hand.on); }
+function goLabel() { $('go').textContent = loading.fail ? W[loading.fail] : loading.done ? W.go : loading.p < 100 ? W.load(loading.p) : W.build; $('bar').value = loading.p; show($('bar'), !loading.done && !loading.fail); $('go').disabled = $('goHand').disabled = !loading.done; show($('goHand'), canHand() && !hand.on); }
 function setTouch(on) { touch = on; document.documentElement.classList.toggle('touch', on); $('stick').hidden = !on; steps(); }
 function setLang(l) {
   lang = l; W = SEA ? { ...WORDS[l], ...WORDS[l].sea } : WORDS[l];
   document.documentElement.lang = l; document.title = W.title;
   document.querySelectorAll('[data-i]').forEach(e => e.textContent = W[e.dataset.i]);
   document.querySelectorAll('[data-label]').forEach(e => e.setAttribute('aria-label', W[e.dataset.label]));
-  const chip = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; return b; };
-  $('places').replaceChildren(...spots.map((s, i) => chip(W.spots[i][0], () => { goTo(s); card(s); })), ...rides.map(k => chip(W.ride(W[k]), () => board(k))));
-  if (player.ride) $('exit').textContent = W.leave(W[player.ride.kind]);
+  const chip = (t, icon, f) => { const b = document.createElement('button'); b.innerHTML = `<svg aria-hidden="true"><use href="#i-${icon}"/></svg>`; b.append(t); b.onclick = f; return b; };
+  $('places').replaceChildren(...spots.map((s, i) => chip(W.spots[i][0], 'pin', () => { goTo(s); card(s); })), ...rides.map(k => chip(W.ride(W[k]), 'ride', () => board(k))));
+  if (player.ride) $('exit').lastElementChild.textContent = W.leave(W[player.ride.kind]);
+  here = -1; mark();
   show($('card'), false); $('prompt').dataset.x = '';
   $('signs').querySelector('ul').replaceChildren(...Object.values(W.signs).map(([k, v]) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = k; li.append(b, v); return li; }));
   for (const [id, list] of [['o-detail', W.details], ['o-picture', W.pictures]]) { const e = $(id), v = e.value; e.replaceChildren(...list.map((t, i) => new Option(t, i))); if (v) e.value = v; }
@@ -130,12 +133,20 @@ function setTheme(t) {
 }
 /** Pages: language, theme, how to use. Then the city. */
 function bindStart() {
-  const page = p => { show($('start'), true); for (const k of ['pick', 'theme', 'how']) show($(k), p === k); keys.clear(); $(p).querySelector('button:not(:disabled)')?.focus({ preventScroll: true }); };
+  const turn = p => {      // the browser's Back and Forward walk through the same pages
+    if (p === 'city') return loading.done ? enter() : turn('how');
+    if (p === 'how' && !theme) p = 'theme';
+    show($('start'), true); for (const k of ['pick', 'theme', 'how']) show($(k), p === k);
+    keys.clear(); (p === 'how' && loading.done ? $('go') : $(p).querySelector('h1,h2')).focus({ preventScroll: true });
+  };
+  const enter = () => { show($('start'), false); show($('hud'), true); $('view').focus(); wake(); startSound(); };
+  const page = p => { history.pushState({ page: p }, ''); turn(p); };
+  addEventListener('popstate', e => turn(e.state?.page || 'pick'));
   document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); page('theme'); });
   document.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => setTheme(b.dataset.theme) && page('how'));
   $('back').onclick = () => page('theme'); $('langBack').onclick = () => page('pick');
   $('help').onclick = () => { openMenu(false); goLabel(); page('how'); };
-  $('go').onclick = () => { show($('start'), false); show($('hud'), true); $('view').focus(); wake(); startSound(); };
+  $('go').onclick = () => page('city');
   $('goHand').onclick = () => { $('go').onclick(); startHand(true); };
   const can = document.fullscreenEnabled || document.webkitFullscreenEnabled;
   show($('full'), !!can); document.documentElement.classList.toggle('canfull', !!can);
@@ -150,7 +161,15 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), powerPreference: 'high-performance' }); }
 catch (e) { document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => alertPage(b.dataset.lang)); throw e; }
 function alertPage(l) { $('pick').querySelector('p').textContent = WORDS[l].nogl; }
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMapping = THREE.AgXToneMapping;      // like film: strong colours fade towards white instead of glowing
+{
+  const c = THREE.ShaderChunk, a = 'color = agxDefaultContrastApprox( color );'; if (!c.tonemapping_pars_fragment.includes(a)) throw Error('three.js changed: ' + a);
+  c.tonemapping_pars_fragment = c.tonemapping_pars_fragment.replace(a, a + 'color=pow(max(color,0.),vec3(1.28));color=mix(vec3(dot(color,vec3(.2126,.7152,.0722))),color,1.24);');
+  // the air: far things turn paler and bluer. The underwater theme replaces this with water
+  c.fog_fragment = `#ifdef USE_FOG
+    vec3 airT=exp(-max(vFogDepth-40.,0.)*vec3(.00030,.00042,.00062));gl_FragColor.rgb=gl_FragColor.rgb*airT+fogColor*(1.-airT);
+  #endif`;
+}
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
@@ -159,19 +178,37 @@ scene.fog = new THREE.FogExp2(0x000000, .0007);
 const camera = new THREE.PerspectiveCamera(68, 1, .12, 5000);
 camera.rotation.order = 'YXZ';
 camera.layers.enable(1);      // layer 1: the distant crowd, left out of puddle reflections
-const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
 const composer = new EffectComposer(renderer, target);
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .3, .5, 1);
 composer.addPass(new RenderPass(scene, camera));
+const ao = new AOPass(camera);
+composer.addPass(ao);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 // one sun, two shadow pictures: a fine one around the visitor, drawn often so people, leaves and cars move in it, and a coarse one for the rest
-const sunLight = (r, bias, normalBias) => { const l = new THREE.DirectionalLight(0xffffff, 3); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.autoUpdate = false; l.shadow.bias = bias; l.shadow.normalBias = normalBias; Object.assign(l.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 700 }); scene.add(l, l.target); return l; };
+const sunLight = (r, bias, normalBias) => { const l = new THREE.DirectionalLight(0xffffff, 3); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.autoUpdate = false; l.shadow.bias = bias; l.shadow.normalBias = normalBias; l.shadow.radius = .5 / r; Object.assign(l.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 700 }); scene.add(l, l.target); return l; };
 const NEAR = 34, sunNear = sunLight(NEAR, -.0002, .02), sun = sunLight(120, -.0004, .07);
 {
-  const c = THREE.ShaderChunk, swap = (a, b) => { if (!c.lights_fragment_begin.includes(a)) throw Error('three.js changed: ' + a); c.lights_fragment_begin = c.lights_fragment_begin.replace(a, b); };
+  const c = THREE.ShaderChunk, swap = (a, b, k = 'lights_fragment_begin') => { if (!c[k].includes(a)) throw Error('three.js changed: ' + a); c[k] = c[k].replace(a, b); };
   swap('DirectionalLightShadow directionalLightShadow;', 'DirectionalLightShadow directionalLightShadow;vec2 nearUv=abs(vDirectionalShadowCoord[0].xy/vDirectionalShadowCoord[0].w-.5);float nearSun=1.-smoothstep(.43,.49,max(nearUv.x,nearUv.y));');
-  swap('directionalLightShadow = directionalLightShadows[ i ];', 'directionalLightShadow = directionalLightShadows[ i ];directLight.color*=UNROLLED_LOOP_INDEX==0?nearSun:1.-nearSun;');
+  swap('directionalLightShadow = directionalLightShadows[ i ];', 'directionalLightShadow = directionalLightShadows[ i ];gShare=UNROLLED_LOOP_INDEX==0?nearSun:1.-nearSun;directLight.color*=gShare;');
+  // a shadow is sharp where it starts and softer the further its caster is, as under a real sun; shadowRadius carries picture widths per metre
+  swap('float getShadow(', `uniform float uSoft;float gShare=1.;
+    vec2 disc(int i,float n,float a){a+=float(i)*2.39996;return vec2(cos(a),sin(a))*sqrt((float(i)+.5)/n);}
+    float softShadow(sampler2D m,vec3 c,vec2 slope,float wide,float texel){
+      float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,z=0.,n=0.,s=0.;
+      for(int i=0;i<16;i++){vec2 o=disc(i,16.,a)*.26*wide;float d=unpackRGBAToDepth(textureLod(m,c.xy+o,0.));if(d<c.z+dot(o,slope)){z+=d;n++;}}
+      if(n<.5)return 1.;
+      float w=max(min((c.z-z/n)*699.*.017,.55)*wide,texel*1.4);
+      for(int i=0;i<16;i++){vec2 o=disc(i,16.,a)*w;s+=step(c.z+dot(o,slope),unpackRGBAToDepth(textureLod(m,c.xy+o,0.)));}
+      return mix(1.,s/16.,min(n/3.,1.));}
+    float getShadow(`, 'shadowmap_pars_fragment');
+  swap('bool inFrustum = shadowCoord.x', `vec3 sx=dFdx(shadowCoord.xyz),sy=dFdy(shadowCoord.xyz);float det=sx.x*sy.y-sx.y*sy.x,most=4./(699.*max(shadowRadius,1e-5));
+    vec2 slope=abs(det)<1e-14?vec2(0.):clamp(vec2(sy.y*sx.z-sx.y*sy.z,sx.x*sy.z-sy.x*sx.z)/det,-most,most);
+    if(gShare<=0.)return 1.;
+    bool inFrustum = shadowCoord.x`, 'shadowmap_pars_fragment');
+  swap('if ( frustumTest ) {', 'if(frustumTest&&uSoft>.5)shadow=softShadow(shadowMap,shadowCoord.xyz,slope,shadowRadius,1./shadowMapSize.x);else if ( frustumTest ) {', 'shadowmap_pars_fragment');
 }
 const L1 = V(), L2 = V(), L3 = V();
 /** Centre a shadow picture on p, in whole texels so its edges do not crawl. */
@@ -190,6 +227,7 @@ scene.add(hemi);
 const GLOW = { x: -160, z: -260, w: 460, h: 330 };       // ground area covered by the lamp-light map
 const mirror = { rt: new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), cam: new THREE.PerspectiveCamera(), on: true };
 const U = {
+  uSoft: { value: 1 },
   uTime: { value: 0 }, uNight: { value: 1 }, uGlow: { value: null }, uMirror: { value: mirror.rt.texture },
   uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(0) },
   uMirrorVP: { value: new THREE.Matrix4() }, uMirrorOn: { value: 1 }, uBoat: { value: Array.from({ length: 5 }, () => new THREE.Vector4(1e5, 1e5, 1, 0)) },
@@ -228,6 +266,9 @@ const FOLK = (walk, idle, wai, sit, ride, bones) => `attribute vec2 aPhase;attri
     if(wai>0.){float f=wai*${wai - 1}.,i=min(floor(f),${wai - 2}.);moment(${walk + idle}.+i,am*(1.-f+i),a,b,c);moment(${walk + idle + 1}.+i,am*(f-i),a,b,c);}
     else round2(aPhase.x*.159155,${walk}.,0.,am,a,b,c);}
     gBone=transpose(mat4(a,b,c,vec4(0.,0.,0.,1.)));vDye=mix(vec3(1.),aTop,_dye.r)*mix(vec3(1.),aLow,_dye.g);vSkin=_dye.b;}\n`;
+/** No lawn is one green: sun-dried stretches, lusher hollows, worn spots. The ground and the blades on it share this tint. */
+const LAWN = `vec3 lawn(vec2 p){float a=texture2D(uNoise,p*.011+.2).r,b=texture2D(uNoise,p*.047).r,c=texture2D(uNoise,p*.23+.6).r;
+  vec3 t=mix(vec3(.80,.90,.86),vec3(1.34,1.14,.80),smoothstep(.38,.70,a*.6+b*.4))*mix(.74,1.16,b*.5+c*.5);return mix(t,vec3(1.30,.92,.74),smoothstep(.60,.78,c*.6+b*.4)*.55);}`;
 /** Adds lamp light, world-space grime, wet reflections and vertex motion to a glTF material. */
 function patch(m, o = {}) {
   const wet = o.wet || 0, grime = o.grime || 0;
@@ -263,38 +304,43 @@ function patch(m, o = {}) {
       vec2 hallAt(){vec2 d=vW.xz-uHall.xy;return vec2(dot(d,vec2(uHall.z,-uHall.w)),dot(d,vec2(-uHall.w,-uHall.z)));}
       float inHall(){vec2 q=abs(hallAt());return step(q.x,uHallS.x-.2)*step(q.y,uHallS.y-.2)*step(uHallS.z-.15,vW.y)*step(vW.y,uHallS.w);}
       vec3 mirrorAt(vec2 off){vec4 q=uMirrorVP*vec4(vW,1.);return texture2D(uMirror,clamp(q.xy/q.w*.5+.5+off,.002,.998)).rgb;}
-      float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n` + s.fragmentShader
+      float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+      ${o.lawn ? LAWN : ''}\n` + s.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         ${o.folk ? 'diffuseColor.rgb*=vDye;' : ''}
-        ${grime ? `{float up=abs(normalize(cross(dFdx(vW),dFdy(vW))).y),al=vW.x+vW.z*.83;vec2 gp=up>.6?vW.xz:vec2(al,vW.y);
+        ${grime ? `{float up=abs(normalize(cross(dFdx(vW),dFdy(vW))+vec3(0.,1e-9,0.)).y),al=vW.x+vW.z*.83;vec2 gp=up>.6?vW.xz:vec2(al,vW.y);
           float big=texture2D(uNoise,gp*.013).r,mid=texture2D(uNoise,gp*.071+.37).r,run=texture2D(uNoise,vec2(al*.16,vW.y*.011)).g;
           float dirt=smoothstep(.42,.72,big)*.55+smoothstep(.5,.8,mid)*.35+(1.-up)*smoothstep(.5,.72,run)*.65;
           dirt+=(1.-up)*smoothstep(1.5,.0,vW.y+mid)*.55*step(-.5,vW.y);
           diffuseColor.rgb*=mix(vec3(1.12),vec3(.34,.30,.25),clamp(dirt*${grime.toFixed(2)},0.,.85));
           float near=smoothstep(26.,3.,distance(vW,cameraPosition));if(near>0.)diffuseColor.rgb*=1.+near*((texture2D(uNoise,gp*.83).g-.5)*.42+(texture2D(uNoise,gp*3.1).g-.5)*.34);}` : ''}
         ${o.fabric ? 'vec2 cl=vec2(vL.x+vL.z*.83,vL.y+vL.z*.31);float wear=texture2D(uNoise,cl*.43).r,crease=texture2D(uNoise,cl*vec2(1.9,.7)).g,weave=texture2D(uNoise,cl*13.).g,seen=smoothstep(14.,2.,distance(vW,cameraPosition));diffuseColor.rgb*=.80+.34*wear+.16*(crease-.5)+.30*seen*(weave-.5);' : ''}
+        ${o.lawn ? 'diffuseColor.rgb*=lawn(vW.xz);' : ''}
         ${SEA && grime && !o.leaf ? ALGAE : ''}
         ${o.polyps ? POLYPS : ''}
         ${wet ? `{float p=texture2D(uNoise,vW.xz*.021+.13).r;gWet=smoothstep(.55,.66,p-.045*(1.-uNight))*${wet.toFixed(2)};diffuseColor.rgb*=1.-.5*gWet;}` : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         ${o.folk ? 'roughnessFactor=abs(vSkin-.5)<.1?.1:mix(roughnessFactor,.5,vSkin);' : ''}
-        ${o.leaf ? 'roughnessFactor*=.75+.4*h2(floor(vec2(vW.x+vW.z*.83,vW.y)*2.6)+1.7);' : ''}
+        ${o.leaf ? 'roughnessFactor*=.92+.16*h2(floor(vec2(vW.x+vW.z*.83,vW.y)*2.6)+1.7);' : ''}
         ${wet ? 'roughnessFactor=mix(roughnessFactor,.05,gWet);' : ''}`)
       .replace('#include <alphatest_fragment>', (o.foliage ? `{vec2 dx=dFdx(vMapUv)*512.,dy=dFdy(vMapUv)*512.;diffuseColor.a*=1.+.28*max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));}\n` : '') + '#include <alphatest_fragment>')      // keeps far leaves from thinning out
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        ${o.foliage ? 'normal=normalize(vNormal);' : ''}
+        ${o.foliage ? 'normal=normalize(vNormal+1e-6);' : ''}
         ${o.fabric ? 'normal=normalize(normal+vec3(texture2D(uNoise,cl*vec2(1.9,.7)).rg-.5,0.)*.12*smoothstep(1.4,1.8,vL.y)+vec3(texture2D(uNoise,cl*17.).gr-.5,0.)*.22*seen);' : ''}
         ${o.polyps ? `{vec2 q=(vW.xz+vW.y*vec2(.7,-.6))*2.3;vec2 f=texture2D(uNoise,q).rg-.5,w=texture2D(uNoise,q*3.7).gr-.5;normal=normalize(normal+(vec3(f,0.)*.9+vec3(w,0.)*.7)*exp(-distance(vW,cameraPosition)*.05));}` : ''}
         ${o.ripples ? `{vec2 q=vW.xz+(texture2D(uNoise,vW.xz*.06).rg-.5)*2.6;float s=cos(dot(q,vec2(5.2,8.4)))*.30*exp(-distance(vW,cameraPosition)*.045);normal=normalize(normal+(viewMatrix*vec4(s*.53,0.,s*.85,0.)).xyz);diffuseColor.rgb*=1.+s*.55;}` : ''}
-        ${o.leaf ? `{vec2 gc=vec2(vW.x+vW.z*.83,vW.y)*2.6;vec2 id=floor(gc);vec3 j=vec3(h2(id),h2(id+7.3),h2(id+3.1))-.5;normal=normalize(normal+j*.13);}` : ''}
+        ${o.leaf ? `{vec2 gc=vec2(vW.x+vW.z*.83,vW.y)*2.6;vec2 id=floor(gc);vec3 j=vec3(h2(id),h2(id+7.3),h2(id+3.1))-.5;normal=normalize(normal+j*.035);}` : ''}
         ${wet ? 'normal=normalize(mix(normal,normalize(vNormal)*faceDirection,gWet*.95));' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         ${SEA && !o.folk && !o.glass ? CAUSTICS : ''}
         ${o.folk ? SEA ? FILL : RIM : ''}
         ${o.fabric ? 'totalEmissiveRadiance+=diffuseColor.rgb*uSunC*.10*max(0.,-dot(inverseTransformDirection(normal,viewMatrix),uSun))*smoothstep(1.7,1.9,vL.y);' : ''}
-        ${o.foliage ? `{float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,1.2,.30)*uSunC*(.02+.16*back)*vAo;}` : ''}
+        ${o.foliage ? `{float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,1.2,.30)*uSunC*(.012+.11*back)*vAo;}` : ''}
         ${o.noGlow ? '' : `{vec2 g=(vW.xz-vec2(${GLOW.x}.,${GLOW.z}.))/vec2(${GLOW.w}.,${GLOW.h}.);
-          if(g.x>0.&&g.x<1.&&g.y>0.&&g.y<1.)totalEmissiveRadiance+=diffuseColor.rgb*texture2D(uGlow,g).rgb*exp(-max(vW.y-1.5,0.)*.2)*uNight;}`}`)
+          if(g.x>0.&&g.x<1.&&g.y>0.&&g.y<1.){vec3 gl=texture2D(uGlow,g).rgb;      // light comes from where the map gets brighter, so faces turned away stay dark
+            vec2 gd=vec2(texture2D(uGlow,g+vec2(1.5/${GLOW.w}.,0.)).r-gl.r,texture2D(uGlow,g+vec2(0.,1.5/${GLOW.h}.)).r-gl.r)*3./(gl.r+.02);
+            gl*=.30+1.05*max(dot(inverseTransformDirection(normal,viewMatrix),normalize(vec3(gd.x,.55,gd.y))),0.);
+            totalEmissiveRadiance+=diffuseColor.rgb*gl/(1.+.45*gl.r)*exp(-max(vW.y-1.5,0.)*.2)*uNight;}}`}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         ${SEA && o.folk ? '{vec3 l=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,.004);reflectedLight.directDiffuse=diffuseColor.rgb*mix(l,dot(l,vec3(.3,.5,.2))*vec3(1.12,1.,.86),.75);reflectedLight.indirectDiffuse=vec3(0.);}' : ''}
         if(inHall()>.5){vec2 hq=hallAt();float open=.20+.55*smoothstep(-uHallS.y+9.,-uHallS.y,hq.y);reflectedLight.indirectDiffuse*=open;reflectedLight.indirectSpecular*=max(open,.45)*vec3(1.,.85,.68);
@@ -340,8 +386,8 @@ function patch(m, o = {}) {
 
 /** The lamps of the tunnel warm the visitors, and light that sinks into skin comes out red at the edges. */
 /** On land: light glowing through the edges of ears, noses and fingers. */
-const RIM = `{float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.9,.26,.14)*rim*vSkin*(.03*uSunC+.05*uNight);}`;
-const FILL = `{vec3 fn=inverseTransformDirection(normal,viewMatrix);float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
+const RIM = `{float rim=pow(max(1.-abs(dot(normal,normalize(vViewPosition))),0.),2.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.9,.26,.14)*rim*vSkin*(.03*uSunC+.05*uNight);}`;
+const FILL = `{vec3 fn=inverseTransformDirection(normal,viewMatrix);float rim=pow(max(1.-abs(dot(normal,normalize(vViewPosition))),0.),2.);
   totalEmissiveRadiance+=diffuseColor.rgb*(vec3(1.,.80,.60)*(.16+.14*fn.y)+vec3(.9,.26,.14)*rim*vSkin*.12);}`;
 const GRIME = { brick: .8, plaster: 1, wallwhite: .95, wall_cream: 1, wall_grey: 1, stone: .9, concrete: .9, roof_brown: .7, roof_red: .7, roof_grey: .7, red: .7, wood: .6, deck: .4,
   road: .7, paving: .6, line: .9, yellow: .9, white: .28, win_city: .8, win_city2: .8, win_shop: .7, grass: .4, soil: .4, forest: .5, gold: .22, goldlit: .15, bark: .4 };
@@ -357,26 +403,27 @@ function setup(m) {
   if (/^leaf|^palm|flower|orchid|pinkbloom/.test(n)) o.wind = .07;
   if (/^tung|^f_e0b020/.test(n)) o.flag = 1;
   if (n === 'fall') o.scroll = .16;
-  if (n === 'water' || n === 'canalwater') o.water = 1;
+  if (n === 'water') o.water = 1;
   if (n === 'road' && !SEA) o.wet = .95;
   if (n === 'paving' && !SEA) o.wet = .7;
   if (n === 'kelp') o.sway = 1;
-  if (SEA && n === 'gold') { m.emissive.set(0xff9a2e); m.emissiveIntensity = .13; }      // the water takes the red out of gold
+  if (SEA && /^gold(scale)?$/.test(n)) { m.emissive.set(0xff9a2e); m.emissiveIntensity = .13; }      // the water takes the red out of gold
   if (/^coral/.test(n)) { o.polyps = 1; m.color.multiplyScalar(.72); m.roughness = .85; }
   if (n === 'sand') o.ripples = 1;
   if (SEA && n === 'white') m.color.multiplyScalar(.62);      // painted decks would burn out in the lights
-  if (n === 'aqua') { o.glass = 1; m.depthWrite = false; m.envMapIntensity = 1.4; }
+  if (n === 'aqua') { o.glass = 1; m.depthWrite = false; m.envMapIntensity = 1.4; if (SEA) { m.roughness = .3; m.color.multiplyScalar(.3); } }      // a sharper glint on thin glass ribs flashes
   if (/^gold/.test(n)) { o.leaf = 1; m.roughness = Math.min(m.roughness, .8); }
   if (/^leaf/.test(n)) { o.foliage = 1; m.color.set(0x9aa38c); m.vertexColors = true; m.alphaToCoverage = true; m.roughness = .62; m.envMapIntensity = .45; }
   if (n === 'folkhair') m.envMapIntensity = .5;
   if (n === 'matte') o.fabric = 1;      // cloth and other dull things: worn, creased, and awnings (the only ones above 1.7 m) let some sun through
   if (GRIME[n]) o.grime = GRIME[n];
+  if (n === 'grass') o.lawn = 1;
   if (m.map || m.normalMap) { if (ROOMS[n]) o.cell = ROOMS[n]; else if (MIXED[n]) o.mixed = MIXED[n]; }
   if (/^lan_|bulb|warm|spark|headlight/.test(n)) o.noGlow = 1;
   if (/^win_|solar|canopy|^p_|gold/.test(n)) m.envMapIntensity = 1.7;     // glass, paint and gold mirror the sky
   if (m.emissiveIntensity && (m.emissive.getHex() || m.emissiveMap)) night.push([m, m.emissiveIntensity, /teal|tail|sign|interior|shopfront/.test(n) ? .35 : /^lan_/.test(n) ? .5 : /head/.test(n) ? .2 : .04]);
-  if (m.normalMap) m.normalMap.anisotropy = 4;
-  if (m.map) m.map.anisotropy = 8;
+  if (m.normalMap) m.normalMap.anisotropy = touch ? 2 : 8;
+  if (m.map) m.map.anisotropy = touch ? 4 : 16;
   patch(m, o);
   if (o.wind) m.userData.depth = depthOf({ wind: o.wind });
   return m;
@@ -428,16 +475,16 @@ function setTime(t) {
   sun.userData.dir = up ? u.sunDir.value.clone() : V(-u.sunDir.value.x, .75, -u.sunDir.value.z).normalize();
   sun.userData.dir.y = Math.max(sun.userData.dir.y, .12);
   sun.color.copy(up ? mixc(0xff8040, 0xfff0dc, smoothstep(e, .03, .4)) : new THREE.Color(0x7d92d8));
-  sun.intensity = up ? 5.6 * smoothstep(e, -.02, .3) : .35 * smoothstep(-e, .02, .2);
+  sun.intensity = up ? 8.2 * smoothstep(e, -.02, .3) : .35 * smoothstep(-e, .02, .2);
   sunNear.color.copy(sun.color); sunNear.intensity = sun.intensity;
   resun = true;
   U.uSun.value.copy(sun.userData.dir); U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity * .6);
   hemi.color.copy(mixc(mixc(0x3b4474, 0xb58ab0, dusk), 0xbcd8ff, day));
   hemi.groundColor.copy(mixc(0x1c1a22, 0x6b6450, day));
-  hemi.intensity = lerp(lerp(.5, .5, dusk), 1.15, day);      // by day the open sky lights the shade too
+  hemi.intensity = lerp(.5, .62, day);      // by day the open sky lights the shade too
   scene.environmentIntensity = 1;
   scene.fog.color.copy(mixc(mixc(0x181a2b, 0x74536b, dusk), 0xa9bfd3, day));
-  renderer.toneMappingExposure = lerp(lerp(1.25, 1.1, dusk), .72, day);
+  renderer.toneMappingExposure = lerp(lerp(2.1, 1.9, dusk), 1.2, day);
   bloom.strength = lerp(.06, .34, nightNow);
   if (SEA) {
     const k = seaLook(day, dusk);
@@ -446,7 +493,7 @@ function setTime(t) {
     u.sunDir.value.copy(sun.userData.dir); U.uSun.value.copy(sun.userData.dir);
     for (const l of [sun, sunNear]) { l.color.copy(k.sun); l.intensity = k.power * .85; }
     U.uSunC.value.copy(k.sun).multiplyScalar(k.power * .5); U.uNight.value = Math.max(.4, nightNow);
-    hemi.color.copy(k.up); hemi.groundColor.copy(k.far); hemi.intensity = lerp(.7, 1.1, day); scene.environmentIntensity = 1; renderer.toneMappingExposure = lerp(1.25, 1.02, day); bloom.strength = .22;
+    hemi.color.copy(k.up); hemi.groundColor.copy(k.far); hemi.intensity = lerp(.7, 1.1, day); scene.environmentIntensity = 1; renderer.toneMappingExposure = lerp(2.1, 1.75, day); bloom.strength = .22;
   }
   if (Math.abs(clock - envAt) > .2) {        // re-bake sky reflections only when the sky has visibly changed
     envAt = clock;
@@ -458,10 +505,11 @@ function setTime(t) {
   }
   $('hh').textContent = `${String(Math.floor(clock)).padStart(2, '0')}:${String(Math.floor(clock % 1 * 60)).padStart(2, '0')}`;
   if (document.activeElement !== $('clock')) $('clock').value = clock;
+  $('clock').setAttribute('aria-valuetext', $('hh').textContent); { const u = $('when').querySelector('use'), i = '#i-' + (nightNow > .75 ? 'moon' : nightNow > .12 ? 'dusk' : 'sun'); if (u.getAttribute('href') !== i) u.setAttribute('href', i); }
 }
 
 // ---------- loading ----------
-const loader = () => new GLTFLoader().register(p => { p.textureLoader = new THREE.TextureLoader(); return { name: 'img-textures' }; });      // decode pictures through <img>: hosts with a strict content policy block fetch() of blob: addresses
+const loader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(p => { p.textureLoader = new THREE.TextureLoader(); return { name: 'img-textures' }; });      // decode pictures through <img>: hosts with a strict content policy block fetch() of blob: addresses
 const FILES = ['city.glb', 'towers.glb', 'movers.glb', 'scene.json', 'folk.glb'];
 let got = 0, total = 0;
 async function fetchAll(files, sizes) {
@@ -571,6 +619,12 @@ function split(g) {
 }
 /** Repeated meshes become instances, one-off meshes are merged by material, and solid ones feed the collision tree. */
 function batch(roots) {
+  if (SEA) {      // no water surface at the bottom of the sea: silt fills the moat and the ponds
+    let sand; const pools = [];
+    for (const r of roots) r.traverse(o => { if (o.isMesh) { if (o.material.name === 'sand') sand = o.material; else if (o.material.name === 'water') pools.push(o); } });
+    if (!sand) throw Error('no sand in sea.glb');
+    for (const o of pools) o.material = sand;
+  }
   const inst = new Map(), solid = [];
   for (const root of roots) {
     root.updateMatrixWorld(true);
@@ -643,7 +697,7 @@ function makeTuft() {
   const g = new THREE.BufferGeometry(), f = (n, a) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), 3));
   f('position', p); f('normal', nn); f('color', c); g.setIndex(ix);
   const m = new THREE.MeshStandardMaterial({ name: 'blades', vertexColors: true, roughness: .7, side: THREE.DoubleSide, envMapIntensity: .5 });
-  patch(m, { blade: 1 });
+  patch(m, { blade: 1, lawn: 1 });
   tuft = { g, m };
 }
 /** Plant one missing plot per frame, nearest first, and drop those left behind. */
@@ -782,16 +836,16 @@ function buildMovers(src, data, sea, seaData, guests) {
   // people
   const tunnel = SEA && new Path(seaData.tunnel.map(p => V(...p)));
   const lanes = SEA ? [[seaData.tunnel.map(p => V(...p)), 1.35, 96]] : [
-    [[B(-90, -36.8, .18), B(330, -36.8, .18)], 1.0, 105], [[B(64, -17), B(123, -17)], 2.6, 26], [[B(76, -9), B(112, -9)], 2, 24],
-    [[B(92, -21), B(92, 24)], 2, 20], [[B(-15, -21), B(-15, 22)], 1.8, 14], [[B(-44, 22, .1), B(-15, 19.5, .1), B(20, 19, .1), B(92, 20, .1)], 1.2, 30],
-    [data.terrace.map(p => V(...p)), .5, 16],
+    [[B(-90, -36.7, .18), B(330, -36.7, .18)], .6, 105], [[B(64, -17), B(123, -17)], 2.6, 26], [[B(76, -10.7), B(112, -10.7)], 1.4, 24],
+    [[B(92, -21), B(92, 23)], 1.5, 20], [[B(-15, -21), B(-15, 22)], 1.8, 14], [[B(-44, 22, .1), B(-15, 19.5, .1), B(20, 19, .1), B(92, 20, .1)], 1.2, 30],
+    [data.terrace.map(p => V(...p)), .25, 16],
   ];
   const count = guests.list.map(() => 0), cast = [];      // cast: those who sell, sit or ride
   const person = (v, more) => ({ v, i: count[v]++, size: 1, pos: V(), yaw: 0, ph: rnd(0, 6), stop: 0, stride: guests.list[v].stride, tint: guests.list[v].dye ? oneOf(DYES) : guests.list[v].fem ? oneOf(LACE) : [1, 1, 1], low: oneOf(JEANS), ...more });
   for (const [pts, w_, n] of lanes) {
     const path = new Path(pts);
     for (let i = 0; i < n; i++) {
-      const w = person(Math.random() < .04 ? MONK : i % MONK, { path, s: rnd(0, path.len), sgn: Math.random() < .5 ? 1 : -1, off: rnd(-w_, w_), size: rnd(.93, 1.06), cur: 1 });
+      const w = person(Math.random() < .04 ? MONK : i % MONK, { path, s: rnd(0, path.len), sgn: Math.random() < .5 ? 1 : -1, off: rnd(-w_, w_), size: rnd(.93, 1.06), cur: 1, ox: 0, oz: 0 });
       w.speed = w.stride * rnd(.84, 1.02); walkers.push(w);
     }
   }
@@ -817,16 +871,30 @@ function buildMovers(src, data, sea, seaData, guests) {
     f.phase.array[i * 2] = w.ph; f.phase.array[i * 2 + 1] = state;
     f.tint.array.set(w.tint, i * 3); f.low.array.set(w.low, i * 3);
   }
+  /** People keep out of one another: each is eased aside, and two who meet head on pass left and right. */
+  const NEARBY = .72, BIN = 2, bins = new Map();
+  function giveWay(dt) {
+    bins.clear();
+    for (const w of walkers) { const k = Math.floor(w.pos.x / BIN) * 4096 + Math.floor(w.pos.z / BIN); (bins.get(k) || bins.set(k, []).get(k)).push(w); w.ox *= 1 - Math.min(1, dt * .8); w.oz *= 1 - Math.min(1, dt * .8); }
+    for (const w of walkers) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const u of bins.get((Math.floor(w.pos.x / BIN) + i) * 4096 + Math.floor(w.pos.z / BIN) + j) || []) {
+      if (u === w || Math.abs(u.pos.y - w.pos.y) > 1.5) continue;
+      const ax = w.pos.x - u.pos.x, az = w.pos.z - u.pos.z, d = Math.hypot(ax, az), room = NEARBY + .5;
+      if (d >= room) continue;
+      const k = (room - d) * (d < NEARBY ? Math.min(.5, dt * 14) : dt * 1.5) / Math.max(d, .05);
+      w.ox += (ax - az * .7) * k; w.oz += (az + ax * .7) * k;
+    }
+    for (const w of walkers) { const d = Math.hypot(w.ox, w.oz); if (d > .5) { w.ox *= .5 / d; w.oz *= .5 / d; } }
+  }
   const bow = (w, t, dt) => { w.wai = clamp((w.wai || 0) + (w.waiTo > t && !(w.cur > .12) ? dt : -dt) * 2.6, 0, 1); return w.wai > .01 ? -smoothstep(w.wai, 0, 1) : 0; };
   tick.push((dt, t) => {
-    camera.getWorldDirection(view);
+    camera.getWorldDirection(view); giveWay(Math.min(dt, .05));
     for (const w of walkers) {
       const want = w.stop > t || Math.sin(t * .21 + w.ph * 3) > .93 ? 0 : 1;      // now and then people pause to look around
       w.cur += (want - w.cur) * Math.min(1, dt * 6);
       w.s += w.sgn * w.speed * w.cur * dt;
       if (w.s < 0 || w.s > w.path.len) { w.sgn *= -1; w.s = clamp(w.s, 0, w.path.len); w.off = -w.off; }
       w.path.pose(w.s, pos, dir, 1).multiplyScalar(w.sgn);
-      w.pos.set(pos.x + dir.z * w.off * w.sgn, pos.y, pos.z - dir.x * w.off * w.sgn);
+      w.pos.set(pos.x + dir.z * w.off * w.sgn + w.ox, pos.y, pos.z - dir.x * w.off * w.sgn + w.oz);
       if (!player.fly && !player.ride) {
         const ax = w.pos.x - player.pos.x, az = w.pos.z - player.pos.z, d = Math.hypot(ax, az);
         if (d < 1 && Math.abs(w.pos.y - player.pos.y) < 2) { const k = (1 - d) / Math.max(d, .05); w.pos.x += ax * k; w.pos.z += az * k; }
@@ -957,7 +1025,7 @@ function buildMovers(src, data, sea, seaData, guests) {
       r.s += r.v * dt; if (r.s > rail.len + 45) r.s = -5;
       for (let c = 0; c < 3; c++) {
         rail.pose(r.s - c * 14.4, pos, dir, 5);
-        wagon[c].set(i, pos, nose(dir));
+        { const u = r.s - c * 14.4; wagon[c].set(i, pos, nose(dir), u > 0 && u < rail.len ? 1 : 0); }      // off the line: out of sight
         if (!c) { r.pos.copy(pos); r.yaw = nose(dir); }
       }
     });
@@ -970,8 +1038,8 @@ function buildMovers(src, data, sea, seaData, guests) {
   const ring = curve(Array.from({ length: 12 }, (_, i) => B(60 + 420 * Math.cos(i * TAU / 12), 130 + 330 * Math.sin(i * TAU / 12), 120 + 22 * Math.sin(i * 1.7))), 400);
   const line = curve([[-300, -29, 52], [0, -29, 50], [300, -29, 55], [420, 60, 70], [300, 330, 95], [60, 330, 100], [-200, 300, 90], [-330, 120, 70]].map(p => B(...p)), 400);
   const NT = 18, taxis = new Fleet(get('AirTaxi'), NT), rotors = new Fleet(get('Rotor'), NT * 4, { noShadow: 1 });
-  for (let i = 0; i < NT; i++) riders.taxi.push({ path: i < 11 ? tour : ring, s: rnd(0, 9) + i * (i < 11 ? tour.len / 11 : ring.len / 7), v: rnd(9, 12), o: i < 11 ? 0 : rnd(-20, 20), pos: V(), yaw: 0, roll: 0 });
-  const NH = 34, hover = new Fleet(get('HoverCar'), NH, { noShadow: 1 }), hv = Array.from({ length: NH }, (_, i) => ({ path: i % 2 ? line : ring, s: rnd(0, 2000), v: rnd(20, 32), h: rnd(-9, 12), o: rnd(-14, 14), yaw: 0 }));
+  for (let i = 0; i < NT; i++) riders.taxi.push({ path: i < 11 ? tour : ring, s: rnd(0, 9) + i * (i < 11 ? tour.len / 11 : ring.len / 7), v: 10.5, o: i < 11 ? 0 : 34 + (i - 11) * 4, pos: V(), yaw: 0, roll: 0 });
+  const NH = 34, hover = new Fleet(get('HoverCar'), NH, { noShadow: 1 }), hv = Array.from({ length: NH }, (_, i) => ({ path: i % 2 ? line : ring, s: rnd(0, 2000), v: rnd(20, 32), h: (i / 10 | 0) * 7 + (i % 2 ? -9 : 7), o: ((i >> 1) % 5 - 2) * 7, yaw: 0 }));      // each flies in a lane of its own
   const arm = V(), RM = new THREE.Matrix4(), RB = new THREE.Matrix4();
   const bank = (r, dt) => { const y = nose(dir), dy = Math.atan2(Math.sin(y - r.yaw), Math.cos(y - r.yaw)); r.yaw = y; r.roll = lerp(r.roll || 0, clamp(dy / Math.max(dt, .001) * .7, -.4, .4), Math.min(1, dt * 2)); };
   tick.push((dt, t) => {
@@ -1090,7 +1158,18 @@ function surroundings(t) {
 const nearVendor = () => vendors.find(v => v.pos.distanceTo(player.pos) < 4.3);
 function goTo(s) {
   leave(); setFly(!!s.swim); player.pray = null;
-  player.pos.copy(s.pos); player.yaw = s.yaw; player.pitch = s.pitch ?? .04; player.vy = 0;
+  player.pos.copy(s.pos); player.yaw = s.yaw; player.pitch = s.pitch ?? .04; player.vy = 0; mark();
+}
+/** Show in the row of places where the visitor is, or what they ride. */
+let here = -1;
+function mark() {
+  let at = -1, near = 40;
+  if (player.ride) at = spots.length + rides.indexOf(player.ride.kind);
+  else spots.forEach((s, i) => { const d = s.pos?.distanceTo(player.pos);      // no places yet while loading
+    if (d < near) { near = d; at = i; } });
+  if (at === here) return;
+  here = at; const row = $('places');
+  [...row.children].forEach((b, i) => { if (i !== at) return b.removeAttribute('aria-current'); b.setAttribute('aria-current', 'true'); row.scrollTo({ left: b.offsetLeft - row.clientWidth / 2 + b.offsetWidth / 2 }); });
 }
 function board(kind) {
   player.pray = null;
@@ -1101,7 +1180,7 @@ function board(kind) {
   if (kind === 'tuk' && !SHOW.cars) setShow('cars', true);
   player.ride = { r, kind }; player.yaw = 0; player.pitch = 0;
   show($('exit'), true); show($('card'), false);
-  $('exit').textContent = W.leave(W[kind]);
+  $('exit').lastElementChild.textContent = W.leave(W[kind]); mark();
 }
 function leave() {
   if (!player.ride) return;
@@ -1142,9 +1221,15 @@ const keys = new Set(), stick = { x: 0, y: 0 };
 let idle = 0;
 function wake() {
   $('hud').classList.remove('idle'); clearTimeout(idle);
-  idle = setTimeout(() => { if ($('o-hide').checked && $('opts').hidden && $('start').hidden) $('hud').classList.add('idle'); }, 4000);
+  idle = setTimeout(() => { if ($('o-hide').checked && $('opts').hidden && $('time').hidden && $('start').hidden) $('hud').classList.add('idle'); }, 4000);
 }
-function openMenu(on) { show($('opts'), on); $('menu').setAttribute('aria-expanded', on); wake(); }
+function openMenu(on, id = 'opts') { for (const [b, panel] of [['menu', 'opts'], ['when', 'time']]) { const open = on && panel === id; show($(panel), open); $(b).setAttribute('aria-expanded', open); } wake(); }
+/** Escape closes what is open, innermost first, and hands the keyboard back. */
+function escape() {
+  if (!$('start').hidden) { if (!$('how').hidden && !$('hud').hidden && loading.done) $('go').click(); return; }
+  const from = !$('opts').hidden ? 'menu' : !$('time').hidden ? 'when' : '';
+  if (from) { openMenu(false); $(from).focus(); } else if (!$('card').hidden) { show($('card'), false); $('view').focus(); }
+}
 function zoom(k) { camera.fov = clamp(camera.fov * k, 22, 68); camera.updateProjectionMatrix(); }
 
 // ---------- hand gestures: the camera picture is read in the page and goes nowhere else ----------
@@ -1226,7 +1311,8 @@ async function loadHand() {
 function interact() { if (player.ride) leave(); else action?.(); }
 function bindUI() {
   addEventListener('keydown', e => {
-    if (!$('start').hidden || e.target.matches('input') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Escape') return escape();
+    if (!$('start').hidden || e.target.matches('input,select') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Space' && e.target.matches('button')) return;
     keys.add(e.code);
     if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
@@ -1237,7 +1323,7 @@ function bindUI() {
   });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
-  $('menu').onclick = () => openMenu($('opts').hidden);
+  $('menu').onclick = () => openMenu($('opts').hidden); $('when').onclick = () => openMenu($('time').hidden, 'time');
   $('o-hide').onchange = wake; $('o-sound').onchange = e => { startSound(); setSound(e.target.checked); };
   for (const k in SHOW) $('o-' + k).onchange = e => setShow(k, e.target.checked);
   $('o-hand').disabled = !canHand(); show($('handwhere'), !canHand()); $('o-hand').onchange = e => startHand(e.target.checked);
@@ -1274,7 +1360,7 @@ function bindUI() {
   $('lantern').onclick = () => releaseLantern();
   $('fly').onclick = () => player.ride || setFly(!player.fly);
   $('exit').onclick = leave; $('prompt').onclick = interact;
-  $('close').onclick = () => show($('card'), false);
+  $('close').onclick = () => { show($('card'), false); $('view').focus(); };
   $('full').onclick = () => { const d = document, r = d.documentElement; Promise.resolve(d.fullscreenElement || d.webkitFullscreenElement ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (r.requestFullscreen || r.webkitRequestFullscreen).call(r)).catch(() => {}); };
   $('clock').oninput = e => { autoTime = false; $('auto').setAttribute('aria-pressed', false); setTime(+e.target.value); };
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { timeGoal = +b.dataset.t; });
@@ -1390,7 +1476,7 @@ function renderMirror() {
 }
 
 // ---------- frame loop and automatic quality ----------
-let quality = touch ? 1 : 2, frames = 0, spent = 0, last = 0, fps = 0, trial = 0, settled = false;
+let quality = touch ? 1 : 2, frames = 0, spent = 0, last = 0, fps = 0, trial = 0, rising = 0, settled = false;
 function resize() {
   const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, [.75, 1, 1.5, 2][quality]);
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
@@ -1399,7 +1485,7 @@ function resize() {
   camera.aspect = w / h; camera.updateProjectionMatrix(); U.px.value = h * pr;
 }
 function setQuality(q) {
-  quality = q; U.uGrow.value = detail ? [0, 16, 26, 30][q] : 0; bloom.enabled = q > 0; mirror.on = q > 0 && !SEA; U.uMirrorOn.value = +mirror.on;
+  quality = q; U.uGrow.value = detail ? [0, 16, 26, 30][q] : 0; bloom.enabled = q > 0; ao.enabled = q > 0; ao.look.reach.value = SEA ? 30 : 260; ao.join.uniforms.cap.value = SEA ? 3 : 40; U.uSoft.value = +(q > 1); mirror.on = q > 0 && !SEA; U.uMirrorOn.value = +mirror.on;
   const px = Math.min(q === 3 ? 4096 : q ? 2048 : 1024, renderer.capabilities.maxTextureSize);
   for (const { shadow } of [sunNear, sun]) if (shadow.mapSize.x !== px) { shadow.mapSize.set(px, px); shadow.map?.dispose(); shadow.map = null; }
   resun = true; resize();
@@ -1407,7 +1493,7 @@ function setQuality(q) {
 // what the visitor chose in the menu; picture 0 = automatic, 1..4 = fixed
 const keep = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
 let detail = clamp(parseInt(keep('detail')) >= 0 ? +keep('detail') : touch ? 1 : 2, 0, 2), picture = clamp(parseInt(keep('picture')) || 0, 0, 4);
-function setPicture(p) { picture = p; $('o-picture').value = p; settled = p > 0; trial = 0; setQuality(p ? p - 1 : touch ? 1 : 2); }
+function setPicture(p) { picture = p; $('o-picture').value = p; settled = p > 0; trial = rising = 0; setQuality(p ? p - 1 : touch ? 1 : 2); }
 function setDetail(d) { detail = d; $('o-detail').value = d; setQuality(quality); }
 let n = 0;
 function frame(now) {
@@ -1436,10 +1522,12 @@ function frame(now) {
   composer.render(dt);
   frames++; spent += real;
   if (spent > 2.5) {
-    fps = frames / spent; frames = spent = 0;
+    fps = frames / spent; frames = spent = 0; mark();
     if (document.visibilityState !== 'visible' || fps < 8) return;      // under 8 the browser is pausing the tab, not struggling
     if (trial && fps < trial * 1.12) { setQuality(quality + 1); settled = true; }      // less detail did not help, so something else sets the pace
     trial = 0;
+    if (rising && ++rising > 3) { if (fps < 50) setQuality(quality - 1); rising = 0; settled = true; }      // the first windows still carry the change itself
+    else if (!settled && !rising && !touch && fps > 57 && quality < 2) { rising = 1; setQuality(quality + 1); return; }
     if (!settled && fps < 32 && quality > 0) { trial = fps; setQuality(quality - 1); }
   }
 }
@@ -1471,14 +1559,15 @@ async function main() {
   await renderer.compileAsync(scene, camera);
   // time a few real frames, including the GPU, and start at a level this device can hold
   const gl = renderer.getContext(), px = new Uint8Array(4), cost = k => { let s = 0; for (let i = 0; i < k; i++) { if (i === 2) s = performance.now(); frame(performance.now()); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - s) / (k - 2); };
+  cost(6);      // the first frames only fill the graphics memory
   let ms = cost(10);
   while (!picture && ms > 30 && quality > 0) { setQuality(quality - 1); ms = cost(6); }
   frames = spent = 0;
   renderer.setAnimationLoop(frame);
-  loading.done = true; goLabel();
+  loading.done = true; goLabel(); if (document.activeElement === $('how').querySelector('h2')) $('go').focus();
   setDetail(detail);
   $('view').addEventListener('webglcontextlost', () => { loading.done = false; loading.fail = 'fail'; goLabel(); show($('start'), true); show($('pick'), false); show($('theme'), false); show($('how'), true); });
-  window.app = { get SEA() { return SEA; }, get seaPaths() { return seaPaths; }, interact, cost, halls, vendors, falls, shop, buy, purse, pray, hail, sound, startSound, near, plots, walkersNear: r => walkers.filter(w => w.pos.distanceTo(player.pos) < r), setShow, SHOW, still, readHand, hand, loadHand, startHand, zoom, setLang, player, riders, walkers, setTime, setQuality, setPicture, setDetail, get detail() { return detail; }, pose, cursorAt, board, goTo, spots, renderer, scene, camera, floorAt, tryMove, get fps() { return fps; }, get quality() { return quality; }, get bvh() { return bvh; } };
+  window.app = { composer, get SEA() { return SEA; }, get seaPaths() { return seaPaths; }, interact, cost, halls, vendors, falls, shop, buy, purse, pray, hail, sound, startSound, near, plots, walkersNear: r => walkers.filter(w => w.pos.distanceTo(player.pos) < r), setShow, SHOW, still, readHand, hand, loadHand, startHand, zoom, setLang, player, riders, walkers, setTime, setQuality, setPicture, setDetail, get detail() { return detail; }, pose, cursorAt, board, goTo, spots, renderer, scene, camera, floorAt, tryMove, get fps() { return fps; }, get quality() { return quality; }, get bvh() { return bvh; } };
 }
 bindStart();
 main().catch(e => { console.error(e); loading.fail = 'fail'; goLabel(); });

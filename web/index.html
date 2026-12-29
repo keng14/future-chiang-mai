@@ -5,9 +5,10 @@
 <title>เชียงใหม่แห่งอนาคต</title>
 <meta name="claude:search" content="A walkable 3D city in the browser, inspired by Chiang Mai: golden temples, a brick city wall, green towers and a night market. In Thai or English, on computer, tablet or phone, visitors walk in first person, greet people, shop at market stalls, pay respect to the Buddha in prayer halls, ride boats, a tuk-tuk city tour, a monorail and air taxis, release sky lanterns and change the time from day to night. Also called virtual tour or 3D open world.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chonburi&family=Sarabun:wght@400;600&display=swap">
 <style>
-:root{color-scheme:light;--lacquer:#6e1423;--lacquer2:#8d2233;--paper:#fff6e4;--ink:#2c1210;--gold:#f2b843;
+:root{color-scheme:light;--lacquer:#6e1423;--lacquer2:#8d2233;--paper:#fff6e4;--ink:#2c1210;--gold:#f2b843;--glass:#2a0a10e0;--glass2:#4d1420;
 --t:max(12px,env(safe-area-inset-top));--r:max(12px,env(safe-area-inset-right));--b:max(12px,env(safe-area-inset-bottom));--l:max(12px,env(safe-area-inset-left))}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -17,7 +18,9 @@ button,input{font:inherit}
 button{min-height:44px;padding:8px 14px;border:0;border-radius:6px;background:var(--lacquer);color:var(--paper);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 button:hover{background:var(--lacquer2)}
 button[aria-pressed=true],#go,#langs button{background:var(--gold);color:var(--ink)}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0 0 0 7px #000a}
+h1:focus,h2:focus{outline:0;box-shadow:none}
+svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #start{position:fixed;inset:0;z-index:5;background:var(--lacquer) url(assets/poster.jpg) center/cover;display:flex;flex-direction:column;justify-content:flex-end}
 #start section{background:var(--lacquer);color:var(--paper);max-height:100%;overflow-y:auto;padding:24px max(20px,var(--r),calc(50vw - 540px)) max(24px,var(--b)) max(20px,var(--l),calc(50vw - 540px))}
@@ -35,7 +38,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
 #themes small{padding:4px 14px 12px;background:var(--lacquer);font-size:15px}
 #themes button:hover{border-color:var(--paper)}
 #langBack{background:var(--lacquer2)}
-.sea{--lacquer:#063f52;--lacquer2:#0b5d75;--gold:#6fe3dc;--ink:#04222d;--paper:#eefbfa}
+.sea{--lacquer:#063f52;--lacquer2:#0b5d75;--gold:#6fe3dc;--glass:#04222de0;--glass2:#0b4a5e;--ink:#04222d;--paper:#eefbfa}
 .sea #start{background-image:url(assets/poster_sea.jpg)}
 #how h2{font-size:clamp(24px,3.4vw,34px)}
 #how ul{list-style:none;margin:14px 0 18px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 28px}
@@ -43,31 +46,39 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
 #how b{flex:none;width:96px;padding:5px 6px;border-radius:6px;background:var(--paper);color:var(--ink);text-align:center;font-weight:600}
 #how div{display:flex;flex-wrap:wrap;gap:12px}
 #go{font-size:20px;padding:12px 28px;min-width:230px}
-#go:disabled{cursor:progress;background:linear-gradient(90deg,var(--gold) var(--p,0%),#b98a3a 0)}
+#go:disabled{cursor:progress;background:#0005;color:var(--paper)}
+#bar{appearance:none;display:block;width:100%;height:6px;margin:0 0 14px;border:0;border-radius:3px;overflow:hidden;background:#0006}
+#bar::-webkit-progress-bar{background:#0006}#bar::-webkit-progress-value{background:var(--gold);transition:width .25s}#bar::-moz-progress-bar{background:var(--gold)}
 #back,#goHand{background:var(--lacquer2)}
 #hud{position:fixed;inset:0;pointer-events:none}
 #hud>*{pointer-events:auto;position:absolute}
 .sheet{background:var(--paper);border-radius:8px;padding:12px;box-shadow:0 2px 14px #0006}
-#places{top:var(--t);left:var(--l);right:calc(var(--r) + 84px);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-#places button{flex:none}
-#top{top:var(--t);right:var(--r);display:flex;gap:6px}
-#top button{width:78px;padding:8px 4px}
+#places{top:var(--t);left:var(--l);max-width:calc(100% - var(--l) - var(--r) - 212px);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;border-radius:10px}
+#places button,#top button,#act button{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;background:var(--glass);transition:background .15s}
+#places button{flex:none;padding:8px 12px 8px 9px}
+#places svg{width:18px;height:18px;color:var(--gold)}
+#places button:hover,#top button:hover,#act button:hover{background:var(--glass2)}
+#places [aria-current],#top [aria-expanded=true],#act [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+#places [aria-current] svg{color:inherit}
+#top{top:var(--t);right:var(--r);display:flex;gap:8px}
+#top button{width:96px;padding:8px 4px}
+#hh{font-variant-numeric:tabular-nums}
 #hud>*{transition:opacity .35s}
 #hud.idle>*:not(#prompt,#say,#stick,#hand,#card,#guide,#aim){opacity:0;pointer-events:none}
-#hud.idle>#top{opacity:.45;pointer-events:auto}
-#opts{top:calc(var(--t) + 52px);right:var(--r);width:min(310px,calc(100vw - 24px));max-height:calc(100% - var(--t) - var(--b) - 60px);overflow-y:auto;z-index:2}
+#hud.idle>#top{opacity:.7;pointer-events:auto}
+#opts,#time{top:calc(var(--t) + 52px);right:var(--r);width:min(310px,calc(100vw - 24px));max-height:calc(100% - var(--t) - var(--b) - 60px);overflow-y:auto;z-index:2}
 #opts label{display:flex;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
 #opts label+label{border-top:1px solid #e9d9bb}
 #opts input{appearance:none;flex:none;width:48px;height:28px;margin:0;border-radius:14px;background:#b9a78c;cursor:pointer;position:relative}
 #opts input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
 #opts input:checked{background:var(--lacquer)}
 #opts input:checked::after{left:23px}
-#opts select{font:inherit;min-height:40px;max-width:55%;padding:4px 8px;border:1px solid #b9a78c;border-radius:6px;background:#fff;color:var(--ink)}
+#opts select{font:inherit;min-height:44px;max-width:55%;padding:4px 8px;border:1px solid #b9a78c;border-radius:6px;background:#fff;color:var(--ink)}
 #aim{left:0;top:0;width:0;height:0;pointer-events:none!important;z-index:3}
 #aim::before{content:"";position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:3px solid var(--paper);box-shadow:0 0 0 2px #0008,inset 0 0 0 2px #0008}
 #aim.on::before{border-color:var(--gold);background:#f2b84366}
 .aimed{outline:3px solid var(--gold);outline-offset:2px}
-#opts>div{display:flex;gap:6px;margin-top:8px}
+#opts>div{display:flex;gap:8px;margin-top:8px}
 #opts>div button{flex:1}
 #signs p{margin:0 0 6px;font-size:14px}
 #signs ul{list-style:none;margin:0;padding:0;font-size:15px}
@@ -77,19 +88,21 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
 #hand video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;transform:scaleX(-1);background:var(--ink)}
 #hand p{margin:4px 0 0;font-size:14px;font-weight:600;text-align:center}
 @media(max-height:480px){#hand{width:110px}}
-@media(prefers-reduced-motion:reduce){#hud>*,#opts input::after{transition:none}}
-#time{right:var(--r);bottom:var(--b);width:min(320px,calc(100vw - 24px))}
-#time label{display:flex;justify-content:space-between;font-weight:600}
-#time input{width:100%;height:32px;accent-color:var(--lacquer)}
-#time div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#time div button{padding:4px;white-space:nowrap}
-#auto{width:100%;margin-top:6px;background:#e9d9bb;color:var(--ink)}
-#act{left:var(--l);bottom:var(--b);display:grid;gap:6px;width:190px}
-#prompt{left:50%;top:62%;transform:translateX(-50%);font-size:18px;width:max-content;max-width:calc(100vw - 24px)}
+@media(prefers-reduced-motion:reduce){#hud>*,#hud button,#opts input::after,#bar::-webkit-progress-value{transition:none}}
+#time label{font-weight:600}
+#time input{display:block;width:100%;height:44px;margin:0;accent-color:var(--lacquer)}
+#time div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#time div button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;font-size:15px;white-space:nowrap}
+#auto{width:100%;margin-top:8px;background:#e9d9bb;color:var(--ink)}
+#act{left:var(--l);bottom:var(--b);display:grid;gap:8px;min-width:150px}
+#act button{justify-content:flex-start}
+#prompt{border-radius:10px;border:2px solid var(--gold);left:50%;top:62%;transform:translateX(-50%);font-size:18px;width:max-content;max-width:calc(100vw - 24px)}
 #card{left:50%;top:calc(var(--t) + 64px);transform:translateX(-50%);width:min(440px,calc(100vw - 24px));z-index:1}
-#card h2{font-size:26px;color:var(--lacquer)}
-#card p{margin:8px 0 12px}
-#goods{list-style:none;margin:0 0 12px;padding:0}
+#card h2{padding-right:44px;font-size:26px;color:var(--lacquer)}
+#card p{margin:8px 0 4px}
+#close{position:absolute;right:6px;top:6px;width:44px;padding:0;display:grid;place-items:center;background:none;color:var(--lacquer)}
+#close:hover{background:#0001}
+#goods{list-style:none;margin:8px 0 0;max-height:calc(100vh - 260px);overflow-y:auto;padding:0}
 #goods li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 0;border-top:1px solid #e9d9bb}
 #goods button{min-width:104px}
 #goods button:disabled{background:#e9d9bb;color:var(--ink);cursor:default}
@@ -97,23 +110,33 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
 #say{left:0;top:0;transform:translate(-50%,-100%);padding:4px 12px;pointer-events:none;width:max-content;max-width:240px}
 #stick{left:calc(var(--l) + 12px);bottom:calc(var(--b) + 12px);width:128px;height:128px;border-radius:50%;background:#fff6e455;border:2px solid var(--paper);touch-action:none}
 #stick i{position:absolute;left:50%;top:50%;margin:-23px;width:46px;height:46px;border-radius:50%;background:var(--paper)}
-#keys{left:50%;bottom:var(--b);transform:translateX(-50%);margin:0;width:max-content;color:#fff;text-shadow:0 1px 4px #000,0 0 2px #000;text-align:center;pointer-events:none}
+#keys{left:50%;bottom:var(--b);transform:translateX(-50%);margin:0;width:max-content;padding:4px 14px;border-radius:10px;background:var(--glass);color:var(--paper);text-align:center;pointer-events:none}
 .touch #keys{display:none}
-.touch #act{left:auto;right:var(--r);bottom:calc(var(--b) + 190px);width:150px}
+.touch #act{left:auto;right:var(--r)}
 @media(max-width:1150px){#keys{display:none}}
-@media(max-width:600px){#themes{grid-template-columns:minmax(0,1fr)}#themes button{min-height:clamp(120px,24vh,200px)}#time{padding:8px;font-size:14px}#auto{display:none}#act button{font-size:14px;padding:4px}.touch #act{bottom:calc(var(--b) + 134px);width:124px}.touch #stick{bottom:calc(var(--b) + 146px)}#prompt{top:42%;font-size:15px}#how ul{grid-template-columns:minmax(0,1fr);gap:8px}}
-@media(max-height:480px){#themes button{min-height:110px}#auto{display:none}#time{padding:6px 10px;width:250px;font-size:14px}#time input{height:24px}.touch #act{bottom:calc(var(--b) + 122px);width:250px;grid-template-columns:1fr 1fr}#act button{font-size:14px;padding:4px}#stick{width:112px;height:112px}#prompt{top:46%;font-size:15px}#card{top:calc(var(--t) + 52px);max-height:calc(100vh - 80px);overflow-y:auto}#start section{padding-top:14px}#how ul{margin:8px 0 10px;gap:6px 24px}}
+@media(max-width:600px){#themes{grid-template-columns:minmax(0,1fr)}#themes button{min-height:clamp(120px,24vh,200px)}#places{top:calc(var(--t) + 52px);max-width:calc(100% - var(--l) - var(--r))}#hand{top:calc(var(--t) + 104px)}#opts,#time{width:min(340px,calc(100vw - 24px))}#card,#guide{top:calc(var(--t) + 108px)}#act{min-width:0}#prompt{top:46%;font-size:16px}#how ul{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(max-height:480px){#themes button{min-height:110px}#time div button{flex-direction:row;justify-content:center}#time input{height:32px}#stick{width:112px;height:112px}#prompt{top:46%;font-size:16px}#card{top:calc(var(--t) + 52px);max-height:calc(100vh - 80px);overflow-y:auto}#start section{padding-top:14px}#how ul{margin:8px 0 10px;gap:6px 24px}}
 </style>
 <script type="importmap">{"imports":{
 "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
 "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
 "three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.1/build/index.module.js"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.core.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/meshopt_decoder.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.1/build/index.module.js">
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="ao.js">
+<link rel="modulepreload" href="sea.js">
+<link rel="modulepreload" href="sound.js">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol><symbol id="i-dusk" viewBox="0 0 24 24"><path d="M8 16a4 4 0 0 1 8 0M12 7v2M4 16h1.5M18.5 16H20M6.3 10.3l1.1 1.1M17.7 10.3l-1.1 1.1M3 20h18"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></symbol><symbol id="i-ride" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 11h14M8 17l-2 3M16 17l2 3M8.5 14h.01M15.5 14h.01"/></symbol><symbol id="i-lantern" viewBox="0 0 24 24"><path d="M7 5h10l2 9-3 4H8l-3-4 2-9ZM10 18v3M14 18v3"/></symbol><symbol id="i-fly" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol><symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol></svg>
 <canvas id="view" tabindex="-1" data-label="view"></canvas>
 <div id="hud" hidden>
   <nav id="places" data-label="places"></nav>
-  <div id="top"><button id="menu" aria-expanded="false" aria-controls="opts" data-i="menu"></button></div>
+  <div id="top"><button id="when" aria-expanded="false" aria-controls="time" data-label="time" aria-describedby="hh"><svg aria-hidden="true"><use href="#i-sun"/></svg><output id="hh">18:30</output></button><button id="menu" aria-expanded="false" aria-controls="opts"><svg aria-hidden="true"><use href="#i-menu"/></svg><span data-i="menu"></span></button></div>
   <section id="opts" class="sheet" hidden>
     <label><span data-i="autohide"></span><input type="checkbox" role="switch" id="o-hide" checked></label>
     <label><span data-i="people"></span><input type="checkbox" role="switch" id="o-people" checked></label>
@@ -121,7 +144,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
     <label><span data-i="cars"></span><input type="checkbox" role="switch" id="o-cars" checked></label>
     <label><span data-i="sound"></span><input type="checkbox" role="switch" id="o-sound" checked></label>
     <label><span data-i="hand"></span><input type="checkbox" role="switch" id="o-hand"></label>
-    <p id="handwhere" class="note" data-i="handWhere" hidden></p>
+    <p id="handwhere" data-i="handWhere" hidden></p>
     <label><span data-i="detail"></span><select id="o-detail"></select></label>
     <label><span data-i="picture"></span><select id="o-picture"></select></label>
     <div id="signs" style="display:block" hidden><p data-i="private"></p><ul></ul></div>
@@ -129,38 +152,39 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
   </section>
   <div id="aim" hidden></div>
   <div id="hand" class="sheet" hidden><video id="cam" muted playsinline></video><p id="sign" role="status"></p></div>
-  <section id="card" class="sheet" hidden><h2></h2><p role="status"></p><ul id="goods" hidden></ul><button id="close" data-i="close"></button></section>
+  <section id="card" class="sheet" hidden><h2></h2><p role="status"></p><ul id="goods" hidden></ul><button id="close" data-label="close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></section>
   <button id="prompt" hidden></button>
   <p id="guide" class="sheet" role="status" hidden></p>
   <div id="say" class="sheet" role="status" hidden></div>
   <div id="act">
-    <button id="lantern" data-i="lantern"></button>
-    <button id="fly" aria-pressed="false" data-i="fly"></button>
-    <button id="exit" hidden></button>
+    <button id="lantern"><svg aria-hidden="true"><use href="#i-lantern"/></svg><span data-i="lantern"></span></button>
+    <button id="fly" aria-pressed="false"><svg aria-hidden="true"><use href="#i-fly"/></svg><span data-i="fly"></span></button>
+    <button id="exit" hidden><svg aria-hidden="true"><use href="#i-exit"/></svg><span></span></button>
   </div>
   <div id="stick" hidden><i></i></div>
   <p id="keys" data-i="keys"></p>
-  <section id="time" class="sheet">
-    <label for="clock"><span data-i="time"></span> <output id="hh">18:30</output></label>
+  <section id="time" class="sheet" hidden>
+    <label for="clock" data-i="time"></label>
     <input id="clock" type="range" min="0" max="24" step="0.05" value="18.5">
-    <div><button data-t="11" data-i="day"></button><button data-t="18.3" data-i="dusk"></button><button data-t="21.5" data-i="night"></button></div>
+    <div><button data-t="11"><svg aria-hidden="true"><use href="#i-sun"/></svg><span data-i="day"></span></button><button data-t="18.3"><svg aria-hidden="true"><use href="#i-dusk"/></svg><span data-i="dusk"></span></button><button data-t="21.5"><svg aria-hidden="true"><use href="#i-moon"/></svg><span data-i="night"></span></button></div>
     <button id="auto" aria-pressed="false" data-i="auto"></button>
   </section>
 </div>
 <div id="start">
   <section id="pick">
-    <h1><span lang="th">เชียงใหม่แห่งอนาคต</span> <small lang="en">Futuristic Chiang Mai</small></h1>
+    <h1 tabindex="-1"><span lang="th">เชียงใหม่แห่งอนาคต</span> <small lang="en">Futuristic Chiang Mai</small></h1>
     <p><span lang="th">เลือกภาษา</span> · <span lang="en">Choose your language</span></p>
     <div id="langs"><button data-lang="th" lang="th">ไทย</button><button data-lang="en" lang="en">English</button></div>
   </section>
   <section id="theme" hidden>
-    <h2 data-i="pickTheme"></h2>
+    <h2 tabindex="-1" data-i="pickTheme"></h2>
     <div id="themes"><button data-theme="city"><span data-i="city"></span><small data-i="citySub"></small></button><button data-theme="sea"><span data-i="under"></span><small data-i="underSub"></small></button></div>
     <button id="langBack" data-i="langBack"></button>
   </section>
   <section id="how" hidden>
-    <h2 data-i="how"></h2>
+    <h2 tabindex="-1" data-i="how"></h2>
     <ul id="steps"></ul>
+    <progress id="bar" max="100" value="0" data-label="loading"></progress>
     <div><button id="go" disabled></button><button id="goHand" data-i="goHand" disabled hidden></button><button id="back" data-i="back"></button></div>
   </section>
 </div>

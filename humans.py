@@ -558,9 +558,16 @@ def sheet(out, who, poses):
 # ---------- hand over ----------
 def pack():
     """folk.glb: bodies and hair with four bones per corner, their pictures, and the skin matrices of every movement."""
-    blob, views, acc, js = bytearray(), [], [], dict(asset=dict(version='2.0', extras={}), extensionsUsed=['EXT_texture_webp'], scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[], textures=[], images=[], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)])
+    blob, views, acc, js = bytearray(), [], [], dict(asset=dict(version='2.0', extras={}), extensionsUsed=['EXT_texture_webp', 'EXT_meshopt_compression'], extensionsRequired=['EXT_meshopt_compression'], scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[], textures=[], images=[], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)])
     def view(b): blob.extend(b'\0' * (-len(blob) % 4)); views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(b))); blob.extend(b); return len(views) - 1
-    def put(a, kind, norm=False, **k): a = np.ascontiguousarray(a); acc.append(dict(bufferView=view(a.tobytes()), componentType={'f4': 5126, 'i1': 5120, 'u1': 5121, 'u2': 5123, 'u4': 5125}[a.dtype.str[1:]], count=len(a) if kind != 'SCALAR' else a.size, type=kind, **({'normalized': True} if norm else {}), **k)); return len(acc) - 1
+    from io_scene_gltf2.io.exp.meshopt import MeshoptEncoder as enc
+    lib, full = dict(gltf_meshopt_extension='EXT_meshopt_compression'), [0]
+    def packed(a, tri):
+        """Numbers squeezed with Blender's own Meshopt encoder. The view names a second, empty buffer: where they would lie unpacked."""
+        b = (enc.encode_index_buffer(a, lib) if tri else enc.encode_attribute('_PLAIN', a, a.strides[0], lib))[0]; i = view(b); squeezed = views[i]
+        views[i] = dict(buffer=1, byteOffset=full[0], byteLength=a.nbytes, extensions=dict(EXT_meshopt_compression=dict(**squeezed, byteStride=a.itemsize if tri else a.strides[0], count=a.size if tri else len(a), mode='TRIANGLES' if tri else 'ATTRIBUTES')))
+        full[0] += a.nbytes + -a.nbytes % 4; return i
+    def put(a, kind, norm=False, **k): a = np.ascontiguousarray(a); tri = kind == 'SCALAR'; acc.append(dict(bufferView=packed(a, tri), componentType={'f4': 5126, 'i1': 5120, 'u1': 5121, 'u2': 5123, 'u4': 5125}[a.dtype.str[1:]], count=len(a) if kind != 'SCALAR' else a.size, type=kind, **({'normalized': True} if norm else {}), **k)); return len(acc) - 1
     def photo(k, n, size, q):
         im = bpy.data.images.load(f'{TMP}/folk{k}_{n}.png', check_existing=False); im.scale(size, size); s = bpy.context.scene.render.image_settings; f = f'{TMP}/{k}{n}.webp'
         s.file_format = 'WEBP'; s.color_mode = 'RGBA' if n == 'h' else 'RGB'; s.quality = q; im.file_format = 'WEBP'; im.save(filepath=f, quality=q)
@@ -572,11 +579,11 @@ def pack():
         for lod, tag in (('near', ''), ('far', 'Far')):
             prim = []
             for i, n in enumerate(('body', 'hair')):
-                g = lambda a: d[f'{lod}_{n}_{a}']; V = (g('V') @ C.T).astype('<f4'); N = np.clip(np.round(g('N') @ C.T * 127), -127, 127).astype('i1'); W = g('W'); J = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, J, 1); w = np.round(w / w.sum(1, keepdims=True) * 255); w[:, 0] += 255 - w.sum(1); U = g('U') * (1, -1) + (0, 1); pad = lambda a, t: np.c_[a, np.zeros(len(a))].astype(t)
+                g = lambda a: d[f'{lod}_{n}_{a}']; V = (np.round(g('V') @ C.T * 16384) / 16384).astype('<f4'); N = np.clip(np.round(g('N') @ C.T * 127), -127, 127).astype('i1'); W = g('W'); J = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, J, 1); w = np.round(w / w.sum(1, keepdims=True) * 255); w[:, 0] += 255 - w.sum(1); U = g('U') * (1, -1) + (0, 1); pad = lambda a, t: np.c_[a, np.zeros(len(a))].astype(t)
                 prim.append(dict(attributes=dict(POSITION=put(V, 'VEC3', min=V.min(0).tolist(), max=V.max(0).tolist()), NORMAL=put(pad(N, 'i1'), 'VEC4', True), TEXCOORD_0=put(np.round(np.clip(U, 0, 1) * 65535).astype('<u2'), 'VEC2', True), _BONE=put(J.astype('u1'), 'VEC4'), _WEIGHT=put(w.astype('u1'), 'VEC4', True), _DYE=put(pad(g('K') * 255, 'u1'), 'VEC4', True)), indices=put(g('F').ravel().astype('<u2' if len(V) < 65536 else '<u4'), 'SCALAR'), material=m0 + i))
             js['meshes'].append(dict(name=f'M_Folk{tag}{k}', primitives=prim)); js['nodes'].append(dict(name=f'M_Folk{tag}{k}', mesh=len(js['meshes']) - 1)); js['scenes'][0]['nodes'].append(len(js['nodes']) - 1)
-        M = d['M']; T = np.einsum('ij,abjk,kl->abil', C, M[..., :3, :3], R); q = np.concatenate([T, (M[..., :3, 3] @ C.T)[..., None]], -1); folk.append(dict(moves=put(q.reshape(-1, 4).astype('<f4'), 'VEC4'), stride=round(float(d['stride']), 3), dye=PEOPLE[k][11] not in ('batik', 'lace', 'keep', 'robe'), fem=PEOPLE[k][0] == 'f'))
-    js['asset']['extras'] = dict(folk=folk, bones=len(BONES), rows=[WALK, IDLE, WAI, SIT, RIDE]); js['accessors'], js['bufferViews'], js['buffers'] = acc, views, [dict(byteLength=len(blob) + -len(blob) % 4)]
+        M = d['M']; T = np.einsum('ij,abjk,kl->abil', C, M[..., :3, :3], R); q = np.concatenate([T, (M[..., :3, 3] @ C.T)[..., None]], -1); folk.append(dict(moves=put((np.round(q.reshape(-1, 4) * 65536) / 65536).astype('<f4'), 'VEC4'), stride=round(float(d['stride']), 3), dye=PEOPLE[k][11] not in ('batik', 'lace', 'keep', 'robe'), fem=PEOPLE[k][0] == 'f'))
+    js['asset']['extras'] = dict(folk=folk, bones=len(BONES), rows=[WALK, IDLE, WAI, SIT, RIDE]); js['accessors'], js['bufferViews'], js['buffers'] = acc, views, [dict(byteLength=len(blob) + -len(blob) % 4), dict(byteLength=full[0], extensions=dict(EXT_meshopt_compression=dict(fallback=True)))]
     j = json.dumps(js, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); blob.extend(b'\0' * (-len(blob) % 4)); f = os.path.join(HERE, 'web', 'assets', 'folk.glb')
     with open(f, 'wb') as o: o.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(blob)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(blob), b'BIN\0') + blob)
     sizes = json.load(open(os.path.join(HERE, 'web', 'assets', 'sizes.json'))); sizes['folk.glb'] = os.path.getsize(f); json.dump(sizes, open(os.path.join(HERE, 'web', 'assets', 'sizes.json'), 'w'))

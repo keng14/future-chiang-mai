@@ -33,18 +33,18 @@ export function seaFog() {
 }
 /** Dancing light on everything that faces up. */
 export const CAUSTICS = `{float up=clamp(inverseTransformDirection(normal,viewMatrix).y*.85+.15,0.,1.);vec2 q=(vW.xz-uSun.xz*vW.y/max(uSun.y,.35))*.085;
-  float a=texture2D(uNoise,q+uTime*vec2(.011,.006)).r,b=texture2D(uNoise,q.yx*1.13-uTime*vec2(.008,.012)+.4).r,c=pow(clamp(1.-abs(a-b)*5.5,0.,1.),6.);
-  totalEmissiveRadiance+=diffuseColor.rgb*uSunC*(c*.75-.06)*up*exp(-distance(vW,cameraPosition)*.012);}`;
+  float a=texture2D(uNoise,q+uTime*vec2(.005,.003)).r,b=texture2D(uNoise,q.yx*1.13-uTime*vec2(.004,.005)+.4).r,c=pow(clamp(1.-abs(a-b)*5.,0.,1.),3.5);
+  totalEmissiveRadiance+=diffuseColor.rgb*uSunC*c*.42*up*exp(-distance(vW,cameraPosition)*.012);}`;
 /** Green film on old walls, thickest on top faces. */
-export const ALGAE = `{float up=smoothstep(.1,.8,normalize(cross(dFdx(vW),dFdy(vW))).y),n=texture2D(uNoise,vec2(vW.x+vW.z*.8,vW.y+vW.z*.3)*.031).r;
+export const ALGAE = `{float up=smoothstep(.1,.8,normalize(cross(dFdx(vW),dFdy(vW))+vec3(0.,1e-9,0.)).y),n=texture2D(uNoise,vec2(vW.x+vW.z*.8,vW.y+vW.z*.3)*.031).r;
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.10,.05)+diffuseColor.rgb*.25,smoothstep(.44,.66,n+up*.09)*(.45+.35*up));}`;
 
 /** Living skin of the corals: a grain of polyps, darker hollows and undersides, pale growing tips. */
-export const POLYPS = `{vec2 q=vW.xz+vW.y*vec2(.7,-.6);float n=texture2D(uNoise,q*2.3).g,m=texture2D(uNoise,q*.55).r,up=normalize(cross(dFdx(vW),dFdy(vW))).y;
+export const POLYPS = `{vec2 q=vW.xz+vW.y*vec2(.7,-.6);float n=texture2D(uNoise,q*2.3).g,m=texture2D(uNoise,q*.55).r,up=normalize(cross(dFdx(vW),dFdy(vW))+vec3(0.,1e-9,0.)).y;
   diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.34))),diffuseColor.rgb,.82)*mix(.55,1.2,smoothstep(.32,.68,n))*mix(.75,1.2,m)*(.62+.42*up);}`;
 
 /** Colours of the water by day, at dusk and by night: far away, straight up, and the sunlight that gets down here. */
-const LOOK = { day: [0x0d7f97, 0x5fd3e0, 0xbdf3ee, 3.5], dusk: [0x0c4c66, 0x3f90a0, 0xffc79a, 2.2], night: [0x03182c, 0x0a3a58, 0x6fa8e0, .9] };
+const LOOK = { day: [0x0a6186, 0x62cfe6, 0xd2f4ee, 4.2], dusk: [0x0c4c66, 0x3f90a0, 0xffc79a, 2.2], night: [0x03182c, 0x0a3a58, 0x6fa8e0, .9] };
 export function seaLook(day, dusk) {
   const mix = i => new THREE.Color(LOOK.night[i]).lerp(new THREE.Color(LOOK.dusk[i]), dusk).lerp(new THREE.Color(LOOK.day[i]), day);
   return { far: mix(0), up: mix(1), sun: mix(2), power: lerp(lerp(LOOK.night[3], LOOK.dusk[3], dusk), LOOK.day[3], day) };
@@ -56,10 +56,12 @@ export function seaSky(U) {
     vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}',
     fragmentShader: `varying vec3 d;uniform float uTime;uniform sampler2D uNoise;uniform vec3 sunDir,far,up,sun;
       void main(){vec3 v=normalize(d);float y=max(v.y,0.),sd=max(dot(v,sunDir),0.);
-       vec3 c=mix(far,up,smoothstep(.12,.95,y)*.8);c*=mix(1.,.45,smoothstep(0.,-.6,v.y));
-       vec2 q=v.xz/(y+.08)*.55;q+=(texture2D(uNoise,q*.9+uTime*.004).rg-.5)*.25;float a=texture2D(uNoise,q*1.15+uTime*vec2(.006,.004)).r,b=texture2D(uNoise,q.yx*1.27-uTime*vec2(.005,.007)+.3).r,r=pow(clamp(1.-abs(a-b)*3.,0.,1.),2.4);
-       float s=smoothstep(.16,.62,y);c+=(sun*r*.24+up*(a-.5)*.5)*s;
-       c+=sun*(pow(sd,60.)*1.1+pow(sd,7.)*.35)*(.55+.6*r*s);
+       // the surface from below: a bright rippled window straight up, and outside it the surface only mirrors the dark water
+       vec2 q=v.xz/(y+.10),n=(texture2D(uNoise,q*.55+uTime*vec2(.0030,.0022)).rg-.5)*.55+(texture2D(uNoise,q.yx*vec2(1.3,.9)-uTime*vec2(.0046,.0036)+.3).gr-.5)*.55;
+       float s=smoothstep(.06,.45,y),w=smoothstep(.40,.95,y+dot(n,vec2(.8,.6))*.42*s),r=pow(clamp(1.-abs(n.x-n.y)*2.6,0.,1.),4.);
+       vec3 c=mix(far,far*.80+up*.10,s)*(1.+dot(n,vec2(.5,.7))*.45*s);c=mix(c,up*.72+sun*.05,w*.85);c+=(sun*.10+up*.12)*r*s*w;
+       c*=mix(1.,.45,smoothstep(0.,-.6,v.y));
+       c+=sun*(pow(sd,60.)*1.1+pow(sd,7.)*.30)*(.6+.5*r*s);
        gl_FragColor=vec4(c,1.);}`,
   });
 }
@@ -73,7 +75,7 @@ export function seaWater(scene, U, look, columns) {
   add(new THREE.Mesh(rays, glow(`attribute vec4 seed;uniform vec3 uSun;uniform float uTime;varying vec2 q;varying float a;
     void main(){vec3 s=normalize(vec3(uSun.x*.55,1.,uSun.z*.55));vec2 o=mod(seed.xy*190.-cameraPosition.xz,190.)-95.;vec3 c=vec3(cameraPosition.x+o.x,0.,cameraPosition.z+o.y);
      vec3 p=c+s*(position.y+.42)*120.,side=normalize(cross(s,cameraPosition-p));p+=side*position.x*seed.z*(1.4-position.y);q=vec2(position.x,position.y+.5);
-     float dc=length(o);a=smoothstep(8.,26.,dc)*smoothstep(95.,60.,dc)*(.45+.55*sin(uTime*.33+seed.w)*sin(uTime*.21+seed.w*2.));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+     float dc=length(o);a=smoothstep(8.,26.,dc)*smoothstep(95.,60.,dc)*(.62+.2*sin(uTime*.16+seed.w));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     `varying vec2 q;varying float a;uniform vec3 sun;uniform float power;void main(){float e=smoothstep(.5,.0,abs(q.x));gl_FragColor=vec4(sun*power*.030*e*e*max(a,0.)*smoothstep(0.,.55,q.y)*smoothstep(1.,.8,q.y),1.);}`)));
   const cloud = (n, seed, vs, fs) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(seeds(n, seed), 3)); return add(new THREE.Points(g, glow(vs, fs, { px: U.px }))); };
   const wrap = 'vec3 box(vec3 p,float s){return cameraPosition+mod(p*s-cameraPosition,s)-s*.5;}';
@@ -130,7 +132,7 @@ export function seaLife({ Fleet, curve, tick, riders, scene, get, tunnel, look }
   const low = curve([[-70, -14, 23], [20, -21, 21], [110, -24, 21], [176, -30, 27], [206, 6, 34], [196, 70, 40], [150, 128, 44], [60, 160, 46], [-40, 138, 44], [-98, 70, 36], [-104, 10, 28]].map(p => B(...p)), 400);
   const high = curve([[-160, -90, 68], [60, -120, 66], [200, -150, 70], [330, -190, 74], [450, -60, 80], [420, 120, 84], [330, 250, 88], [120, 330, 88], [-120, 280, 86], [-240, 90, 80]].map(p => B(...p)), 400);
   const NS = 13, subs = new Fleet(get('Submarine'), NS);
-  for (let i = 0; i < NS; i++) riders.sub.push({ path: i < 7 ? low : high, s: i < 7 ? i * low.len / 7 : (i - 7) * high.len / (NS - 7), v: i < 7 ? rnd(4.6, 5) : rnd(7, 10), pos: V(), yaw: 0, roll: 0 });
+  for (let i = 0; i < NS; i++) riders.sub.push({ path: i < 7 ? low : high, s: i < 7 ? i * low.len / 7 : (i - 7) * high.len / (NS - 7), v: i < 7 ? 4.8 : 8.5, pos: V(), yaw: 0, roll: 0 });
   // headlight beams share the submarines' places
   const g = new THREE.ConeGeometry(4.2, 26, 24, 1, true).rotateZ(Math.PI / 2).translate(17.2, -.6, 0);
   const cone = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { up: look.up, dark: look.dark },
