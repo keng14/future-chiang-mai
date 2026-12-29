@@ -44,8 +44,10 @@ const WORDS = {
       ['วัดกลางเมือง', 'เจดีย์ทองและวิหารล้านนา', 'เจดีย์ฐานย่อมุมหุ้มทอง ล้อมด้วยวิหารหลังคาซ้อนชั้นแบบล้านนา มีนาคเฝ้าบันไดและช่อฟ้าที่ปลายจั่ว'],
       ['เจดีย์อิฐ', 'เจดีย์อิฐโบราณ', 'ได้แรงบันดาลใจจากเจดีย์หลวง ซึ่งส่วนยอดพังทลายลงจากแผ่นดินไหวในอดีต จึงเห็นเป็นยอดหักอย่างทุกวันนี้'],
       ['ดาดฟ้า', 'ระเบียงลอยฟ้า', 'สวนดาดฟ้ามองเห็นเมืองเก่าทั้งเมือง หอคอยสวนแนวตั้ง และเจดีย์บนดอย'],
-      ['เข้าวิหาร', 'วิหารและพระประธาน', 'ถอดรองเท้าก่อนขึ้นบันได เดินเข้าไปด้านในสุดเพื่อไหว้พระประธาน']],
-    boat: 'เรือ', tuk: 'รถตุ๊กตุ๊ก', train: 'รถไฟฟ้า', taxi: 'แท็กซี่อากาศ',
+      ['เข้าวิหาร', 'วิหารและพระประธาน', 'ถอดรองเท้าก่อนขึ้นบันได เดินเข้าไปด้านในสุดเพื่อไหว้พระประธาน'],
+      ['ดอยสุเทพ', 'วัดบนดอย', 'เจดีย์ทองบนลานหินกว้าง ได้แรงบันดาลใจจากพระธาตุดอยสุเทพ มีบันไดนาคทอดยาวจากลานวัดลงไปถึงตัวเมือง'],
+      ['วิวจากดอย', 'มองเมืองจากบนดอย', 'มองจากเหนือบันไดนาคหน้าลานวัด เห็นเมืองเก่า หอคอยสวนแนวตั้ง และย่านเมืองรอบนอก']],
+    boat: 'เรือ', tuk: 'รถตุ๊กตุ๊ก', red: 'รถสี่ล้อแดง', tram: 'รถราง', train: 'รถไฟฟ้า', taxi: 'แท็กซี่อากาศ',
     sea: {
       title: 'เชียงใหม่โลกใต้น้ำ', view: 'เมืองใต้น้ำสามมิติ ลากเพื่อมองรอบ ๆ', lantern: 'เป่าฟองอากาศ', fly: 'ว่ายน้ำ', go: 'ดำลงสู่เมือง', build: 'กำลังสร้างเมืองใต้น้ำ…', goHand: 'ดำลงด้วยท่ามือ', sub: 'เรือดำน้ำ',
       keys: 'W A S D เดิน · ลากเมาส์มองรอบ · F ว่ายน้ำ · Shift เร็วขึ้น · E โต้ตอบ',
@@ -56,7 +58,9 @@ const WORDS = {
         ['สะพานเก่า', 'สะพานเก่าและคลอง', 'สะพานปูนลูกกรงโค้งข้ามคลองลึก ฝูงปลาชอบว่ายลอดใต้สะพาน ลองว่ายลงไปดูใกล้ ๆ ได้'],
         ['สวนปะการัง', 'โดมสวนปะการัง', 'โดมแก้วเลี้ยงปะการังและต้นไม้ไว้ข้างใน เพื่อนำไปปลูกคืนรอบเมืองเก่า'],
         ['เจดีย์ทอง', 'เจดีย์ทองใต้น้ำ', 'เจดีย์หุ้มทองและวิหารล้านนายังส่องแสงอยู่กลางเมืองเก่า มีเต่าและกระเบนว่ายวนอยู่ด้านบน'],
-        ['มุมสูง', 'เหนือหลังคาเมือง', 'มองเห็นทั้งวัด คลอง อุโมงค์แก้ว และหอคอยคู่ในครั้งเดียว']],
+        ['มุมสูง', 'เหนือหลังคาเมือง', 'มองเห็นทั้งวัด คลอง อุโมงค์แก้ว และหอคอยคู่ในครั้งเดียว'],
+        ['ดอยสุเทพ', 'วัดบนดอยใต้น้ำ', 'เจดีย์ทองบนยอดดอย ได้แรงบันดาลใจจากพระธาตุดอยสุเทพ วันนี้มีสาหร่ายสูงขึ้นแทรกแนวต้นไม้'],
+        ['วิวจากดอย', 'มองเมืองจากบนดอย', 'ลอยตัวเหนือบันไดนาค มองเห็นแสงไฟของเมืองใต้น้ำเบื้องล่าง']],
       hello: ['ยินดีต้อนรับสู่เมืองใต้น้ำ', 'ลองนั่งเรือดำน้ำดูสิ', 'เมื่อกี้เห็นกระเบนตัวใหญ่ว่ายผ่านไป', 'ว่ายออกไปดูเจดีย์หรือยัง', 'ตอนกลางคืนไฟในเมืองสวยมาก'],
     },
     him: 'สวัสดีครับ', her: 'สวัสดีค่ะ', hello: ['ยินดีต้อนรับสู่เมืองของเรา', 'ลองนั่งเรือรอบคูเมืองดูสิ', 'ข้าวซอยร้านนั้นอร่อยนะ', 'ขึ้นไปดูวิวบนดาดฟ้าหรือยัง', 'คืนนี้โคมสวยมาก'],
@@ -84,8 +88,10 @@ const WORDS = {
       ['Temple', 'Golden chedi and Lanna halls', 'A gilded chedi among halls with tiered Lanna roofs. Nagas guard the stairs and finials crown each gable.'],
       ['Brick chedi', 'Ancient brick chedi', 'Inspired by Chedi Luang, which lost its spire in an earthquake long ago and still stands broken today.'],
       ['Rooftop', 'Sky terrace', 'A roof garden looking over the whole old town, the garden towers and the temple on the hill.'],
-      ['Prayer hall', 'Prayer hall and Buddha', 'Take off your shoes before the stairs, then walk to the far end to pay respect to the Buddha.']],
-    boat: 'boat', tuk: 'tuk-tuk', train: 'monorail', taxi: 'air taxi',
+      ['Prayer hall', 'Prayer hall and Buddha', 'Take off your shoes before the stairs, then walk to the far end to pay respect to the Buddha.'],
+      ['Doi Suthep', 'The temple on the hill', 'A golden chedi on a wide stone court, inspired by Wat Phra That Doi Suthep. A long serpent stair runs from the court down to the city.'],
+      ['Hill view', 'The city from the hill', 'From above the serpent stair in front of the temple court, look over the old town, the garden towers and the districts around them.']],
+    boat: 'boat', tuk: 'tuk-tuk', red: 'red songthaew', tram: 'city tram', train: 'monorail', taxi: 'air taxi',
     sea: {
       title: 'Underwater World Chiang Mai', view: '3D underwater city, drag to look around', lantern: 'Blow bubbles', fly: 'Swim', go: 'Dive in', build: 'Building the underwater city…', goHand: 'Dive in with hand control', sub: 'submarine',
       keys: 'W A S D walk · drag to look · F swim · Shift faster · E interact',
@@ -96,7 +102,9 @@ const WORDS = {
         ['Old bridge', 'The old bridge and canal', 'A curved bridge with stone railings over the deep canal. Fish like to pass underneath. Swim down for a closer look.'],
         ['Coral garden', 'The coral garden dome', 'Glass domes raise coral and trees that are planted back around the old town.'],
         ['Golden chedi', 'The underwater chedi', 'The gilded chedi and Lanna halls still glow in the old town, with turtles and rays circling above.'],
-        ['High view', 'Above the roofs', 'See the temples, the canal, the glass tunnel and the twin towers all at once.']],
+        ['High view', 'Above the roofs', 'See the temples, the canal, the glass tunnel and the twin towers all at once.'],
+        ['Doi Suthep', 'The sunken hill temple', 'A golden chedi on the hilltop, inspired by Wat Phra That Doi Suthep. Tall weed now grows among the trees.'],
+        ['Hill view', 'The city from the hill', 'Float above the serpent stair and look down on the lights of the underwater city.']],
       hello: ['Welcome to the underwater city', 'You should try a submarine ride', 'A huge manta ray just swam past', 'Have you swum out to the chedi?', 'The city lights are lovely at night'],
     },
     him: 'Sawasdee khrap!', her: 'Sawasdee kha!', hello: ['Welcome to our city', 'Try a boat ride around the moat', 'The khao soi over there is great', 'Have you seen the view from the rooftop?', 'The lanterns are lovely tonight'],
@@ -224,7 +232,7 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0x445533, 1);
 scene.add(hemi);
 
 // ---------- shared shader uniforms ----------
-const GLOW = { x: -160, z: -260, w: 460, h: 330 };       // ground area covered by the lamp-light map
+const GLOW = { x: -160, z: -510, w: 460, h: 580 };       // ground area covered by the lamp-light map, up to the temple hill
 const mirror = { rt: new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), cam: new THREE.PerspectiveCamera(), on: true };
 const U = {
   uSoft: { value: 1 },
@@ -269,6 +277,11 @@ const FOLK = (walk, idle, wai, sit, ride, bones) => `attribute vec2 aPhase;attri
 /** No lawn is one green: sun-dried stretches, lusher hollows, worn spots. The ground and the blades on it share this tint. */
 const LAWN = `vec3 lawn(vec2 p){float a=texture2D(uNoise,p*.011+.2).r,b=texture2D(uNoise,p*.047).r,c=texture2D(uNoise,p*.23+.6).r;
   vec3 t=mix(vec3(.80,.90,.86),vec3(1.34,1.14,.80),smoothstep(.38,.70,a*.6+b*.4))*mix(.74,1.16,b*.5+c*.5);return mix(t,vec3(1.30,.92,.74),smoothstep(.60,.78,c*.6+b*.4)*.55);}`;
+/** A mountain is many woods: dry teak low down, evergreen in the hollows and near the top, pale new growth, and red earth where it is too steep to hold on. */
+const FOREST = `{vec2 p=vW.xz;float a=texture2D(uNoise,p*.0016+.3).r,b=texture2D(uNoise,p*.0067).r,c=texture2D(uNoise,p*.031+.6).r,k=a*.55+b*.45;
+  vec3 t=mix(vec3(1.42,1.16,.66),vec3(.62,.84,.70),smoothstep(.36,.62,k+vW.y*.0007-.04));t=mix(t,vec3(1.25,1.45,.72),smoothstep(.58,.72,c*.6+b*.4)*.5);diffuseColor.rgb*=t*(.72+.56*c);
+  float up=normalize(inverseTransformDirection(normalize(vNormal),viewMatrix)).y;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.115,.075)*(.6+.8*c),smoothstep(.62,.46,up)*smoothstep(.46,.62,c*.5+b*.5)*.55);
+  float q=distance(vW,cameraPosition),f=texture2D(uNoise,p*.19).r,g=texture2D(uNoise,p*.9+.4).g;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.085,.034)*(.45+1.1*f)*(.55+.9*g)*mix(vec3(1.),vec3(1.5,1.1,.75),smoothstep(.5,.7,c)),smoothstep(260.,60.,q)*.85);}`;
 /** Adds lamp light, world-space grime, wet reflections and vertex motion to a glTF material. */
 function patch(m, o = {}) {
   const wet = o.wet || 0, grime = o.grime || 0;
@@ -280,7 +293,7 @@ function patch(m, o = {}) {
       .replace('#include <uv_vertex>', '#include <uv_vertex>' + (o.folk ? '\npose();' : ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + (o.folk ? '\nobjectNormal=mat3(gBone)*objectNormal;' : ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>' + (o.folk ? '\ntransformed=(gBone*vec4(transformed,1.)).xyz;' : ''))
-      .replace('#include <uv_vertex>', '#include <uv_vertex>' + (o.scroll ? `\nvMapUv.y+=uTime*${o.scroll.toFixed(3)};` : ''))
+      .replace('#include <uv_vertex>', '#include <uv_vertex>' + (o.falls ? '\nvMapUv.y-=mod(uTime*.34,1.);' : ''))
       .replace('#include <project_vertex>', `
         ${o.foliage ? 'vAo=vColor.g;' : ''}${o.fabric ? 'vL=position;' : ''}
         vec4 wp=vec4(transformed,1.);
@@ -316,6 +329,8 @@ function patch(m, o = {}) {
           float near=smoothstep(26.,3.,distance(vW,cameraPosition));if(near>0.)diffuseColor.rgb*=1.+near*((texture2D(uNoise,gp*.83).g-.5)*.42+(texture2D(uNoise,gp*3.1).g-.5)*.34);}` : ''}
         ${o.fabric ? 'vec2 cl=vec2(vL.x+vL.z*.83,vL.y+vL.z*.31);float wear=texture2D(uNoise,cl*.43).r,crease=texture2D(uNoise,cl*vec2(1.9,.7)).g,weave=texture2D(uNoise,cl*13.).g,seen=smoothstep(14.,2.,distance(vW,cameraPosition));diffuseColor.rgb*=.80+.34*wear+.16*(crease-.5)+.30*seen*(weave-.5);' : ''}
         ${o.lawn ? 'diffuseColor.rgb*=lawn(vW.xz);' : ''}
+        ${o.falls ? '{vec4 f=texture2D(map,vec2(vMapUv.x*1.9+.37,vMapUv.y*.5+.21));diffuseColor.rgb=max(diffuseColor.rgb,f.rgb);diffuseColor.a=min(diffuseColor.a*.85+f.a*.75+.12,.97);}' : ''}
+        ${o.forest ? FOREST : ''}
         ${SEA && grime && !o.leaf ? ALGAE : ''}
         ${o.polyps ? POLYPS : ''}
         ${wet ? `{float p=texture2D(uNoise,vW.xz*.021+.13).r;gWet=smoothstep(.55,.66,p-.045*(1.-uNight))*${wet.toFixed(2)};diffuseColor.rgb*=1.-.5*gWet;}` : ''}`)
@@ -326,6 +341,7 @@ function patch(m, o = {}) {
       .replace('#include <alphatest_fragment>', (o.foliage ? `{vec2 dx=dFdx(vMapUv)*512.,dy=dFdy(vMapUv)*512.;diffuseColor.a*=1.+.28*max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));}\n` : '') + '#include <alphatest_fragment>')      // keeps far leaves from thinning out
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${o.foliage ? 'normal=normalize(vNormal+1e-6);' : ''}
+        ${o.forest ? 'normal=normalize(mix(normal,normalize(vNormal),smoothstep(420.,120.,distance(vW,cameraPosition))*.85));' : ''}
         ${o.fabric ? 'normal=normalize(normal+vec3(texture2D(uNoise,cl*vec2(1.9,.7)).rg-.5,0.)*.12*smoothstep(1.4,1.8,vL.y)+vec3(texture2D(uNoise,cl*17.).gr-.5,0.)*.22*seen);' : ''}
         ${o.polyps ? `{vec2 q=(vW.xz+vW.y*vec2(.7,-.6))*2.3;vec2 f=texture2D(uNoise,q).rg-.5,w=texture2D(uNoise,q*3.7).gr-.5;normal=normalize(normal+(vec3(f,0.)*.9+vec3(w,0.)*.7)*exp(-distance(vW,cameraPosition)*.05));}` : ''}
         ${o.ripples ? `{vec2 q=vW.xz+(texture2D(uNoise,vW.xz*.06).rg-.5)*2.6;float s=cos(dot(q,vec2(5.2,8.4)))*.30*exp(-distance(vW,cameraPosition)*.045);normal=normalize(normal+(viewMatrix*vec4(s*.53,0.,s*.85,0.)).xyz);diffuseColor.rgb*=1.+s*.55;}` : ''}
@@ -334,13 +350,14 @@ function patch(m, o = {}) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         ${SEA && !o.folk && !o.glass ? CAUSTICS : ''}
         ${o.folk ? SEA ? FILL : RIM : ''}
+        ${o.lit ? '{vec3 un=inverseTransformDirection(normal,viewMatrix);totalEmissiveRadiance*=.34+.55*max(-un.y,0.)+.62*un.x*un.x*(1.-abs(un.y));}' : ''}      // floodlit from below, so ledges and faces differ
         ${o.fabric ? 'totalEmissiveRadiance+=diffuseColor.rgb*uSunC*.10*max(0.,-dot(inverseTransformDirection(normal,viewMatrix),uSun))*smoothstep(1.7,1.9,vL.y);' : ''}
         ${o.foliage ? `{float back=pow(max(dot(normalize(vW-cameraPosition),uSun),0.),3.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,1.2,.30)*uSunC*(.012+.11*back)*vAo;}` : ''}
         ${o.noGlow ? '' : `{vec2 g=(vW.xz-vec2(${GLOW.x}.,${GLOW.z}.))/vec2(${GLOW.w}.,${GLOW.h}.);
-          if(g.x>0.&&g.x<1.&&g.y>0.&&g.y<1.){vec3 gl=texture2D(uGlow,g).rgb;      // light comes from where the map gets brighter, so faces turned away stay dark
+          if(g.x>0.&&g.x<1.&&g.y>0.&&g.y<1.){vec4 gh=texture2D(uGlow,g);vec3 gl=gh.rgb;      // light comes from where the map gets brighter, so faces turned away stay dark
             vec2 gd=vec2(texture2D(uGlow,g+vec2(1.5/${GLOW.w}.,0.)).r-gl.r,texture2D(uGlow,g+vec2(0.,1.5/${GLOW.h}.)).r-gl.r)*3./(gl.r+.02);
             gl*=.30+1.05*max(dot(inverseTransformDirection(normal,viewMatrix),normalize(vec3(gd.x,.55,gd.y))),0.);
-            totalEmissiveRadiance+=diffuseColor.rgb*gl/(1.+.45*gl.r)*exp(-max(vW.y-1.5,0.)*.2)*uNight;}}`}`)
+            totalEmissiveRadiance+=diffuseColor.rgb*gl/(1.+.45*gl.r)*exp(-max(vW.y-gh.a-1.5,0.)*.2)*uNight;}}`}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         ${SEA && o.folk ? '{vec3 l=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,.004);reflectedLight.directDiffuse=diffuseColor.rgb*mix(l,dot(l,vec3(.3,.5,.2))*vec3(1.12,1.,.86),.75);reflectedLight.indirectDiffuse=vec3(0.);}' : ''}
         if(inHall()>.5){vec2 hq=hallAt();float open=.20+.55*smoothstep(-uHallS.y+9.,-uHallS.y,hq.y);reflectedLight.indirectDiffuse*=open;reflectedLight.indirectSpecular*=max(open,.45)*vec3(1.,.85,.68);
@@ -402,7 +419,8 @@ function setup(m) {
   const n = m.name.replace(/\.\d+$/, ''), o = {};
   if (/^leaf|^palm|flower|orchid|pinkbloom/.test(n)) o.wind = .07;
   if (/^tung|^f_e0b020/.test(n)) o.flag = 1;
-  if (n === 'fall') o.scroll = .16;
+  if (n === 'fall') { o.falls = 1; m.depthWrite = false; }
+  if (n === 'forest') { o.forest = 1; m.envMapIntensity = .5; }
   if (n === 'water') o.water = 1;
   if (n === 'road' && !SEA) o.wet = .95;
   if (n === 'paving' && !SEA) o.wet = .7;
@@ -418,6 +436,7 @@ function setup(m) {
   if (n === 'matte') o.fabric = 1;      // cloth and other dull things: worn, creased, and awnings (the only ones above 1.7 m) let some sun through
   if (GRIME[n]) o.grime = GRIME[n];
   if (n === 'grass') o.lawn = 1;
+  if (n === 'goldlit') o.lit = 1;
   if (m.map || m.normalMap) { if (ROOMS[n]) o.cell = ROOMS[n]; else if (MIXED[n]) o.mixed = MIXED[n]; }
   if (/^lan_|bulb|warm|spark|headlight/.test(n)) o.noGlow = 1;
   if (/^win_|solar|canopy|^p_|gold/.test(n)) m.envMapIntensity = 1.7;     // glass, paint and gold mirror the sky
@@ -592,7 +611,7 @@ function units(root, fn) {
   root.traverse(o => { if (o.isMesh && (o.parent === root || !o.parent.isGroup || o.parent.children[0] === o)) { const g = o.parent !== root && o.parent.isGroup; fn(g ? o.parent.children.filter(c => c.isMesh) : [o], g ? o.parent.name : o.name); } });
 }
 
-const NOCOLLIDE = /^(Tree_|Palm|HillForest|Coral|Kelp|HangingGreen|Rubble|CityTrees|CityFabric|Mountains|Sign_|Tung|LightStrings|Lotus)/;
+const NOCOLLIDE = /^(Tree_|Palm|HillTree|Coral|Kelp|HangingGreen|Rubble|CityTrees|CityFabric|Mountains|Sign_|Tung|LightStrings|Lotus)/;
 let bvh, lawn;      // lawn: which collision triangles are grass
 const vendors = [], falls = [];
 const distant = [], CELL = 200, cellOf = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
@@ -620,10 +639,11 @@ function split(g) {
 /** Repeated meshes become instances, one-off meshes are merged by material, and solid ones feed the collision tree. */
 function batch(roots) {
   if (SEA) {      // no water surface at the bottom of the sea: silt fills the moat and the ponds
-    let sand; const pools = [];
-    for (const r of roots) r.traverse(o => { if (o.isMesh) { if (o.material.name === 'sand') sand = o.material; else if (o.material.name === 'water') pools.push(o); } });
+    let sand; const pools = [], air = [];
+    for (const r of roots) r.traverse(o => { if (o.isMesh) { if (o.material.name === 'sand') sand = o.material; else if (o.material.name === 'water') pools.push(o); else if (o.material.name === 'fall') air.push(o); } });
     if (!sand) throw Error('no sand in sea.glb');
     for (const o of pools) o.material = sand;
+    for (const o of air) o.removeFromParent();      // nothing falls through water
   }
   const inst = new Map(), solid = [];
   for (const root of roots) {
@@ -632,11 +652,11 @@ function batch(roots) {
       if (!NOCOLLIDE.test(name)) solid.push(...meshes.filter(o => !/^leaf|spark|bulb|flower|orchid|pinkbloom|^palm|fall|water|signtext|^drift|^tin/.test(o.material.name)));
       for (const o of meshes) if (o.material.name === 'fall') falls.push(new THREE.Box3().setFromObject(o).getCenter(V()));
       const kind = /^ParkedScooter/.test(name) ? 'cars' : '';
-      for (const p of parts(meshes)) (inst.get(p.g.uuid) || inst.set(p.g.uuid, { ...p, kind, list: [] }).get(p.g.uuid)).list.push(meshes[0]);
+      for (const p of parts(meshes)) (inst.get(p.g.uuid) || inst.set(p.g.uuid, { ...p, kind, seen: /^HillTree/.test(name), list: [] }).get(p.g.uuid)).list.push(meshes[0]);
     });
   }
   const single = new Map();
-  for (const { g, m, kind, list } of inst.values()) {
+  for (const { g, m, kind, seen, list } of inst.values()) {
     if (list.length < 3) {
       for (const o of list) for (const c of split(g.clone().applyMatrix4(o.matrixWorld))) {
         const k = m.uuid + kind + c.cell; (single.get(k) || single.set(k, { m, kind, gs: [] }).get(k)).gs.push(c.g);
@@ -649,7 +669,7 @@ function batch(roots) {
         part.forEach((o, i) => im.setMatrixAt(i, o.matrixWorld));
         im.computeBoundingSphere();
         g.computeBoundingSphere();
-        if (g.boundingSphere.radius < 9) im.userData.far = g.boundingSphere.radius < 4 ? SEA && g.boundingSphere.radius < 1.7 ? 65 : 130 : 420;      // small things vanish into the haze
+        if (g.boundingSphere.radius < 9 && !seen) im.userData.far = g.boundingSphere.radius < 4 ? SEA && g.boundingSphere.radius < 1.7 ? 65 : 130 : 420;      // small things vanish into the haze
         finish(im, kind);
       }
     }
@@ -671,8 +691,9 @@ function batch(roots) {
     const p = o.geometry.attributes.position, ix = o.geometry.index;
     for (let i = 0; i < ix.count; i += 3) {
       for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, ix.getX(i + k)).applyMatrix4(o.matrixWorld);
-      if (Math.min(v[0].x, v[1].x, v[2].x) > 420 || Math.max(v[0].x, v[1].x, v[2].x) < -260 || Math.min(v[0].z, v[1].z, v[2].z) > 160 || Math.max(v[0].z, v[1].z, v[2].z) < -330) continue;
-      if (Math.min(v[0].y, v[1].y, v[2].y) > 64) continue;
+      const hill = Math.max(v[0].z, v[1].z, v[2].z) < -285;
+      if (Math.min(v[0].x, v[1].x, v[2].x) > 420 || Math.max(v[0].x, v[1].x, v[2].x) < -260 || Math.min(v[0].z, v[1].z, v[2].z) > 160 || Math.max(v[0].z, v[1].z, v[2].z) < -505) continue;
+      if (Math.min(v[0].y, v[1].y, v[2].y) > (hill ? 78 : 64)) continue;
       for (const q of v) tri.push(q.x, q.y, q.z);
       green.push(o.material.name === 'grass');
     }
@@ -728,21 +749,32 @@ function grow() {
 }
 
 function glowMap(lights) {
-  const w = 460, h = 330, a = new Float32Array(w * h * 4);
+  const { w, h } = GLOW, a = new Float32Array(w * h * 4);      // the fourth number is the height the lamps stand on
   for (const [x, y, z, watt, r, g, b] of lights) {
-    if (y > 20) continue;
-    const cx = (x - GLOW.x) / GLOW.w * w, cy = (z - GLOW.z) / GLOW.h * h, R = 34;
+    if (y > 20 && z > -285) continue;
+    const cx = (x - GLOW.x) / GLOW.w * w, cy = (z - GLOW.z) / GLOW.h * h, R = 34, power = watt > 9000 && z < -285 ? watt * .3 : watt;
     for (let j = Math.max(0, cy - R | 0); j < Math.min(h, cy + R); j++) for (let i = Math.max(0, cx - R | 0); i < Math.min(w, cx + R); i++) {
-      const d2 = (i - cx) ** 2 + (j - cy) ** 2, f = Math.max(0, 1 - d2 / R / R) ** 2 * watt / (48 * (d2 + 9)), k = (j * w + i) * 4;
-      a[k] += r * f; a[k + 1] += g * f; a[k + 2] += b * f;
+      const d2 = (i - cx) ** 2 + (j - cy) ** 2, f = Math.max(0, 1 - d2 / R / R) ** 2 * power / (48 * (d2 + 9)), k = (j * w + i) * 4;
+      a[k] += r * f; a[k + 1] += g * f; a[k + 2] += b * f; if (z < -285 && f > 0) a[k + 3] = Math.max(a[k + 3], y - 3.5);
     }
   }
   const half = new Uint16Array(a.length);
-  for (let i = 0; i < a.length; i++) half[i] = THREE.DataUtils.toHalfFloat(i % 4 === 3 ? 1 : Math.min(a[i], 5));
+  for (let i = 0; i < a.length; i++) half[i] = THREE.DataUtils.toHalfFloat(i % 4 === 3 ? a[i] : Math.min(a[i], 5));
   const t = new THREE.DataTexture(half, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
   t.minFilter = t.magFilter = THREE.LinearFilter;
   t.needsUpdate = true;
   U.uGlow.value = t;
+}
+
+/** Mist where the waterfalls hit their basins. */
+function spray(feet) {
+  const n = 90, at = [], dice = [], g = new THREE.BufferGeometry();
+  for (const f of feet) for (let i = 0; i < n; i++) { at.push(...f); dice.push(rnd(-1, 1), Math.random(), rnd(-1, 1)); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('dice', new THREE.Float32BufferAttribute(dice, 3));
+  scene.add(new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uSunC: U.uSunC, px: U.px },
+    vertexShader: `uniform float uTime,px;attribute vec3 dice;varying float a;void main(){float l=fract(uTime*(.32+.2*fract(dice.y*7.))+dice.y);
+      vec4 q=modelViewMatrix*vec4(position+vec3(dice.x*(1.8+l*2.6),.3+l*(1.2+2.6*fract(dice.y*13.)),dice.z*(1.2+l*2.6)),1.);a=smoothstep(0.,.15,l)*(1.-l);gl_Position=projectionMatrix*q;gl_PointSize=min(px*(.9+2.2*l)/-q.z,220.);}`,
+    fragmentShader: `uniform vec3 uSunC;varying float a;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(uSunC*.16+vec3(.07,.08,.10),a*.20*pow(max(1.-r,0.),1.5));}` })));
 }
 
 // ---------- moving things ----------
@@ -825,7 +857,7 @@ const DYES = [[.86, .85, .80], [.10, .16, .30], [.42, .07, .07], [.12, .26, .16]
 const oneOf = a => a[Math.floor(Math.random() * a.length)];
 const FEMALE = new Set(), MONK = 12;      // as in humans.py: 0 to 11 stroll, 12 is a monk, 13 and 14 sell
 const player = { pos: V(56, 1, 27.5), vy: 0, yaw: -1.25, pitch: .06, fly: false, ride: null, ground: true };
-const near = { cars: [] }, tick = [], riders = { boat: [], tuk: [], train: [], taxi: [], sub: [] }, walkers = [];
+const near = { cars: [] }, tick = [], riders = { boat: [], tuk: [], red: [], tram: [], train: [], taxi: [], sub: [] }, walkers = [];
 let releaseLantern, seaPaths;
 
 function buildMovers(src, data, sea, seaData, guests) {
@@ -856,7 +888,7 @@ function buildMovers(src, data, sea, seaData, guests) {
     if (goods >= 0) vendors.push(Object.assign(w, { goods }));
   }
   /** The crew of n vehicles of one kind. */
-  const crew = (name, fleet, n) => { for (let i = 0; i < n; i++) for (const [x, y, z, v, state] of data.riders[name]) cast.push(person(v, { state, on: [fleet, i], seat: new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(x, y, z) })); };
+  const crew = (name, fleet, n) => { for (let i = 0; i < n; i++) for (const [x, y, z, v, state, turn = 0] of data.riders[name]) cast.push(person(v, { state, on: [fleet, i], seat: new THREE.Matrix4().makeRotationY(turn - Math.PI / 2).setPosition(x, y, z) })); };
   const makeFolk = () => count.map((n, v) => n && ['Folk', 'FolkFar'].map((k, far) => new Fleet(guests.scene.getObjectByName('M_' + k + v), n, { folk: guests.list[v], rows: guests.rows, layer: far, kind: 'people' })));
   let folk;
   guests.list.forEach((g, v) => g.fem && FEMALE.add(v));
@@ -938,11 +970,12 @@ function buildMovers(src, data, sea, seaData, guests) {
   }
 
   // road traffic: keeps its distance, obeys the two junction lights, and stops for the visitor
-  const kinds = ['Car0', 'Car1', 'Car2', 'Car3', 'Car4', 'TukTuk', 'ScooterA', 'ScooterB'], LEN = [5, 5, 5, 5, 5, 4.2, 2.4, 2.4];
+  const kinds = ['Car0', 'Car1', 'Car2', 'Car3', 'Car4', 'TukTuk', 'ScooterA', 'ScooterB', 'Songthaew', 'Tram'], LEN = [5, 5, 5, 5, 5, 4.2, 2.4, 2.4, 5.6, 8];
   const road = [];
   const addLane = (a, b, stops, ew, n) => {
     const path = new Path([a, b]), cars = [];
-    for (let i = 0; i < n; i++) cars.push({ path, s: (i + rnd(.1, .6)) * path.len / n, v: 8, k: Math.random() < .45 ? Math.floor(rnd(0, 5)) : Math.floor(rnd(5, 8)), top: rnd(8, 12), pos: V(), yaw: 0 });
+    for (let i = 0; i < n; i++) cars.push({ path, s: ew && i % 15 === 7 ? 340 + i * 9 : (i + rnd(.1, .6)) * path.len / n, v: 8, top: i % 15 === 7 ? 7.5 : rnd(8, 12),
+      k: i % 15 === 7 ? 9 : i % 5 === 2 ? 8 : Math.random() < .45 ? Math.floor(rnd(0, 5)) : Math.floor(rnd(5, 8)), pos: V(), yaw: 0 });
     road.push({ path, cars, stops, ew });
   };
   addLane(B(-420, -26.5), B(540, -26.5), [-128 + 420 - 10, 253 + 420 - 10], true, 30);
@@ -952,10 +985,10 @@ function buildMovers(src, data, sea, seaData, guests) {
     addLane(B(x - 2.5, -240), B(x - 2.5, 440), [240 - 29 - 9], false, 14);
     addLane(B(x + 2.5, 440), B(x + 2.5, -240), [440 + 29 - 9], false, 14);
   }
-  const kc = Array(8).fill(0);
-  road.forEach(l => l.cars.forEach(c => { near.cars.push(c); c.kind = c.k === 5 ? 'tuk' : c.k > 5 ? 'scooter' : 'car'; c.i = kc[c.k]++; if (c.k === 5 && l.ew) riders.tuk.push(c); }));
+  const kc = Array(10).fill(0), byKind = { 5: riders.tuk, 8: riders.red, 9: riders.tram };
+  road.forEach(l => l.cars.forEach(c => { near.cars.push(c); c.kind = c.k === 5 ? 'tuk' : c.k === 6 || c.k === 7 ? 'scooter' : 'car'; c.i = kc[c.k]++; if (l.ew) byKind[c.k]?.push(c); }));
   const cars = kinds.map((k, i) => kc[i] && new Fleet(get(k), kc[i], { kind: 'cars' }));
-  ['TukTuk', 'Scooter', 'ScooterRed'].forEach((n, i) => crew(n, cars[5 + i], kc[5 + i]));
+  ['TukTuk', 'Scooter', 'ScooterRed', 'Songthaew', 'Tram'].forEach((n, i) => crew(n, cars[5 + i], kc[5 + i]));
   const under = new Decals(100), beams = new Decals(100, true), turning = [];
   tick.push((dt, t) => {
     const ph = t % 26, go = ew => ew ? ph < 14 : ph > 16 && ph < 24;
@@ -968,13 +1001,17 @@ function buildMovers(src, data, sea, seaData, guests) {
         if (!go(l.ew)) for (const s of l.stops) if (s > c.s - .5) gap = Math.min(gap, s - c.s);
         if (!player.ride && !player.fly && player.pos.y < 3) {
           const dx = player.pos.x - c.pos.x, dz = player.pos.z - c.pos.z, d = l.path.p[1].clone().sub(l.path.p[0]).normalize(), along = dx * d.x + dz * d.z;
-          if (along > 0 && along < 16 && Math.abs(dx * d.z - dz * d.x) < 1.7) gap = Math.min(gap, along - 4.2);
+          if (along > 0 && along < 16 && Math.abs(dx * d.z - dz * d.x) < 1.7) gap = Math.min(gap, along - LEN[c.k] / 2 - 1.7);
+        }
+        // trams, and the ride the visitor is on, stay on the stretch along the old town: they turn around at each end once the other lane is clear
+        if ((c.k === 9 || c === player.ride?.r) && l.back !== undefined && !c.turn && c.s > l.turnAt - 8 && c.s < l.turnAt + 6) {
+          if (road[l.back].cars.some(o => Math.abs(o.pos.x - c.pos.x) < 13)) gap = Math.min(gap, l.turnAt + 4 - c.s);
+          else if (c.s > l.turnAt) turning.push([l, c]);
         }
         const want = Math.min(c.top, Math.max(0, gap) * .9);
         c.v += clamp(want - c.v, -14 * dt, 3 * dt);
         if (gap < .3) c.v = 0;
         if (c.turn) c.v = Math.min(c.v, 2.2);
-        else if (c === player.ride?.r && l.back !== undefined && c.s > l.turnAt && c.s < l.turnAt + 6) turning.push([l, c]);
         c.s += c.v * dt;
         if (c.s > l.path.len) c.s -= l.path.len;
         l.path.at(c.s, c.pos); c.dir ??= dir.subVectors(l.path.p[1], l.path.p[0]).normalize().clone();
@@ -986,8 +1023,8 @@ function buildMovers(src, data, sea, seaData, guests) {
         }
         cars[c.k].set(c.i, c.pos, c.yaw, 1, 0, Math.sin(t * 9 + c.i * 2) * .0025 * c.v / 10);
         if (!SHOW.cars || c.pos.distanceToSquared(camera.position) > 14400) return;
-        under.add(c.pos, c.yaw, LEN[c.k] * 1.12, c.k > 5 ? .8 : 2.1);
-        if (nightNow > .05) beams.add(c.pos, c.yaw + Math.PI, 11, c.k > 5 ? 3.6 : 5.6, LEN[c.k] / 2 + 5.2);
+        under.add(c.pos, c.yaw, LEN[c.k] * 1.12, c.kind === 'scooter' ? .8 : c.k === 9 ? 2.6 : 2.1);
+        if (nightNow > .05) beams.add(c.pos, c.yaw + Math.PI, 11, c.kind === 'scooter' ? 3.6 : 5.6, LEN[c.k] / 2 + 5.2);
       });
     }
     for (const [l, c] of turning.splice(0)) {
@@ -1091,8 +1128,10 @@ const spots = [
   { at: [18, 1, -94], yaw: 0, info: [18, 0, -106, 14] },
   { terrace: true, yaw: -.75 },
   { hall: 1 },
+  { at: [32, 76, -338], yaw: -.76, pitch: -.03, swim: 1, info: [125, 0, -388, 12] },
+  { at: [112, 67, -376], yaw: 2.84, pitch: -.13, swim: 1 },
 ];      // names and texts: WORDS[..].spots, same order
-const rides = ['boat', 'tuk', 'train', 'taxi'];
+const rides = ['boat', 'tuk', 'red', 'tram', 'train', 'taxi'], onRoad = k => k === 'tuk' || k === 'red' || k === 'tram';
 const SEASPOTS = [
   { at: [52, 1.96, 21], yaw: -1.9, info: null },
   { at: [82, 5, 26], yaw: -.35, swim: 1, info: [92, 0, 6, 16] },
@@ -1100,8 +1139,10 @@ const SEASPOTS = [
   { at: [-29, 3, -5], yaw: 1.05, swim: 1, info: [-46, 0, -15, 14] },
   { at: [-22, 9, -26], yaw: 0, swim: 1, info: [-22, 0, -60, 16] },
   { at: [-66, 48, 70], yaw: -.75, swim: 1, pitch: -.2 },
+  { at: [52, 72, -360], yaw: -.76, pitch: -.02, swim: 1, info: [125, 0, -388, 12] },
+  { at: [106, 60, -312], yaw: 2.84, pitch: -.12, swim: 1 },
 ];
-const SEAT = { sub: [-5.2, .5], boat: [-2.5, 1.75], tuk: [.75, 1.55], train: [-10.2, 2.3], taxi: [-3.4, .55] };
+const SEAT = { sub: [-5.2, .5], boat: [-2.5, 1.75], tuk: [.75, 1.55], red: [1.45, 1.86], tram: [-1.2, 1.95], train: [-10.2, 2.3], taxi: [-3.4, .55] };
 let back = null, action = null;
 
 const show = (el, on) => { if (el.hidden === on) el.hidden = !on; };
@@ -1173,11 +1214,11 @@ function mark() {
 }
 function board(kind) {
   player.pray = null;
-  const list = riders[kind].filter(r => kind !== 'train' || r.s < r.path.len * .55 && r.s > 40);
+  const list = riders[kind].filter(r => onRoad(kind) ? r.pos.x > -112 && r.pos.x < 226 : kind !== 'train' || r.s < r.path.len * .55 && r.s > 40);
   const r = (list.length ? list : riders[kind]).reduce((a, b) => a.pos.distanceToSquared(player.pos) < b.pos.distanceToSquared(player.pos) ? a : b);
   if (!player.ride) back = player.pos.clone();
   setFly(false);
-  if (kind === 'tuk' && !SHOW.cars) setShow('cars', true);
+  if (onRoad(kind) && !SHOW.cars) setShow('cars', true);
   player.ride = { r, kind }; player.yaw = 0; player.pitch = 0;
   show($('exit'), true); show($('card'), false);
   $('exit').lastElementChild.textContent = W.leave(W[kind]); mark();
@@ -1187,7 +1228,7 @@ function leave() {
   const { r, kind } = player.ride;
   player.ride = null; show($('exit'), false);
   player.yaw = camera.rotation.y; player.vy = 0;
-  if (kind === 'tuk') {                       // step out onto the pavement; other rides return to where you boarded
+  if (onRoad(kind)) {                       // step out onto the pavement; other rides return to where you boarded
     const p = V(r.pos.x, 1, 36.8);
     if (Math.abs(r.pos.z - 29) < 5 && r.pos.x > -88 && r.pos.x < 325) return void player.pos.copy(p);
   }
@@ -1423,7 +1464,7 @@ function move(dt) {
 function prompts(t) {
   action = null;
   let text = '';
-  const line = player.ride?.kind === 'tuk' ? W.tour.find(q => Math.abs(q[0] - player.pos.x) < 17)?.[1] : '';
+  const line = onRoad(player.ride?.kind) ? W.tour.find(q => Math.abs(q[0] - player.pos.x) < 17)?.[1] : '';
   if (line && $('guide').textContent !== line) $('guide').textContent = line;
   show($('guide'), !!line);
   if (!player.ride && (!player.fly || SEA) && !player.pray) {
@@ -1433,7 +1474,7 @@ function prompts(t) {
     else if (v) { text = W.shop; action = () => shop(v); }
     else if (p) { text = W.greet; action = () => hail(p); }
     else for (const k of rides) {
-      if (k === 'train' || k === 'taxi' || k === 'tuk' && !SHOW.cars) continue;
+      if (k === 'train' || k === 'taxi' || onRoad(k) && !SHOW.cars) continue;
       if (riders[k].some(r => r.pos.distanceTo(player.pos) < (k === 'boat' || k === 'sub' ? 9 : 4.5))) { text = W.ride(W[k]); action = () => board(k); }
     }
     if (!action) for (const s of spots) if (s.info && Math.hypot(player.pos.x - s.info[0], player.pos.z - s.info[2]) < s.info[3]) { text = W.read(W.spots[spots.indexOf(s)][1]); action = () => card(s); }
@@ -1544,6 +1585,7 @@ async function main() {
   glowMap(SEA ? a.data.lights.filter(l => l[2] < 6).concat(a.seaData.lights) : a.data.lights);
   batch(still);
   for (const [x, y, z, rot, cx, cz, hw, hl, h] of a.data.temples) halls.push({ pos: V(x, y, z), rot, mid: V(cx, y, cz), hw, hl, h });
+  if (!SEA) spray(a.data.falls);
   buildMovers(a.movers, a.data, a.life, a.seaData, a.folk);
   if (SEA) { player.pos.set(...SEASPOTS[0].at); player.yaw = SEASPOTS[0].yaw; }
   for (const s of spots) {

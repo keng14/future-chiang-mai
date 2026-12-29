@@ -35,6 +35,8 @@ def camera(name, loc, heading, pitch, f=F):
 CAM = [camera('Cam1_Aerial', (-95, -130, 64), 60, -5.5),
        camera('Cam2_Street', (50, -31, 3.6), 14, 7, .56),
        camera('Cam3_Terrace', (-190, -90, 54), 47, -3.5)]
+camera('Cam4_DoiSuthep', (32, 338, 77.6), 46.5, -1.5)
+camera('Cam5_CityFromHill', (112, 376, 68.6), 252.7, -7)
 S.camera = CAM[0]
 bpy.context.view_layer.update()
 
@@ -355,7 +357,7 @@ def sickle(name, H, W=24, D=20, flare=26, side=-1, glass='win_tower', fh=3.7):
 
 def slab_tower(name, w, d, floors, slab='white', glass='win_tower', falls=(), rail='glass', fh=3.7, green=.5):
     """Stepped balcony tower (images 2 and 3)."""
-    b = B()
+    b, H = B(), floors * fh
     for i in range(floors):
         z = i * fh
         b.loft([rect(0, 0, w, d)] * 2, [z, z + fh], glass)
@@ -370,12 +372,13 @@ def slab_tower(name, w, d, floors, slab='white', glass='win_tower', falls=(), ra
                 cx = sx * (w / 2 + out / 2) if sx else q
                 cy = sy * (d / 2 + out / 2) if sy else q
                 bx, by = (out, L / nb - .5) if sx else (L / nb - .5, out)
-                b.box(cx, cy, z, bx, by, .4, slab)
+                c = B() if sy < 0 and any(abs(q - x) < bx / 2 + 1.8 and z < H * top for x, top in falls) else b      # no balcony where the water comes down
+                c.box(cx, cy, z, bx, by, .4, slab)
                 ex, ey = cx + sx * out / 2, cy + sy * out / 2
-                b.box(ex, ey, z + .4, .1 if sx else bx, .1 if sy else by, 1, rail)
+                c.box(ex, ey, z + .4, .1 if sx else bx, .1 if sy else by, 1, rail)
                 span = by if sx else bx
                 if R.random() < green * 1.6:
-                    planter(b, [(ex + (0 if sx else o), ey + (o if sx else 0)) for o in np.linspace(-span / 2 + .5, span / 2 - .5, 4)], z + .5, .85, 1.)
+                    planter(c, [(ex + (0 if sx else o), ey + (o if sx else 0)) for o in np.linspace(-span / 2 + .5, span / 2 - .5, 4)], z + .5, .85, 1.)
         if i % 9 == 8:   # sky garden floor
             planter(b, [(x, y) for x in np.linspace(-w / 2, w / 2, 8) for y in (-d / 2 - .3, d / 2 + .3)], z + .4, .9, 1.7)
             b.box(0, 0, z + .4, w + .6, d + .6, .15, 'warm')
@@ -392,12 +395,16 @@ def slab_tower(name, w, d, floors, slab='white', glass='win_tower', falls=(), ra
     for x, top in falls:
         z1 = H * top
         y = -d / 2 - 4.3
+        for q, a, l, t in ((x, y - 2.6, 7.4, .5), (x, y + 2.6, 7.4, .5), (x - 3.45, y, .5, 4.8), (x + 3.45, y, .5, 4.8)):      # basin it falls into
+            b.box(q, a, -.3, l, t, .85, 'stone')
+        b.box(x, y, -.3, 6.5, 4.8, .55, 'water')
         xs = np.linspace(-1.6, 1.6, 9)
         zs = np.linspace(0, z1, 30)
         b.grid([[(x + u * (1 + .3 * (1 - z / z1)), y + .25 * math.sin(u * 7 + z * .15), z) for u in xs] for z in zs], 'fall')
         b.box(x, y + 1.8, z1 - .3, 4.6, 5, .6, slab)
+        loose = B()      # thrown away: single threads of water looked like scratches, but the dice must roll on
         for q in range(26):
-            b.tube([(x + R.uniform(-2.2, 2.2), y - R.uniform(.1, .5), z0 := R.uniform(4, z1)), (x + R.uniform(-2, 2), y - .3, max(0, z0 - 9))], .05, 'fall', 3)
+            loose.tube([(x + R.uniform(-2.2, 2.2), y - R.uniform(.1, .5), z0 := R.uniform(4, z1)), (x + R.uniform(-2, 2), y - .3, max(0, z0 - 9))], .05, 'fall', 3)
     return b.mesh(name)
 
 
@@ -609,13 +616,15 @@ def seller(goods, x, y, z, rot):
     CAST.append([x, y, z, rot, k, 0, goods]); human(k, PR.choice((WALK, WALK + 4, WALK + 8, WALK + 12)), x, y, z, rot)
 
 
-# where people sit in a vehicle that points to -x: x, y, z, person, 2 = sitting, 3 = hands on the bar, 0 = standing; as in web/app.js
-RIDERS = dict(TukTuk=[(-.60, 0, .41, 4, 3)], Scooter=[(.18, 0, .345, 0, 3)], ScooterRed=[(.18, 0, .37, 1, 3)], Boat=[(-.7, -.28, .235, 1, 2), (-.7, .28, .235, 7, 2), (.9, 0, .235, 5, 2), (3.1, 0, .50, 14, 0)])
+# where people sit in a vehicle that points to -x: x, y, z, person, 2 = sitting, 3 = hands on the bar, 0 = standing, turned by; as in web/app.js
+RIDERS = dict(TukTuk=[(-.60, 0, .41, 4, 3)], Scooter=[(.18, 0, .345, 0, 3)], ScooterRed=[(.18, 0, .37, 1, 3)], Boat=[(-.7, -.28, .235, 1, 2), (-.7, .28, .235, 7, 2), (.9, 0, .235, 5, 2), (3.1, 0, .50, 14, 0)],
+              Songthaew=[(-.22, .36, .36, 4, 3), (.62, .60, .70, 1, 2, pi / 2), (1.75, .60, .70, 6, 2, pi / 2), (1.2, -.60, .70, 7, 2, -pi / 2), (2.15, -.60, .70, 0, 2, -pi / 2)],
+              Tram=[(-2.86, .48, .62, 4, 3), (-1.75, -.62, .62, 1, 2), (-.68, .62, .62, 5, 2), (.39, -.75, .62, 7, 2), (.39, -.35, .62, 0, 2), (1.46, .62, .62, 6, 2), (2.53, -.62, .62, 1, 2)])
 
 
 def crew(o):
-    for x, y, z, k, how in RIDERS[o.data.name]:
-        human(k, SEATED[2] if how == 3 else SEATED[k % 2] if how else WALK + 8, x, y, z, -pi / 2, on=o)
+    for x, y, z, k, how, *turn in RIDERS[o.data.name]:
+        human(k, SEATED[2] if how == 3 else SEATED[k % 2] if how else WALK + 8, x, y, z, -pi / 2 + sum(turn), on=o)
 
 
 def tuktuk():
@@ -661,6 +670,148 @@ def tuktuk():
     b.box(1.66, 0, .4, .06, 1.32, .5, blue)
     b.hull([(-.72, .22, .5, .76), (-.68, .25, .46, .8), (-.4, .25, .46, .8), (-.36, .22, .5, .76)], 'f_7a1420')
     return b.mesh('TukTuk')
+
+
+def thai_text(word, mat, size=.62):
+    """Raised sign lettering that faces +Y, centred on x."""
+    c = bpy.data.curves.new(word, 'FONT')
+    c.font = bpy.data.fonts.load('C:/Windows/Fonts/LeelaUIb.ttf', check_existing=True)
+    c.body, c.size, c.extrude, c.resolution_u, c.align_x = word, size, .02, 3, 'CENTER'
+    o = bpy.data.objects.new(word, c)
+    S.collection.objects.link(o)
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(o); bpy.data.curves.remove(c)
+    p = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', p); p = p.reshape(-1, 3)
+    me.vertices.foreach_set('co', np.c_[-p[:, 0], p[:, 2], p[:, 1]].ravel().astype(np.float32))
+    me.materials.clear(); me.materials.append(material(mat)); me.name = 'Sign_' + word
+    me.validate(); me.update()
+    return me, float(np.ptp(p[:, 0]))
+
+
+def letters(b, word, mat, size, x, y, z, rot):
+    """Sign lettering as part of a model; rot 0 faces +y."""
+    me, _ = thai_text(word, mat); me.calc_loop_triangles()
+    b.push(x, y, z, rot, size / .62)
+    b.add([v.co for v in me.vertices], [t.vertices for t in me.loop_triangles if t.normal.y > .9], mat)      # the front only
+    b.pop(); bpy.data.meshes.remove(me)
+
+
+def songthaew():
+    """Red shared taxi of Chiang Mai: a pickup with a roofed bench box, open at the back."""
+    b = B(); red, dark, white, chrome = 'p_b5161a', 'c_151517', 'c_f2efe6', 'p_b8bcc0'
+    b.hull(smooth_secs([(-2.52, .66, .44, .80), (-2.46, .78, .38, .90), (-2.1, .83, .34, .96), (-1.3, .85, .32, 1.03), (-.4, .86, .32, 1.05), (.2, .86, .32, 1.05)]), red, 7, 28)
+    b.box(-.5, 0, 1.055, 1.2, 1.44, .02, dark)
+    b.hull(smooth_secs([(-.74, .60, 1.63, 1.67), (-.6, .68, 1.64, 1.72), (-.1, .70, 1.65, 1.74), (.2, .69, 1.65, 1.73)], 3), red, 6)
+    b.face([(-1.22, .76, 1.05), (-1.22, -.76, 1.05), (-.68, -.63, 1.66), (-.68, .63, 1.66)], 'glass')
+    b.box(.12, 0, 1.05, .05, 1.42, .28, red); b.box(-.02, 0, 1.05, .14, 1.3, .34, 'f_2c2a2c')
+    b.tube([(-.72 + .14 * math.sin(a) * .5, .36 + .19 * math.cos(a), 1.2 + .17 * math.sin(a)) for a in np.linspace(0, 2 * pi, 17)], .014, dark, 5)
+    # box: floor, walls, benches, roof
+    b.box(1.4, 0, .46, 2.36, 1.66, .24, dark)
+    b.box(.24, 0, .46, .05, 1.70, 1.26, red)
+    b.hull(smooth_secs([(-.92, .50, 1.98, 2.03), (-.82, .70, 2.0, 2.13), (-.5, .82, 2.05, 2.22), (.3, .87, 2.07, 2.26), (2.4, .87, 2.07, 2.26), (2.66, .84, 2.06, 2.20), (2.72, .76, 2.06, 2.13)]), red, 5, 26)
+    for x in (.24, 2.52):
+        b.box(x, 0, 2.0, .05, 1.66, .09, red)
+    for k in range(3):
+        b.tube([(.3, -.45 + k * .45, 2.33), (2.3, -.45 + k * .45, 2.33)], .014, dark, 5)
+    for x in (.3, 1.3, 2.3):
+        b.tube([(x, -.6, 2.24), (x, -.6, 2.33), (x, .6, 2.33), (x, .6, 2.24)], .016, dark, 5)
+    for sy in (-1, 1):
+        b.box(1.4, sy * .85, .42, 2.36, .04, .86, red)
+        b.box(1.4, sy * .875, .72, 2.36, .012, .035, white)
+        b.box(1.4, sy * .60, .70, 2.2, .42, .38, 'f_5a1216'); b.box(1.4, sy * .79, 1.28, 2.2, .05, .04, white)
+        for x in (.26, 1.02, 1.78, 2.52):
+            b.box(x, sy * .845, 1.26, .07, .045, .84, red)
+        for x in (.64, 1.40, 2.15):      # cream window frames, sliding panes half open
+            for z in (1.29, 1.99):
+                b.box(x, sy * .845, z, .70, .03, .03, white)
+            for d in (-.34, .34):
+                b.box(x + d, sy * .845, 1.29, .025, .03, .72, white)
+            b.face([(x - .33, sy * .84, 1.32), (x, sy * .84, 1.32), (x, sy * .84, 1.99), (x - .33, sy * .84, 1.99)], 'glass')
+        b.tube([(-1.22, sy * .78, 1.03), (-.70, sy * .65, 1.67)], .035, red, 6); b.tube([(.14, sy * .80, 1.03), (.12, sy * .67, 1.68)], .05, red, 6)
+        b.face([(-1.12, sy * .77, 1.06), (.12, sy * .79, 1.06), (.1, sy * .67, 1.65), (-.66, sy * .65, 1.65)], 'glass')
+        for x in (-1.12, .14):      # door gaps
+            b.tube([(x, sy * .868, .42), (x, sy * .872, .7), (x, sy * .848, 1.02)], .007, 'c_0a0a0b', 4)
+        b.box(-.02, sy * .868, .88, .16, .03, .03, chrome)
+        b.tube([(-1.06, sy * .8, 1.06), (-1.08, sy * 1.0, 1.12)], .014, dark, 5); b.ball(-1.08, sy * 1.03, 1.17, .04, .08, .11, dark, 12, 8)
+        for x in (-1.62, 1.55):
+            b.tube([(x, sy * .862, .36), (x, sy * .882, .36)], .43, 'c_0a0a0b', 30, False)
+            wheel(b, x, sy * .82, .35, .1, 7, chrome)
+        b.box(-2.47, sy * .60, .70, .1, .28, .15, 'headlight'); b.ball(-2.42, sy * .77, .77, .07, .06, .07, 'c_ff8a1c', 10, 6)
+        b.box(2.6, sy * .79, .80, .04, .1, .26, 'taillight')
+        b.tube([(2.56, sy * .70, .74), (2.60, sy * .70, 1.3), (2.56, sy * .70, 2.06)], .016, chrome, 6)
+        b.tube([(.3, sy * .30, 2.0), (2.5, sy * .30, 2.0)], .013, chrome, 5)
+        side = 0 if sy > 0 else pi
+        letters(b, 'รถสี่ล้อแดง  เชียงใหม่', white, .21, 1.4, sy * .872, .96, side)
+        letters(b, 'รับ-ส่ง ทั่วเมือง', white, .115, -.5, sy * .868, .50, side)
+        b.tube([(-.52, sy * .858, .82), (-.52, sy * .868, .82)], .13, white, 24); b.tube([(-.52, sy * .86, .82), (-.52, sy * .872, .82)], .108, red, 24)
+        b.tube([(-.52, sy * .864, .82), (-.52, sy * .876, .82)], .06, white, 24)
+    b.box(-2.50, 0, .71, .06, .86, .13, dark)
+    for k in range(3):
+        b.box(-2.535, 0, .73 + k * .04, .012, .82, .012, chrome)
+    b.hull(smooth_secs([(-2.68, .70, .42, .54), (-2.62, .83, .38, .60), (-2.44, .87, .38, .60)], 3), dark, 5)
+    b.box(-2.69, 0, .44, .02, .44, .16, 'c_e9b41e'); letters(b, 'เชียงใหม่', 'c_151517', .10, -2.70, 0, .49, pi / 2)
+    b.box(2.74, 0, .40, .34, 1.1, .05, dark); b.box(2.6, .52, .56, .02, .36, .16, 'c_e9b41e')
+    letters(b, 'เชียงใหม่', white, .13, -.93, 0, 2.04, pi / 2)
+    return b.mesh('Songthaew')
+
+
+def tram():
+    """Green sightseeing tram on tyres with carved wood and open windows."""
+    b = B(); green, wood, cream, dark, chrome = 'p_14614f', 'c_4a2a18', 'c_ead9b4', 'c_151517', 'p_b8bcc0'
+    def ring(g=0, L=3.8, W=1.08, f=.60, k=.30):
+        """Plan outline grown by g, counter-clockwise from above; the nose is rounder than the tail."""
+        out = []
+        for cx, cy, q, a0 in ((L - k, W - k, k, 0), (-L + f, W - f, f, 1), (-L + f, -W + f, f, 2), (L - k, -W + k, k, 3)):
+            out += [(cx + (q + g) * math.cos(a), cy + (q + g) * math.sin(a)) for a in (a0 + np.linspace(0, 1, 7)) * pi / 2]
+        return out
+    def trim(z, g, rad, mat):
+        o = ring(g); b.tube([(x, y, z) for x, y in o + o[:1]], rad, mat, 6)
+    b.loft([ring(-.05), ring(0), ring(0), ring(-.02)], [.36, .46, 1.30, 1.40], green)
+    b.face([(x, y, .62) for x, y in ring(-.06)], 'wood')
+    b.loft([ring(.02), ring(.03), ring(.03), ring(.06)], [2.40, 2.44, 2.70, 2.76], wood)
+    b.loft([ring(.10), ring(.12), ring(.06), ring(-.10)], [2.75, 2.80, 2.90, 2.97], wood, wood, True, True)
+    b.loft([ring(-.34), ring(-.34)], [2.95, 3.10], cream); b.loft([ring(-.22), ring(-.20), ring(-.34)], [3.09, 3.13, 3.20], wood, wood, False, True)
+    trim(1.40, .005, .028, cream); trim(2.42, .035, .022, 'gold'); trim(2.72, .04, .022, 'gold'); trim(.40, -.01, .05, dark); trim(.52, .005, .012, cream)
+    o = np.array(ring(-.02)); nose = o[(o[:, 0] < -2.95)]      # curved windscreen
+    b.grid([[(x, y, z) for x, y in nose] for z in (1.41, 2.42)], 'glass')
+    for y in (-.36, .36):
+        b.tube([(-3.80, y - .3, 1.45), (-3.82, y + .12, 1.80)], .012, dark, 4)
+    for sy in (-1, 1):
+        for x in (-3.02, -1.95, -.88, .19, 1.26, 2.33, 3.40):
+            b.box(x, sy * 1.045, 1.38, .10, .06, 1.05, wood)
+            for d in (-1, 1):      # carved brackets under the beam
+                b.face([(x + d * .05, sy * 1.045, 2.42), (x + d * .26, sy * 1.045, 2.42), (x + d * .14, sy * 1.045, 2.36), (x + d * .05, sy * 1.045, 2.20)][::d], 'gold')
+        for x in (-2.48, -1.41, -.34, .73, 1.80, 2.87):
+            b.tube([(x, sy * 1.10, 2.44), (x, sy * 1.10, 2.36)], .006, dark, 4)
+            b.push(0, 0, 2.02); b.lathe([(.04, .34), (.09, .27), (.09, .09), (.045, 0)][::-1], 'warm', x, sy * 1.10, 8, False); b.pop()
+            b.face([(x - .035, sy * 1.10, 2.03), (x + .035, sy * 1.10, 2.03), (x + .035, sy * 1.10, 1.86), (x, sy * 1.10, 1.80), (x - .035, sy * 1.10, 1.86)], 'f_c8901e')
+            b.box(x + .53, sy * 1.082, .56, .012, .01, .80, dark)
+        for k in range(24):      # lattice band
+            x = -3.05 + k * .275
+            for q, d, m in ((.11, 1.112, cream), (.06, 1.115, wood), (.028, 1.118, 'gold')):
+                b.face([(x + q, sy * d, 2.57), (x, sy * d, 2.57 + q), (x - q, sy * d, 2.57), (x, sy * d, 2.57 - q)][::sy], m)
+        for x in (-1.75, -.68, .39, 1.46, 2.53):      # seats
+            b.box(x, sy * .62, .62, .42, .80, .40, wood); b.box(x + .24, sy * .62, 1.0, .06, .80, .52, 'f_2f6a58')
+            b.box(x, sy * .62, 1.0, .44, .80, .05, 'f_2f6a58')
+        for x in (-2.38, 2.34):
+            b.tube([(x, sy * 1.072, .42), (x, sy * 1.09, .42)], .50, 'c_0a0a0b', 30, False)
+            wheel(b, x, sy * 1.02, .42, .11, 8, chrome)
+        b.tube([(-3.70, sy * .74, .98), (-3.85, sy * .74, .98)], .20, dark, 24); b.tube([(-3.80, sy * .74, .98), (-3.87, sy * .74, .98)], .165, chrome, 24)
+        b.ball(-3.86, sy * .74, .98, .05, .125, .125, 'headlight', 16, 8)
+        b.tube([(-3.70, sy * .74, .66), (-3.84, sy * .74, .66)], .085, dark, 16); b.ball(-3.84, sy * .74, .66, .03, .062, .062, 'c_ffb43a', 12, 7)
+        b.tube([(-3.35, sy * 1.05, 2.0), (-3.55, sy * 1.27, 1.98), (-3.55, sy * 1.27, 1.86)], .014, dark, 5); b.box(-3.55, sy * 1.27, 1.52, .07, .20, .36, dark)
+        b.box(3.80, sy * .82, .80, .05, .14, .30, 'taillight')
+        b.tube([(-2.9, sy * .5, 2.38), (3.4, sy * .5, 2.38)], .013, 'warm', 6)
+        letters(b, 'รถรางชมเมืองเชียงใหม่', cream, .24, .19, sy * 1.085, .92, 0 if sy > 0 else pi)
+    b.box(-3.50, 0, .62, .36, 1.5, .76, dark); b.box(-2.62, .48, .62, .06, .62, 1.0, dark); b.box(-2.86, .48, .62, .42, .5, .42, dark)
+    b.tube([(-3.24 + .06 * math.sin(a), .48 + .21 * math.cos(a), 1.40 + .19 * math.sin(a)) for a in np.linspace(0, 2 * pi, 19)], .016, dark, 5)
+    b.box(-3.86, 0, 2.46, .05, 1.16, .24, 'c_0a0a0b'); letters(b, '5 เวียงแก้ว', 'signtext', .19, -3.89, 0, 2.52, pi / 2)
+    b.box(-3.81, 0, .86, .05, .86, .32, cream); letters(b, 'CHIANG MAI', dark, .125, -3.84, 0, 1.04, pi / 2); letters(b, 'TRAM', dark, .125, -3.84, 0, .91, pi / 2)
+    b.face([(-3.83, .16, 1.29), (-3.83, 0, 1.37), (-3.83, -.16, 1.29), (-3.83, 0, 1.21)], 'gold')
+    b.hull(smooth_secs([(-3.99, .80, .40, .48), (-3.94, .98, .36, .52), (-3.72, 1.06, .36, .52)], 3), green, 5)
+    b.box(-3.99, 0, .37, .02, .46, .17, 'c_e9b41e'); letters(b, 'เชียงใหม่', dark, .10, -4.0, 0, .42, pi / 2)
+    b.box(3.82, 0, .44, .04, .46, .17, 'c_e9b41e'); b.box(3.76, 0, 1.45, .03, 1.5, .92, 'glass')
+    return b.mesh('Tram')
 
 
 HELMET = (-.02, 0, 1.495)      # middle of the rider's head
@@ -912,28 +1063,95 @@ def shophouse(name, w, floors, col, wood=False):
 
 
 # ================= terrain, water, roads =================
-def height(x, y):
+HILLS = [(125, 440, 125, 80, 58), (1130, -12, 110, 110, 62)]      # temple hills: middle, spread, height
+
+
+def plan(x, y):
+    """Where hills and mountains stand and how high, before water has shaped them. Above 0 there is no city."""
     n = 0
     for f, a, p in ((.0035, 30, 0), (.008, 14, 2), (.019, 6, 4), (.041, 3, 1)):
         n = n + a * np.sin(x * f + p + 1.7 * np.sin(y * f * .8)) * np.cos(y * f * 1.1 + p)
     g = lambda cx, cy, sx, sy, h: h * np.exp(-((x - cx) / sx) ** 2 - ((y - cy) / sy) ** 2)
     m = g(60, 1330, 340, 330, 290) + g(-560, 1250, 420, 330, 190) + g(700, 1450, 420, 300, 190) + g(1250, 1000, 330, 420, 130) + g(1500, 180, 330, 420, 190) + g(-1300, 900, 400, 600, 170)
-    hill = g(125, 440, 125, 80, 58) + g(1130, -12, 110, 110, 62)
-    return np.maximum(m + n * np.clip(m / 90, 0, 1.6) - 9, 0) + hill - 1.2
+    m = np.maximum(m + n * np.clip(m / 90, 0, 1.6) - 9, 0)
+    return m, m + sum(g(*h) for h in HILLS) - 1.2
+
+
+def erode(cell=16, rounds=60):
+    """Mountains as rain leaves them: land rises, every slope drains to its lowest neighbour, and the more water a stream carries the deeper it cuts."""
+    xs, ys = np.arange(-1760., 2161, cell), np.arange(-760., 2061, cell)
+    X, Y = np.meshgrid(xs, ys)
+    m = plan(X, Y)[0]
+    rng = np.random.default_rng(4)
+    z, w = m * .3 + rng.uniform(0, 4, m.shape) * (m > 0), m.shape[1]
+    cells = np.flatnonzero(np.pad(m[1:-1, 1:-1] > 0, 1))
+    near = [(dy * w + dx, cell * math.hypot(dx, dy)) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
+    hard = 1 + .45 * np.sin(X * .0062 + 2.3 * np.sin(Y * .0041 + 1)) * np.cos(Y * .0071 + 1.9 * np.sin(X * .0053)) + .2 * np.sin(X * .019 + 2 * np.sin(Y * .013)) * np.sin(Y * .017 + 2)
+    lift, z = (m * hard).ravel() / m.max(), z.ravel()
+    for _ in range(rounds):
+        fall = np.stack([(z[cells] - z[cells + o]) / d for o, d in near])
+        k = (fall * rng.uniform(.6, 1.4, fall.shape)).argmax(0)      # no stream runs straight along the grid
+        to = np.where(fall[k, np.arange(len(k))] > 0, cells + np.array([o for o, _ in near])[k], cells)
+        run = np.array([d for _, d in near])[k]
+        order = np.argsort(-z[cells])
+        water, frm, into = np.ones(z.size).tolist(), cells[order].tolist(), to[order].tolist()
+        for a, b in zip(frm, into):
+            if a != b:
+                water[b] += water[a]
+        cut = (1.5 * np.array(water)[cells] ** .5 / run)[order].tolist()
+        h = (z + 7 * lift).tolist()
+        for a, b, c in zip(reversed(frm), reversed(into), reversed(cut)):
+            if a != b:
+                h[a] = (h[a] + c * h[b]) / (1 + c)
+        z = np.array(h)
+        z[cells] += .09 * sum(z[cells + o] - z[cells] for o in (-1, 1, -w, w))
+    z = z.reshape(m.shape)
+    return xs, ys, .3 * m + .7 * z * m.max() / np.percentile(z, 99.9)
+
+
+EX, EY, EZ = erode()
+STAIR = (4.2, 57, 150)      # stair up the first hill: half width, where it leaves the terrace and where it meets the city, from the middle
+
+
+def height(x, y):
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    old = plan(x, y)[1]
+    u, v = np.clip((x - EX[0]) / (EX[1] - EX[0]), 0, len(EX) - 1.001), np.clip((y - EY[0]) / (EY[1] - EY[0]), 0, len(EY) - 1.001)
+    i, j = u.astype(int), v.astype(int)
+    u, v = u - i, v - j
+    h = (EZ[j, i] * (1 - u) + EZ[j, i + 1] * u) * (1 - v) + (EZ[j + 1, i] * (1 - u) + EZ[j + 1, i + 1] * u) * v - 1.2
+    for n, (cx, cy, sx, sy, top) in enumerate(HILLS):      # a flat top for the temple, then wooded slopes with spurs and hollows
+        q = np.hypot((x - cx) / sx, (y - cy) / sy) / 1.97
+        flat = 64 / (1.97 * min(sx, sy))
+        s = np.clip((q - flat) / (1 - flat), 0, 1)
+        side = top * (1 - .6 * s - .4 * (.5 - .5 * np.cos(pi * s))) + 4 * s * (1 - s) * (5 * np.sin(x * .043 + 2 * np.sin(y * .031)) * np.cos(y * .037 + 1.5 * np.sin(x * .027 + 1)) + 2 * np.sin(x * .11 + y * .07))
+        if not n:
+            d = cy - y
+            way = np.clip(1 - (np.abs(x - cx) - STAIR[0] - 1.5) / 6, 0, 1) * (d > STAIR[1] - 8) * (d < STAIR[2] + 6)
+            side = side * (1 - way) + way * (np.clip(top * (STAIR[2] - d) / (STAIR[2] - STAIR[1]), 0, top) - .5)
+        h = np.maximum(h, side - 1.2)
+    return np.where(old > 0, np.maximum(h, .05), old)      # the outline stays, so the city around keeps its place
 
 
 def terrain():
     b = B()
-    xs, ys = np.linspace(-1700, 2100, 150 if WEB else 300), np.linspace(-700, 2000, 110 if WEB else 220)
+    k = 1 if WEB else 2
+    xs, ys = np.linspace(EX[0], EX[-1], (len(EX) - 1) * k + 1), np.linspace(EY[0], EY[-1], (len(EY) - 1) * k + 1)
     X, Y = np.meshgrid(xs, ys)
     Z = height(X, Y)
-    Z = Z + np.where(Z > 3, NR.uniform(-2.5, 4, Z.shape), 0)
+    far = np.min([np.hypot(X - h[0], Y - h[1]) for h in HILLS], 0) > 260
+    Z = Z + np.where((Z > 3) & far, NR.uniform(-1.5, 2.5, Z.shape), 0)
     n, m = len(xs), len(ys)
     i, j = np.meshgrid(np.arange(m - 1), np.arange(n - 1), indexing='ij')
     f = np.stack([i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j], -1).reshape(-1, 4)
-    f = f[Z.ravel()[f].max(1) > -1.05]
+    f = f[(Z.ravel()[f].max(1) > -1.05) & ~((abs(X.ravel()[f].mean(1) - 125) < 250) & (abs(Y.ravel()[f].mean(1) - 440) < 164))]
     used, inv = np.unique(f, return_inverse=True)
     b.add(np.c_[X.ravel(), Y.ravel(), Z.ravel()][used], inv.reshape(f.shape), 'forest', True)
+    X, Y = np.meshgrid(np.linspace(-131, 381, 129), np.linspace(272, 608, 85))      # finer ground on the temple hill, where people walk
+    Z = height(X, Y); n, m = X.shape[1], X.shape[0]
+    i, j = np.meshgrid(np.arange(m - 1), np.arange(n - 1), indexing='ij')
+    f = np.stack([i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j], -1).reshape(-1, 4)
+    b.add(np.c_[X.ravel(), Y.ravel(), Z.ravel()], f[Z.ravel()[f].max(1) > -1.05], 'forest' if WEB else 'grass', True)      # the browser paints near forest floor itself
     return b.mesh('Mountains')
 
 
@@ -1102,6 +1320,7 @@ put(sickle('Tower_Horn_D', 96, 23, 20, 12, 1), 'Towers', -74, 134 + 70, rot=.1)
 put(sickle('Tower_Horn_E', 100, 23, 20, 14, -1), 'Towers', 262, 172, rot=-.4)
 put(slab_tower('Tower_Fall_A', 24, 22, 31, falls=((-6, .9), (7, .62))), 'Towers', 196, 74, rot=-.55)
 put(slab_tower('Tower_Fall_B', 20, 18, 20, falls=((-3, .92),)), 'Towers', 168, 84, rot=-.55)
+FALLS = [(X + x * math.cos(a) - y * math.sin(a), Y + x * math.sin(a) + y * math.cos(a), .2) for X, Y, a, x, y in ((196, 74, -.55, -6, -15.3), (196, 74, -.55, 7, -15.3), (168, 84, -.55, -3, -13.3))]      # foot of each waterfall
 put(slab_tower('Tower_Garden', 26, 22, 34), 'Towers', -146, 74, rot=-.4)
 put(slab_tower('Tower_Timber_A', 26, 24, 32, 'wood', rail='wood', green=.6), 'Towers', 290, 30, rot=-.2)
 put(slab_tower('Tower_Timber_B', 26, 22, 28, 'wood', rail='wood', green=.6), 'Towers', 168, -66, rot=.1)
@@ -1168,10 +1387,51 @@ for i in (92, 158, 262, 318):
 
 # hill temples
 for hx, hy, sc in ((125, 440, 1.35), (1130, -12, 1.5)):
-    hz = float(height(hx, hy))
+    hz = float(height(hx, hy)) + .8
     b = B()
-    b.lathe([(50, -16), (42, 1.2)], 'grass', n=40)
-    put(b, 'HillTemple', hx, hy, hz - .6, sc=sc, name='HillTerrace')
+    n = 48      # paved court on a brick retaining wall, with a stone balustrade
+    b.lathe([(43.4, -9), (42.6, .3)], 'brick', n=n, smooth=False)
+    b.lathe([(42.9, .3), (42.9, .62), (42, .62)], 'stone', n=n, smooth=False, cap=False)
+    b.face([(42.1 * math.cos(q * 2 * pi / n), 42.1 * math.sin(q * 2 * pi / n), .6) for q in range(n)], 'paving')
+    b.lathe([(17.6, .6), (17.6, .85), (16.9, .85), (16.9, .6)], 'stone', n=n, smooth=False, cap=False)
+    gate = 4.6 / sc if hx == 125 else 0      # open where the stair arrives
+    for i in range(n * 3):
+        t = -pi / 2 + (i + .5) * 2 * pi / n / 3
+        if abs(41.9 * math.cos(t)) < gate and math.sin(t) < 0:
+            continue
+        x, y = 41.9 * math.cos(t), 41.9 * math.sin(t)
+        b.box(x, y, 1.18, 1.86, .3, .14, 'wallwhite', t + pi / 2)
+        b.lathe([(.1, .62), (.16, .8), (.08, 1.), (.12, 1.18)], 'wallwhite', x, y, 8)
+        if i % 6 == 0:
+            b.box(x, y, .6, .42, .42, .95, 'wallwhite', t + pi / 2); b.lathe([(.2, 1.55), (.24, 1.7), (.04, 2.1)], 'goldlit', x, y, 8)
+    for i in range(10):      # clipped trees in stone rings
+        t = -pi / 2 + .42 + i * (2 * pi - .84) / 9
+        x, y = 37.6 * math.cos(t), 37.6 * math.sin(t)
+        b.lathe([(1.25, .6), (1.25, 1.), (1.05, 1.), (1.05, .8)], 'stone', x, y, 14, cap=False); b.tube([(x, y, .6), (x, y, 2.9)], [.13, .08], 'bark', 7)
+        b.clump(x, y, 3.5, 1.35, 260, .26, .85); b.clump(x, y, .95, .95, 60, .2, .3)
+    put(b, 'HillTemple', hx, hy, hz - .6 * sc, sc=sc, name='HillTerrace')
+    if gate:      # the long serpent stair down to the city
+        b = B()
+        w, top, foot = STAIR
+        steps = round(hz / .2)
+        run = (foot - top) / steps
+        prof = [(0., 0.)]
+        for i in range(steps):
+            prof += [(-(i + 1) * run, -i * hz / steps), (-(i + 1) * run, -(i + 1) * hz / steps)]
+        b.grid([[(sx * w, y, z_) for sx in (-1, 1)] for y, z_ in prof], 'stone', smooth=False)
+        for sx in (-1, 1):
+            b.box(sx * (w + .5), .9, -3, 1.4, 1.8, 3.9, 'wallwhite')
+            line = [(sx * (w + .5), -t * (foot - top) - 1.2 * (t > 0), .45 - t * hz + .22 * math.sin(t * 60)) for t in np.linspace(0, .94, 90)]
+            b.grid([[(x + dx, y, z_ + dz) for dx, dz in ((-.55, -2.2), (-.55, -.15), (.55, -.15), (.55, -2.2))] for x, y, z_ in line], 'wallwhite', smooth=False)
+            b.tube(line, .46, 'goldscale', 10)
+            b.push(sx * (w + .5), .94 * (top - foot) - 2.9, .15 - hz, sc=1.7); naga(b, 0, 0); b.pop()
+            for t in np.arange(.06, 1, .11):
+                x, y, z_ = sx * (w + 1.55), -t * (foot - top), -t * hz
+                b.tube([(x, y, z_ - 1.5), (x, y, z_ + 2.5)], .07, 'darkmetal', 6); b.ball(x, y, z_ + 2.7, .24, .24, .3, 'bulb', 8, 6)
+        b.box(0, top - foot - 11.5, -hz - .4, 30, 23, .58, 'paving')
+        put(b, 'HillTemple', hx, hy - top, hz, name='HillStair')
+        for t in np.arange(.06, 1, .11):
+            LIGHTS.append(((hx, hy - top - t * (foot - top), (1 - t) * hz + 3), 1500, WARM, .3))
     face = math.atan2(-120 - hy, -95 - hx)
     put(chedi('Chedi_DoiSuthep', 40, 20, 'goldlit'), 'HillTemple', hx, hy, hz, sc=sc)
     for a in (-1.5, 1.25):
@@ -1287,13 +1547,27 @@ for i in range(0, 48, 2):       # rows on the moat banks and street
 for i in range(26):
     put(R.choice(TREES), 'Trees', X0 - 20.5, 8 + i * 9, 0, R.random() * 6, R.uniform(.6, .8))
 put(TREES[1], 'Trees', 118, -12, 0, 1, 1.0); put(TREES[0], 'Trees', 124, -4.5, 0, 2, .8)
-hill = B()                # one mesh: canopy on the temple hill
-for hx, hy, m in ((125, 440, 900), (1130, -12, 500)):
-    p = np.c_[NR.normal(hx, 95, m), NR.normal(hy, 75, m)]
-    p = p[(np.hypot(p[:, 0] - hx, p[:, 1] - hy) > 56) & (height(p[:, 0], p[:, 1]) > 1)]
-    for x, y in p:
-        hill.clump(x, y, float(height(x, y)) + 3.5, 5.5, 60, 1.5, .8)
-put(hill, 'Trees', name='HillForest')
+keep, HR = R.getstate(), random.Random(8)      # own dice, so the rest of the city stays where it was
+def hilltree(name, h, r, crowns):
+    b = B()
+    b.tube([(0, 0, -2.5), (.1, 0, h * .3), (0, .1, h * .75)], [.05 * h, .035 * h, .012 * h], 'bark', 6)
+    for i in range(crowns):
+        a, q = i * 2.4 + 1, r * .55 * math.sqrt(i / crowns)
+        b.clump(q * math.cos(a), q * math.sin(a), h * (.76 - .34 * q / r), r * .68, 230, .52, .95)
+    return b.mesh(name)
+WOOD = [hilltree('HillTree_A', 11, 5.2, 4), hilltree('HillTree_B', 14, 5.8, 5), hilltree('HillTree_C', 8.5, 4.4, 3)]
+R.setstate(keep)
+stood = []
+for (hx, hy, sx, sy, _), sc, m in zip(HILLS, (1.35, 1.5), (1500, 420)):
+    for _ in range(m * 12):
+        a, q = HR.uniform(0, 2 * pi), 1.97 * math.sqrt(HR.random())
+        x, y = hx + sx * q * math.cos(a), hy + sy * q * math.sin(a)
+        if len(stood) >= m + (hx != 125) * 1500 or math.hypot(x - hx, y - hy) < 43 * sc + 5 or hx == 125 and abs(x - hx) < 10 and y < hy or height(x, y) < 6 or -130 < x - hx < 45 and y < hy and height(x, y) > 38:      # the last keeps the view of the city open
+            continue
+        if any((x - u) ** 2 + (y - v) ** 2 < 20 for u, v in stood):
+            continue
+        stood.append((x, y))
+        put(HR.choice(WOOD), 'Trees', x, y, float(height(x, y)), HR.random() * 6, HR.uniform(.75, 1.2))
 for x, y, s, m in ((-14.5, 23, 1.1, FRANGI), (-30, 60, 1.1, TREES[0]), (-37, 24, 1.1, PINK), (-36, 36, 1.2, PINK), (-30, 27, .8, FRANGI), (-19, 61, .8, TREES[3])):
     put(m, 'Terrace', *terr(x, y), TZ + .4, R.random() * 6, s)
 for y in (22, 32, 42, 52):
@@ -1354,16 +1628,19 @@ stalls(-2, 52, -22.4, pi, 3.8, .16, 15)
 stalls(130, 215, -22.6, pi, 4, .16, 16)
 TUK, SCOOT, SCOOT2 = tuktuk(), scooter(), scooter('p_a02020')
 SCOOT2.name = 'ScooterRed'
+RED, TRAM = songthaew(), tram()
 CARS = [car(f'Car{i}', c) for i, c in enumerate(('p_b8bcc0', 'p_1c1e22', 'p_7a1818', 'p_dcdcda', 'p_2c4468'))]
 put(TUK, 'Traffic', 62.5, -26.3, .05, 0); put(TUK, 'Traffic', 76, -26.6, .05, 0)
 put(SCOOT, 'Traffic', 68, -29.4, .05, 0); put(SCOOT2, 'Traffic', 84, -28.8, .05, 0)
 for i in range(46):
     x = 90 + i * 8 + R.uniform(-2, 2) if i < 30 else -110 + (i - 30) * 10 + R.uniform(-2, 2)
     lane = i % 2
-    put(R.choice([*CARS, TUK, SCOOT, SCOOT2]), 'Traffic', x, -26.5 if lane == 0 else -31.6, .05, 0 if lane == 0 else pi)
+    me = R.choice([*CARS, TUK, SCOOT, SCOOT2])
+    put(TRAM if i in (3, 16, 35) else RED if i % 5 == 0 else me, 'Traffic', x, -26.5 if lane == 0 else -31.6, .05, 0 if lane == 0 else pi)
 for i in range(36):
     lane = i % 2
-    put(R.choice(CARS), 'Traffic', X0 - 25.5 - lane * 5, -60 + i * 9 + R.uniform(-2, 2), .05, pi / 2 * (1 if lane else -1))
+    me = R.choice(CARS)
+    put(RED if i % 6 == 1 else me, 'Traffic', X0 - 25.5 - lane * 5, -60 + i * 9 + R.uniform(-2, 2), .05, pi / 2 * (1 if lane else -1))
 def singha():
     """Seated guardian lion, facing -Y."""
     b = B(); w = 'wallwhite'
@@ -1469,20 +1746,6 @@ for x, y in ((-4, -4), (0, -4), (4, -4), (4, -.5), (-4, 0)):
         sitter(R.randrange(6), *terr(px + x + .85 * s, py + y + .1 * s), TZ + .3, TA + .15 - s * pi / 2)
 
 # ---------- buildings ----------
-def thai_text(word, mat, size=.62):
-    """Raised sign lettering that faces +Y, centred on x."""
-    c = bpy.data.curves.new(word, 'FONT')
-    c.font = bpy.data.fonts.load('C:/Windows/Fonts/LeelaUIb.ttf', check_existing=True)
-    c.body, c.size, c.extrude, c.resolution_u, c.align_x = word, size, .02, 3, 'CENTER'
-    o = bpy.data.objects.new(word, c)
-    S.collection.objects.link(o)
-    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    bpy.data.objects.remove(o); bpy.data.curves.remove(c)
-    p = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', p); p = p.reshape(-1, 3)
-    me.vertices.foreach_set('co', np.c_[-p[:, 0], p[:, 2], p[:, 1]].ravel().astype(np.float32))
-    me.materials.clear(); me.materials.append(material(mat)); me.name = 'Sign_' + word
-    me.validate(); me.update()
-    return me, float(np.ptp(p[:, 0]))
 WORDS = ('ร้านอาหาร', 'กาแฟ', 'นวดไทย', 'ข้าวซอย', 'โรงแรม', 'ผ้าไหม', 'ชาไทย', 'ตลาด')
 SIGNS, WIDTH = {}, {}
 for i, word in enumerate(WORDS):
@@ -1507,7 +1770,7 @@ while x < 420:
     x += w + .3
 b = B()
 CLEAR = [(-160, -62, 62), (168, -66, 24), (232, -64, 22), (-146, 74, 24), (290, 30, 26), (262, 172, 24), (112, -62, 8)]
-HOUSES = []
+HOUSES, fabric, spare = [], b, B()
 for gx in range(-900, 1000, 19):
     for gy in range(-420, 720, 19):
         x, y = gx + R.uniform(-4, 4), gy + R.uniform(-4, 4)
@@ -1525,6 +1788,7 @@ for gx in range(-900, 1000, 19):
             fl = R.choice((1, 2, 2, 3))
         elif R.random() < .025 and near > 330:
             fl = R.randint(12, 26)
+        b = spare if abs(x - 125) < 19 and 240 < y < 292 or fl > 11 and abs(x - 125) < 240 and 235 < y < 420 else fabric      # leaves the foot of the serpent stair free, and the view from the temple
         h = fl * 3.25
         hw, hd = w / 2 + 1.1, d / 2 + 1.1      # a wide house stands in the middle of its plot, a small one may stray
         if gy == -59:      # right behind the shops
@@ -1577,12 +1841,12 @@ for gx in range(-900, 1000, 19):
         b.pop()
         if near < 420 and R.random() < .5:
             put(R.choice(TREES[:3]), 'Trees', x + 9.5, y + 9.5, 0, R.random() * 6, R.uniform(.6, 1.1))
-put(b, 'City', name='CityFabric')
+put(fabric, 'City', name='CityFabric')
 b = B()                    # far tree belts between buildings
 for _ in range(1500):
     x, y = R.uniform(-800, 900), R.uniform(260, 760)
     if height(x, y) < 1:
-        b.clump(x, y, 4.5, 5, 34, 1.7, .8)
+        (spare if abs(x - 125) < 24 and y < 300 else b).clump(x, y, 4.5, 5, 34, 1.7, .8)
 put(b, 'Trees', name='CityTrees')
 
 # ---------- lanterns ----------
@@ -1636,10 +1900,10 @@ if WEB:
     import json
     out = os.path.join(HERE, 'web', 'assets')
     os.makedirs(out, exist_ok=True)
-    skip = ('Car', 'TukTuk', 'Scooter', 'MonorailTrain', 'Boat')
+    skip = ('Car', 'TukTuk', 'Songthaew', 'Tram', 'Scooter', 'MonorailTrain', 'Boat')
     cols = ('Terrain', 'OldTown', 'Towers', 'Transit', 'HillTemple', 'Terrace', 'Trees', 'Market', 'City', 'Traffic')
     static = [o for c in cols for o in bpy.data.collections[c].objects if not o.data.name.startswith(skip)]
-    movers = {**{m.name: m for m in GOODS + [display(i, True) for i in range(8)]}, **{f'Car{i}': m for i, m in enumerate(CARS)}, 'TukTuk': TUK, 'ScooterA': SCOOT, 'ScooterB': SCOOT2,
+    movers = {**{m.name: m for m in GOODS + [display(i, True) for i in range(8)]}, **{f'Car{i}': m for i, m in enumerate(CARS)}, 'TukTuk': TUK, 'Songthaew': RED, 'Tram': TRAM, 'ScooterA': SCOOT, 'ScooterB': SCOOT2,
               'Boat': BOAT, 'AirTaxi': drone('AirTaxiBody', False), 'Rotor': rotor(), 'HoverCar': FL_, **{f'TrainCar{i}': train(i) for i in range(3)}, **{f'Lantern_{k}': m for k, m in LAN.items()}}
     movers = [put(m, 'Movers', name='M_' + k) for k, m in movers.items()]
     def export(objs, name):
@@ -1657,7 +1921,7 @@ if WEB:
     lane = lambda pts: [v((*terr(x, y), TZ)) for x, y in pts]
     json.dump(dict(cast=[[*v(p[:3]), round(p[3] % (2 * pi), 2), *p[4:]] for p in CAST], riders={n: [[*v(p[:3]), *p[3:]] for p in q] for n, q in RIDERS.items()}, rail=[v((x, y, z + .1)) for (x, y), z in zip(RAIL, np.full(len(RAIL), 12.5))], lights=[[*v(p), round(w), *c] for p, w, c, _ in LIGHTS],
                    terrace=lane([(3, 8), (0, 14), (-3.5, 21), (-7.2, 27.5), (-9.6, 31), (-9.8, 37), (-12.5, 45), (-15.6, 49), (-16, 56), (-19, 58)]),
-                   temples=[[*v((x, y, z)), round(r, 3), round(cx, 2), round(-cy, 2), round(hw, 2), round(hl, 2), round(h, 2)] for x, y, z, r, cx, cy, hw, hl, h in TEMPLES], terraceSpawn=v((*terr(1.5, 5), TZ)), hill=v((125, 440, float(height(125, 440))))), open(os.path.join(out, 'scene.json'), 'w'))
+                   temples=[[*v((x, y, z)), round(r, 3), round(cx, 2), round(-cy, 2), round(hw, 2), round(hl, 2), round(h, 2)] for x, y, z, r, cx, cy, hw, hl, h in TEMPLES], terraceSpawn=v((*terr(1.5, 5), TZ)), hill=v((125, 440, float(height(125, 440)))), falls=[v(p) for p in FALLS]), open(os.path.join(out, 'scene.json'), 'w'))
     json.dump({f: os.path.getsize(os.path.join(out, f)) for f in ('city.glb', 'towers.glb', 'movers.glb', 'scene.json', 'folk.glb')}, open(os.path.join(out, 'sizes.json'), 'w'))
     sys.exit(0)
 
@@ -1736,7 +2000,7 @@ for c, dist in (('Traffic', 75), ('Aircraft', 60), ('Boats', 14), ('Lanterns', 0
                 q, d = at(s), at(s + 8) - at(s - 8)
                 seq.append((f, Vector((q[0], q[1], p.z)), math.atan2(d[1], d[0])))
             keys(o, seq)
-        elif c != 'Transit' and n.startswith(('Car', 'TukTuk', 'Scooter', 'AirTaxi', 'HoverCar', 'Boat')):
+        elif c != 'Transit' and n.startswith(('Car', 'TukTuk', 'Songthaew', 'Tram', 'Scooter', 'AirTaxi', 'HoverCar', 'Boat')):
             keys(o, [(1, p, a), (250, p - Vector((math.cos(a), math.sin(a), 0)) * dist, a)])
 
 # ================= render setup =================

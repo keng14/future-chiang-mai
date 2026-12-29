@@ -802,7 +802,7 @@ def build():
     for x, y, k, sc in ((-3.5, -28.4, 1, .75), (-6, -37, 1, .8), (4, -38, 0, 1.4), (69, -16.5, 1, .8), (72, -9, 1, .9), (77, -33.8, 1, .7), (74.5, -35.4, 1, .8), (90, -36, 1, 1), (110, -36, 1, 1.1)): put(weeds[k], 'Reef', x, y, bed(x, y) - .1, R.random() * 6, sc)
     for _ in range(90): 
         a, q, k = R.random() * 6.3, R.uniform(30, 105), R.uniform(1.6, 3.4); x, y = 125 + q * math.cos(a), 440 + q * math.sin(a); ok, p, _, _, o, _ = S.ray_cast(dg, Vector((x, y, 150)), Vector((0, 0, -1)))
-        if ok and o.name.startswith(('HillForest', 'HillTerrace', 'Mountains')) and p.z > 4: put(weeds[2], 'Reef', x, y, p.z - 3, a, k)
+        if ok and o.name.startswith(('HillTree', 'Mountains')) and p.z > 4 and not (abs(x - 115) < 32 and y < 400): put(weeds[2], 'Reef', x, y, p.z - 3, a, k)
     for _ in range(60): put(weeds[2], 'Reef', R.uniform(-110, 230), R.uniform(8, 225), 0, R.random() * 6, R.uniform(.5, 1.))
     # foreground of each camera
     def front(shot, u, v, su, sv, n, kinds, lo, hi):
