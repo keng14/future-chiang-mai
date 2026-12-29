@@ -305,3 +305,7 @@ def spline(pts, n):
         a, b, c, d = P[i:i + 4]
         out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
     return np.array(out)
+
+
+# the monorail runs behind the temples and the brick chedi, then down inside the east wall; clear of every hall and tower in both themes
+RAIL_LINE = [(-420, 150), (-300, 150), (-190, 156), (-130, 168), (-74, 178), (-20, 188), (45, 202), (110, 204), (165, 194), (202, 168), (218, 125), (221, 70), (226, 25), (243, -10), (275, -38), (335, -90), (470, -150), (800, -220)]

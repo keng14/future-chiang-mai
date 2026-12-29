@@ -1296,8 +1296,8 @@ hall(V_white, 34, -56, 66, .55, 1)
 hall(V_red, 34, 17, 54, -1.0, 1)
 put(C_small, 'OldTown', 38, 28)
 put(C_small, 'OldTown', -36, 92, sc=.8)
-hall(V_gold, 24, -34, 112, .45, 1.15)
-hall(V_white, 34, -84, 34, .75, .82)
+hall(V_gold, 24, -40, 121, .45, 1.15)
+hall(V_white, 34, -81, 34.5, .75, .78)
 hall(V_gold, 24, -57.5, 23, 1.35, .6)
 put(SALA, 'OldTown', 5, 27, rot=.3)
 # image 3 group, further into the old town
@@ -1363,7 +1363,8 @@ for pts in ([(112, -62, 24), (140, -57, 25), (166, -58, 25)], [(170, -56, 34), (
 put(b, 'Transit', name='Skywalks')
 
 # monorail
-RAIL = spline([(-420, 150), (-300, 128), (-180, 112), (-100, 104), (-40, 100), (20, 98), (62, 82), (102, 74), (140, 52), (180, 30), (222, 6), (262, -20), (330, -90), (470, -150), (800, -220)], 420)
+RAIL = spline(RAIL_LINE, 420)
+PLAN = spline([(-420, 150), (-300, 128), (-180, 112), (-100, 104), (-40, 100), (20, 98), (62, 82), (102, 74), (140, 52), (180, 30), (222, 6), (262, -20), (330, -90), (470, -150), (800, -220)], 420)      # the first route: only keeps the dice of trees and houses in step, so the city stays as it is
 b = B()
 z = 12.5
 P3 = np.c_[RAIL, np.full(len(RAIL), z)]
@@ -1376,10 +1377,10 @@ for u in (-.9, .9):
 dist = 0
 for i in range(1, len(RAIL)):
     dist += np.linalg.norm(RAIL[i] - RAIL[i - 1])
-    if dist > 26:
+    x, y = RAIL[i]
+    if dist > 26 and abs(y + 32) > 12 and abs(x - 253) > 8 and abs(x + 128) > 8 and abs(x - X1) > 3 and abs(x - X0) > 3 and abs(y) > 3:      # clear of roads and wall
         dist = 0
-        if abs(RAIL[i][1] + 29) > 7:
-            b.lathe([(1.15, -2), (1., 3), (1., z - 4), (2.3, z - 1.5)], 'concrete', *RAIL[i], 12)
+        b.lathe([(1.15, -2), (1., 3), (1., z - 4), (2.3, z - 1.5)], 'concrete', x, y, 12)
 put(b, 'Transit', name='MonorailTrack')
 TR = train()
 for i in (92, 158, 262, 318):
@@ -1388,6 +1389,7 @@ for i in (92, 158, 262, 318):
 # hill temples
 for hx, hy, sc in ((125, 440, 1.35), (1130, -12, 1.5)):
     hz = float(height(hx, hy)) + .8
+    face = math.atan2(-120 - hy, -95 - hx)
     b = B()
     n = 48      # paved court on a brick retaining wall, with a stone balustrade
     b.lathe([(43.4, -9), (42.6, .3)], 'brick', n=n, smooth=False)
@@ -1407,6 +1409,7 @@ for hx, hy, sc in ((125, 440, 1.35), (1130, -12, 1.5)):
     for i in range(10):      # clipped trees in stone rings
         t = -pi / 2 + .42 + i * (2 * pi - .84) / 9
         x, y = 37.6 * math.cos(t), 37.6 * math.sin(t)
+        if any(math.hypot(x - 38 / sc * math.cos(face + q), y - 38 / sc * math.sin(face + q)) < 14 for q in (-1.5, 1.25)): continue      # the halls stand here
         b.lathe([(1.25, .6), (1.25, 1.), (1.05, 1.), (1.05, .8)], 'stone', x, y, 14, cap=False); b.tube([(x, y, .6), (x, y, 2.9)], [.13, .08], 'bark', 7)
         b.clump(x, y, 3.5, 1.35, 260, .26, .85); b.clump(x, y, .95, .95, 60, .2, .3)
     put(b, 'HillTemple', hx, hy, hz - .6 * sc, sc=sc, name='HillTerrace')
@@ -1432,10 +1435,9 @@ for hx, hy, sc in ((125, 440, 1.35), (1130, -12, 1.5)):
         put(b, 'HillTemple', hx, hy - top, hz, name='HillStair')
         for t in np.arange(.06, 1, .11):
             LIGHTS.append(((hx, hy - top - t * (foot - top), (1 - t) * hz + 3), 1500, WARM, .3))
-    face = math.atan2(-120 - hy, -95 - hx)
     put(chedi('Chedi_DoiSuthep', 40, 20, 'goldlit'), 'HillTemple', hx, hy, hz, sc=sc)
     for a in (-1.5, 1.25):
-        put(V_gold, 'HillTemple', hx + 34 * math.cos(face + a), hy + 34 * math.sin(face + a), hz, a * .6, sc)
+        put(V_gold, 'HillTemple', hx + 38 * math.cos(face + a), hy + 38 * math.sin(face + a), hz, a * .6, sc * .82)
     for a in np.arange(-1.6, 1.7, .8):
         LIGHTS.append(((hx + 27 * math.cos(face + a), hy + 27 * math.sin(face + a), hz + 4), 16000, WARM, 1))
 
@@ -1532,7 +1534,7 @@ PALM = palm()
 SOLID = [(-22, 72, 13), (-56, 66, 19), (17, 54, 20), (38, 28, 8), (-36, 92, 8), (-34, 112, 16), (-84, 34, 16), (-62, 24, 10), (5, 27, 6), (18, 128, 25), (60, 60, 14), (96, 52, 11),
          (112, 27, 14), (108, 128, 56), (52, 172, 26), (-74, 204, 20), (196, 74, 18), (168, 84, 16), (-15, 14, 7), (92, 10, 8), (-4, 38, 4), (-20, 22, 9), (45, 14, 5)]
 def free(x, y, pad=0):
-    return all(math.hypot(x - a, y - c) > r + pad for a, c, r in SOLID) and np.hypot(*(RAIL - (x, y)).T).min() > 6
+    return all(math.hypot(x - a, y - c) > r + pad for a, c, r in SOLID) and np.hypot(*(PLAN - (x, y)).T).min() > 6
 n = 0
 while n < 260:
     x, y = R.uniform(X0 + 7, X1 - 7), R.uniform(7, Y1 - 7)
@@ -1776,7 +1778,7 @@ for gx in range(-900, 1000, 19):
         x, y = gx + R.uniform(-4, 4), gy + R.uniform(-4, 4)
         if X0 - 42 < x < X1 + 42 and -55 < y < Y1 + 28 or -56 < y < -6 or abs(x + 15) < 13 and y < 0 or abs(x - X0 + 28) < 14 and y < 460 or abs(x - X1 - 28) < 14 and y < 460:
             continue
-        if height(x, y) > 0 or np.hypot(*(RAIL - (x, y)).T).min() < 14 or any(math.hypot(x - a, y - c) < r for a, c, r in CLEAR) or R.random() < .1:
+        if height(x, y) > 0 or np.hypot(*(PLAN - (x, y)).T).min() < 14 or any(math.hypot(x - a, y - c) < r for a, c, r in CLEAR) or R.random() < .1:
             continue
         near = math.hypot(x + 95, y + 130)
         w, d = R.uniform(9, 16), R.uniform(9, 16)
@@ -1788,7 +1790,7 @@ for gx in range(-900, 1000, 19):
             fl = R.choice((1, 2, 2, 3))
         elif R.random() < .025 and near > 330:
             fl = R.randint(12, 26)
-        b = spare if abs(x - 125) < 19 and 240 < y < 292 or fl > 11 and abs(x - 125) < 240 and 235 < y < 420 else fabric      # leaves the foot of the serpent stair free, and the view from the temple
+        b = spare if abs(x - 125) < 19 and 240 < y < 292 or fl > 11 and abs(x - 125) < 240 and 235 < y < 420 or np.hypot(*(RAIL - (x, y)).T).min() < 14 else fabric      # leaves the foot of the serpent stair free, and the view from the temple
         h = fl * 3.25
         hw, hd = w / 2 + 1.1, d / 2 + 1.1      # a wide house stands in the middle of its plot, a small one may stray
         if gy == -59:      # right behind the shops
@@ -1842,11 +1844,13 @@ for gx in range(-900, 1000, 19):
         if near < 420 and R.random() < .5:
             put(R.choice(TREES[:3]), 'Trees', x + 9.5, y + 9.5, 0, R.random() * 6, R.uniform(.6, 1.1))
 put(fabric, 'City', name='CityFabric')
+for o in list(bpy.data.collections['City'].objects):      # shops and houses under the monorail
+    if o.name.startswith(('LannaHouse', 'Shophouse', 'Sign_', 'BladeSign')) and np.hypot(*(RAIL - o.location.xy).T).min() < 12: bpy.data.objects.remove(o)
 b = B()                    # far tree belts between buildings
 for _ in range(1500):
     x, y = R.uniform(-800, 900), R.uniform(260, 760)
     if height(x, y) < 1:
-        (spare if abs(x - 125) < 24 and y < 300 else b).clump(x, y, 4.5, 5, 34, 1.7, .8)
+        (spare if abs(x - 125) < 24 and y < 300 or math.hypot(x - 24, y - 262) < 32 else b).clump(x, y, 4.5, 5, 34, 1.7, .8)
 put(b, 'Trees', name='CityTrees')
 
 # ---------- lanterns ----------
@@ -1892,8 +1896,8 @@ for c in ('City', 'OldTown', 'Market', 'Towers', 'Transit', 'Terrace', 'HillTemp
         if o.type == 'MESH' and not o.name.startswith(('LightStrings', 'Tree_', 'Goods')): room.add(o, .5)
 street, garden = [o for o in trees if -24 < o.location.y < 0], [o for o in trees if X0 + 6 < o.location.x < X1 - 6 and o.location.y > 6]
 rest = [o for o in trees if o not in street and o not in garden]
-print('TREES street:', room.settle(street, (1, 1.2, 1.4, 1.6, 1.8, .8), allow=2), '| garden:', room.settle(garden, (1, .85), (3, 6, 10, 15, 21, 28, 36, 45), lambda x, y: X0 + 7 < x < X1 - 7 and 7 < y < Y1 - 7 and free(x, y, 1), allow=2),
-      '| outside:', room.settle(rest, (1, .8), (2, 4, 6), lambda x, y: abs(x - X0 + 28) > 16 and abs(x - X1 - 28) > 16 and not -60 < y < 0, allow=2))
+print('TREES street:', room.settle(street, (1, 1.2, 1.4, 1.6, 1.8, .8), allow=0), '| garden:', room.settle(garden, (1, .85), (3, 6, 10, 15, 21, 28, 36, 45), lambda x, y: X0 + 7 < x < X1 - 7 and 7 < y < Y1 - 7 and free(x, y, 1), allow=0),
+      '| outside:', room.settle(rest, (1, .8), (2, 4, 6), lambda x, y: abs(x - X0 + 28) > 16 and abs(x - X1 - 28) > 16 and not -60 < y < 0, allow=0))
 
 # ================= browser export =================
 if WEB:

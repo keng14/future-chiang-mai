@@ -740,7 +740,7 @@ def build():
     ob['Tower_Horn_D'].location = (24, 262, 0); ob['Tower_Horn_E'].location = (380, -42, 0); ob['Tower_Horn_E'].rotation_euler.z = -1.6; ob['Tower_Horn_C'].location = (322, 146, 0); ob['Tower_Horn_C'].rotation_euler.z = -1.5; ob['Tower_Horn_C'].scale = (1.25,) * 3; cut(ob['CityWall'], lambda x, y: x > 226 and y > 8)
     e = put(ob['Tower_Horn_E'].data, 'Towers', 292, -104, rot=-1.7)
     old = [o for o in ob if o.name.startswith('LannaHouse') and 200 < o.location.x < 420 and -80 < o.location.y < 130]; D.batch_remove(old)
-    print('CUT', cut(ob['CityFabric'], lambda x, y: -110 < x < 262 and -69.5 < y < -30 or 180 < x < 400 and -30 < y < 200), round(time.time() - t0))
+    print('CUT', cut(ob['CityFabric'], lambda x, y: -110 < x < 262 and -69.5 < y < -30 or 180 < x < 400 and -30 < y < 200 or any(math.hypot(x - a, y - c) < 34 for a, c in ((24, 262), (380, -42), (292, -104), (256, -66)))), round(time.time() - t0))
     D.batch_remove([o for o in ob if o.name.startswith('LannaHouse') and not free(o.location.x, o.location.y, 12) and o.location.y < -2])      # the land city's houses in the way of the tunnel
     sea_materials()
     for me in D.meshes:      # no water surface at the bottom of the sea: silt fills the moat and the ponds
@@ -775,15 +775,16 @@ def build():
     for z in (.7, 3.1, 5.6): b.box(92, -1.02, z, 5.6, .12, .3, 'darkmetal')
     b.box(92, -.8, 6.4, 6.4, .8, .7, 'drift'); put(b, 'Ruins', name='GateDoor')
     # monorail in a tube
-    rail = spline([(-420, 150), (-300, 128), (-180, 112), (-100, 104), (-40, 100), (20, 98), (62, 82), (102, 74), (140, 52), (180, 30), (222, 6), (262, -20), (330, -90), (470, -150), (800, -220)], 420)
-    b = B(); b.tube(np.c_[rail, np.full(420, 14.6)][40:330], 3.3, 'aqua', 20)
-    for k in range(40, 330, 3): d = rail[k + 1] - rail[k - 1]; a = math.atan2(d[1], d[0]); b.tube([(rail[k][0] - math.sin(a) * 3.35 * math.cos(u), rail[k][1] + math.cos(a) * 3.35 * math.cos(u), 14.6 + 3.35 * math.sin(u)) for u in np.linspace(-.6, pi + .6, 13)], .11, 'white', 5)
+    rail = spline(RAIL_LINE, 420)
+    b = B(); b.tube(np.c_[rail, np.full(420, 14.6)][10:400], 3.3, 'aqua', 20)
+    for k in range(10, 400, 3): d = rail[k + 1] - rail[k - 1]; a = math.atan2(d[1], d[0]); b.tube([(rail[k][0] - math.sin(a) * 3.35 * math.cos(u), rail[k][1] + math.cos(a) * 3.35 * math.cos(u), 14.6 + 3.35 * math.sin(u)) for u in np.linspace(-.6, pi + .6, 13)], .11, 'white', 5)
     put(b, 'Transit', name='RailTube')
     # reef
     reef = corals(); weeds = [kelp('KelpSmall', 2.2), kelp('KelpMid', 5), kelp('KelpTall', 13)]
-    at = dome(9, reef, trees); spots = ((*floor('Aerial', .335, .85), .1, 1.2), (*spot('Gate', .54, .53, 150), 1.), (*spot('Gate', .785, .515, 175), 1.15), (*spot('Bridge', .13, .475, 85), 1.2), (*spot('Bridge', .73, .50, 150), 1.2), (-36, 12, .1, .85), (-4, 16, .1, .7), (-70, 10, .1, .8), (24, 20, .1, .9), (41, 43, .1, .7), (64, 14, .1, .7), (162, -5, 3.2, 1.1), (118, -58.5, 0, 1.), (208, 14, .1, 1.1), (170, 14, .1, 1.1), (238, -66, 3, 1.), (3, -76, 0, 1.2), (150, 44, 0, .9))
+    at = dome(9, reef, trees); spots = ((*floor('Aerial', .335, .85), .1, 1.2), (*spot('Gate', .54, .53, 150), 1.), (*spot('Gate', .785, .515, 175), 1.15), (*spot('Bridge', .13, .475, 85), 1.2), (*spot('Bridge', .73, .50, 150), 1.2), (-36, 12, .1, .85), (-4, 16, .1, .7), (-70, 10, .1, .8), (24, 20, .1, .9), (41, 43, .1, .7), (64, 14, .1, .7), (185, 40, .1, 1.1), (118, -58.5, 0, 1.), (208, 14, .1, 1.1), (170, 14, .1, 1.1), (140, 20, .1, 1.), (3, -76, 0, 1.2), (150, 44, 0, .9))
     D.batch_remove({o for o in S.objects if o.name.startswith(('Tree_', 'Palm')) and any(math.hypot(o.location.x - x, o.location.y - y) < 9 * k + 3 for x, y, z, k in spots)})
     for q in spots: at(*q)
+    cut(ob['GardenLamps'], lambda x, y: any(z < 2 and math.hypot(x - a, y - c) < 9 * k + 1 for a, c, z, k in spots))
     for _ in range(900):
         x = R.uniform(-105, 205) if R.random() < .5 else R.uniform(-20, 110); y = canal(x) + R.choice((-1, 1)) * R.uniform(4.2, 10)
         if -21.5 < y and not 10 < x < 200: continue
@@ -836,9 +837,9 @@ def build():
     shells = inn('Domes', 'Dome') + inn('Tunnel', 'GlassTunnel', 'TunnelEnd') + inn('Transit', 'RailTube') + [o for o in inn('Ruins', '') if not o.name.startswith(('Ruin', 'Rubble'))]
     houses = [o for o in ob if o.type == 'MESH' and o.name.startswith('LannaHouse')]; trees = [o for o in ob if o.type == 'MESH' and o.name.startswith(('Tree_', 'Palm')) and o.users_collection[0].name != 'Domes']
     for o in shells + [o for o in ob if o.type == 'MESH' and o.name.startswith(('Viharn', 'Chedi', 'Tower_', 'Podium', 'CityWall', 'CityFabric'))]: room.add(o, .5)
-    print('RUINS', room.settle(inn('Ruins', 'Ruin'), steps=(1, 2, 3, 4.5, 6), ok=lambda x, y: free(x, y, 5), box=True, allow=10), '| houses:', room.settle(houses, box=True, allow=10), '| trees:', room.settle(trees, allow=4))
+    print('RUINS', room.settle(inn('Ruins', 'Ruin'), steps=(1, 2, 3, 4.5, 6), ok=lambda x, y: free(x, y, 5), box=True, allow=3), '| houses:', room.settle(houses, box=True, allow=10), '| trees:', room.settle(trees, allow=4))
     for o in shells + inn('Ruins', 'Ruin') + trees_left(ob): soft.add(o)
-    print('RUBBLE', soft.settle(inn('Ruins', 'Rubble') + inn('Reef', 'Rubble'), (1, .75, .55), (2, 4), lambda x, y: free(x, y, 3.6), allow=2))
+    print('RUBBLE', soft.settle(inn('Ruins', 'Rubble') + inn('Reef', 'Rubble'), (1, .75, .55), (2, 4), lambda x, y: free(x, y, 3.6) and not -4.5 < y < 4.5, allow=0))
     print('REEF', soft.settle(inn('Domes', 'Coral') + inn('Reef', 'Coral', 'Kelp'), (1, .8, .62, .48), slim=.72, allow=3, step=.25), '| ivy:', ivy.settle(inn('Reef', 'HangingGreen'), slim=.5, allow=8))
     # animals
     kindsf = [fish('FishSilver', 0), fish('FishStriped', 1, .36), fish('FishBlue', 2, .46)]
