@@ -25,10 +25,10 @@ export function flood(roots, d) {
   if (gone !== drop.size || moved !== Object.keys(d.move).length) throw Error('sea.json does not match the land city. Run sea.py -- --web again');
 }
 
-/** Water swallows red first, then green, then blue. Must run before any material is compiled. */
+/** Water swallows red first, then green, then blue; silt hangs over the floor. Must run before any material is compiled. */
 export function seaFog() {
   THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
-    vec3 seaT=exp(-vFogDepth*vec3(.015,.0047,.0037));gl_FragColor.rgb=gl_FragColor.rgb*seaT+fogColor*(1.-seaT);
+    vec3 seaT=exp(-vFogDepth*vec3(.015,.0047,.0037)*uMist.w*(1.+.8*exp(-max(cameraPosition.y+vFogRay.y,0.)*.14)));gl_FragColor.rgb=gl_FragColor.rgb*seaT+fogColor*(1.-seaT);
   #endif`;
 }
 /** Dancing light on everything that faces up. */
@@ -128,6 +128,8 @@ export function seaLife({ Fleet, curve, tick, riders, scene, get, tunnel, look }
   round('Turtle', { flap: .16 }, [[70, -14, 8.5, 9, .09, 1.1], [14, -26, 8, 8, -.10, .9], [140, -28, 9, 10, .08, 1.3], [-20, 30, 26, 18, .05, 2.4], [60, 40, 24, 24, -.04, 2.2]]);
   round('Manta', { flap: .13 }, [[40, -26, 12, 15, .07, 1.1], [110, -18, 14, 18, -.06, 1.4], [20, 50, 34, 30, .04, 2.4], [150, 40, 36, 34, .035, 2.6]]);
   round('Diver', { swim: .6 }, [[60, -20, 6.4, 7, .07, 1], [24, -32, 6.2, 7, -.06, 1], [100, -26, 7, 8, .05, 1], [140, -24, 7, 7, -.05, 1]]);
+  round('WhaleShark', { cruise: 1 }, [[70, 60, 46, 95, .035, 11], [40, 190, 34, 60, -.04, 8]]);
+  round('Jelly', { pulse: 1 }, Array.from({ length: 34 }, (_, i) => [rnd(-120, 260), rnd(-190, 200), rnd(9, 38), rnd(3, 9), rnd(.03, .07) * (i % 2 ? 1 : -1), rnd(.8, 2.4)]));
   // submarines: one tour low over the canal and the temples, one high round the towers
   const low = curve([[-70, -14, 23], [20, -21, 21], [110, -24, 21], [176, -30, 27], [206, 6, 34], [196, 70, 40], [150, 128, 44], [60, 160, 46], [-40, 138, 44], [-98, 70, 36], [-104, 10, 28]].map(p => B(...p)), 400);
   const high = curve([[-160, -90, 68], [60, -120, 66], [200, -150, 70], [330, -190, 74], [450, -60, 80], [420, 120, 84], [330, 250, 88], [120, 330, 88], [-120, 280, 86], [-240, 90, 80]].map(p => B(...p)), 400);

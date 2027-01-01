@@ -85,10 +85,13 @@ def compositor(s, name, colour, amount):
         return n.outputs[2]
     rl = node(ng, 'CompositorNodeRLayers'); rl.scene = s      # or it would draw whichever scene is active
     sky = node(ng, 'CompositorNodeRLayers'); sky.scene = s; sky.layer = 'Sky'
-    seen = rl.outputs['Environment']      # sky seen past the leaves; divided by the bare sky it tells how much of the pixel is open
+    calm = []
+    for k in ('Environment', 'Mist'):      # rays that scatter in the ground mist leave grain in these passes
+        n = node(ng, 'CompositorNodeDenoise'); K(rl.outputs[k], n.inputs['Image']); calm.append(n.outputs[0])
+    seen = calm[0]      # sky seen past the leaves; divided by the bare sky it tells how much of the pixel is open
     alpha = m('SUBTRACT', 1, m('DIVIDE', seen, m('MAXIMUM', sky.outputs['Image'], 1e-5), True), True)
     # the sky counts as mist 1, so take it out of mixed pixels before measuring the distance
-    far = m('DIVIDE', m('SUBTRACT', rl.outputs['Mist'], m('SUBTRACT', 1, alpha)), m('MAXIMUM', alpha, .01), True)
+    far = m('DIVIDE', m('SUBTRACT', calm[1], m('SUBTRACT', 1, alpha)), m('MAXIMUM', alpha, .01), True)
     f = m('MULTIPLY', m('POWER', far, .75), amount)
     solid = mix(1., rl.outputs['Image'], seen, 'SUBTRACT')
     full = mix(1., mix(f, solid, mix(1., alpha, (*colour, 1), 'MULTIPLY')), seen, 'ADD')

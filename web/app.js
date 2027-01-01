@@ -25,10 +25,13 @@ const WORDS = {
     sound: 'เสียง', greet: 'ทักทาย', shop: 'ดูของขาย', pray: 'ไหว้พระ', wallet: n => `เงินจำลอง ${n} บาท`, bag: b => 'ในถุง: ' + b, empty: 'ยังไม่ได้ซื้ออะไร', poor: 'เงินไม่พอ', baht: n => n + ' บาท',
     thanks: ['ขอบคุณค่ะ', 'แวะมาใหม่นะคะ', 'อร่อยแน่นอนค่ะ'], bless: 'ขอพร', offered: 'ถวายพวงมาลัยแล้ว ',
     blessings: ['ขอให้สุขภาพแข็งแรง และเดินทางปลอดภัย', 'ขอให้ครอบครัวร่มเย็นเป็นสุข', 'ขอให้ใจสงบ และทำงานสำเร็จตามตั้งใจ'],
-    stalls: [['ผลไม้และดอกไม้', ['ลำไย', 40], ['สตรอว์เบอร์รี', 50], ['มะม่วง', 35], ['พวงมาลัย', 20]], ['ผ้าทอล้านนา', ['ผ้าซิ่น', 250], ['เสื้อหม้อห้อม', 180], ['ผ้าพันคอ', 120], ['ร่มกระดาษ', 150]], ['งานฝีมือ', ['กระเป๋าปัก', 160], ['ช้างไม้แกะสลัก', 140], ['กำไลเงิน', 220], ['พวงมาลัย', 20]], ['รถเข็นอาหาร', ['ข้าวซอย', 50], ['ไส้อั่ว', 40], ['ข้าวเหนียวมะม่วง', 60], ['ชาไทย', 30]]],
+    stalls: [['ผลไม้และดอกไม้', ['ลำไย', 40], ['สตรอว์เบอร์รี', 50], ['มะม่วง', 35], ['พวงมาลัย', 20]], ['ผ้าทอล้านนา', ['ผ้าซิ่น', 250], ['เสื้อหม้อห้อม', 180], ['ผ้าพันคอ', 120], ['ร่มกระดาษ', 150]], ['งานฝีมือ', ['กระเป๋าปัก', 160], ['ช้างไม้แกะสลัก', 140], ['กำไลเงิน', 220], ['พวงมาลัย', 20]], ['รถเข็นอาหาร', ['ข้าวซอย', 50], ['ไส้อั่ว', 40], ['ข้าวเหนียวมะม่วง', 60], ['ชาไทย', 30]], ['เรือก๋วยเตี๋ยว', ['ก๋วยเตี๋ยวเรือ', 45], ['ขนมครก', 25], ['หมูปิ้ง', 30], ['กาแฟโบราณ', 25]], ['เรือผักผลไม้', ['มะพร้าวน้ำหอม', 35], ['ส้มโอ', 45], ['กล้วยน้ำว้า', 20], ['ผักสด', 25]], ['เรือดอกไม้และงานสาน', ['ดอกบัว', 20], ['พวงมาลัย', 20], ['งอบสาน', 90], ['ตะกร้าหวาย', 130]]],
+    sell: 'ขาย ', earn: n => `รับ ${n} บาท`, trade: ' · ของจากตลาดบกขายที่นี่ได้ราคาดี', round: 'เดินจงกรมรอบโบสถ์', climb: 'เดินขึ้นบันไดนาค', ownWay: ' · กดเดินเพื่อหยุด',
+    paces: ['ขวาย่างหนอ', 'ซ้ายย่างหนอ'], lap: p => `รอบโบสถ์ ${p}%`, rounded: ['ครบหนึ่งรอบแล้ว', 'เดินเวียนขวาครบหนึ่งรอบ ใจสงบขึ้นทีละก้าว จะเดินต่ออีกรอบหรือเข้าไปไหว้พระในวิหารก็ได้'],
+    stair: (n, all) => `ขั้นที่ ${n} จาก ${all}`, summit: ['ถึงพระธาตุแล้ว', 'เดินขึ้นบันไดนาคครบทุกขั้นแล้ว เจดีย์ทองอยู่ตรงหน้า หันกลับไปจะเห็นเมืองทั้งเมือง'],
     tour: [[-90, 'คูเมืองทางซ้ายล้อมเมืองเก่าทั้งสี่ด้าน มีเรือนั่งชมเมืองได้'], [-22, 'มองข้ามกำแพงเข้าไป จะเห็นเจดีย์ทองกับวิหารหลังคาซ้อนชั้น'], [18, 'ลึกเข้าไปคือเจดีย์อิฐโบราณที่ยอดหักไป'], [56, 'ย่านถนนคนเดิน ลงไปชิมข้าวซอยกับไส้อั่วได้'], [92, 'ประตูเมือง ลานด้านหน้าใช้จัดตลาดและงานเทศกาล'], [190, 'หอคอยสวนแนวตั้งของเมืองใหม่ เดี๋ยวเรากลับรถแล้วชมอีกฝั่งครับ']],
     menu: 'เมนู', autohide: 'ซ่อนเมนูอัตโนมัติ', people: 'คน', lanterns: 'โคมลอย', cars: 'รถ', hand: 'ควบคุมด้วยท่ามือ', goHand: 'เข้าเมืองด้วยท่ามือ', handWhere: 'ท่ามือใช้กล้องได้เมื่อเปิดเว็บนี้โดยตรงผ่าน https ในหน้านี้กล้องถูกปิดไว้',
-    detail: 'ความละเอียดโมเดล', details: ['ต่ำ', 'กลาง', 'สูง'], picture: 'คุณภาพภาพ', pictures: ['อัตโนมัติ', 'ต่ำ', 'กลาง', 'สูง', 'สูงสุด'], private: 'ใช้กล้องหน้า ภาพประมวลผลในเครื่องนี้ ไม่ถูกส่งออก',
+    mist: 'หมอก', mists: ['ปิด', 'บาง', 'ปกติ', 'หนา'], detail: 'ความละเอียดโมเดล', details: ['ต่ำ', 'กลาง', 'สูง'], picture: 'คุณภาพภาพ', pictures: ['อัตโนมัติ', 'ต่ำ', 'กลาง', 'สูง', 'สูงสุด'], private: 'ใช้กล้องหน้า ภาพประมวลผลในเครื่องนี้ ไม่ถูกส่งออก',
     handLoad: 'กำลังเปิดกล้อง…', handOff: 'เปิดกล้องไม่ได้ ตรวจสิทธิ์กล้องของเบราว์เซอร์', handNet: 'โหลดตัวอ่านท่ามือไม่ได้ ตรวจอินเทอร์เน็ต', handNone: 'ยกมือให้กล้องเห็น',
     signs: { Pointing_Up: ['ชี้นิ้วขึ้น', 'เดินหน้า เอียงมือเพื่อเลี้ยว'], Thumb_Down: ['นิ้วโป้งลง', 'ถอยหลัง'], Open_Palm: ['แบมือ', 'เลื่อนเป้า ไปสุดขอบเพื่อหันมอง'], Closed_Fist: ['กำมือ', 'เลือกสิ่งที่เป้าชี้'], Zoom_In: ['กางโป้งกับชี้', 'ซูมเข้า'], Zoom_Out: ['จีบโป้งกับชี้', 'ซูมออก'], Thumb_Up: ['นิ้วโป้งขึ้น', 'โต้ตอบ ขึ้นหรือลงรถ'], Victory: ['ชูสองนิ้ว', 'ปล่อยโคม'], ILoveYou: ['ท่ารักนะ', 'บิน'] },
     pickTheme: 'เลือกโลกที่จะเข้าไป', city: 'เชียงใหม่แห่งอนาคต', citySub: 'วัดทอง ตลาด โคมลอย และหอคอยสวน', under: 'เชียงใหม่โลกใต้น้ำ', underSub: 'อุโมงค์แก้ว ปะการัง และเรือดำน้ำ', langBack: 'เปลี่ยนภาษา',
@@ -46,7 +49,12 @@ const WORDS = {
       ['ดาดฟ้า', 'ระเบียงลอยฟ้า', 'สวนดาดฟ้ามองเห็นเมืองเก่าทั้งเมือง หอคอยสวนแนวตั้ง และเจดีย์บนดอย'],
       ['เข้าวิหาร', 'วิหารและพระประธาน', 'ถอดรองเท้าก่อนขึ้นบันได เดินเข้าไปด้านในสุดเพื่อไหว้พระประธาน'],
       ['ดอยสุเทพ', 'วัดบนดอย', 'เจดีย์ทองบนลานหินกว้าง ได้แรงบันดาลใจจากพระธาตุดอยสุเทพ มีบันไดนาคทอดยาวจากลานวัดลงไปถึงตัวเมือง'],
-      ['วิวจากดอย', 'มองเมืองจากบนดอย', 'มองจากเหนือบันไดนาคหน้าลานวัด เห็นเมืองเก่า หอคอยสวนแนวตั้ง และย่านเมืองรอบนอก']],
+      ['วิวจากดอย', 'มองเมืองจากบนดอย', 'มองจากเหนือบันไดนาคหน้าลานวัด เห็นเมืองเก่า หอคอยสวนแนวตั้ง และย่านเมืองรอบนอก'],
+      ['ทุ่งนา', 'ทุ่งนาและวัดนอกเมือง', 'นาข้าวเขียวและเหลืองทางใต้ของเมือง มีกระท่อมกลางนา กองฟาง ควาย และวัดเล็ก ๆ ของหมู่บ้าน'],
+      ['แม่น้ำ', 'แม่น้ำและสะพาน', 'แม่น้ำทางตะวันออกของเมือง ได้แรงบันดาลใจจากแม่น้ำปิง มีสะพานข้ามและเรือจอดริมตลิ่ง'],
+      ['ตลาดน้ำ', 'ตลาดน้ำคูเมือง', 'คุณอยู่บนเรือแล้ว ปิดป้ายนี้เรือจะล่องช้า ๆ ผ่านเรือพ่อค้าแม่ค้า เข้าใกล้ลำไหนให้กดดูของขาย เรือจะจอดรอ ซื้อของหรือขายของในถุงก็ได้'],
+      ['เดินจงกรม', 'เดินจงกรมรอบโบสถ์', 'ทางหินรอบวิหารสำหรับเดินช้า ๆ โดยให้โบสถ์อยู่ทางขวามือ ร่วมเดินกับพระและผู้ปฏิบัติธรรมได้'],
+      ['ขึ้นพระธาตุ', 'บันไดนาคขึ้นดอยสุเทพ', 'บันไดยาวขนาบด้วยพญานาคสองข้าง เดินขึ้นเองหรือกดให้พาเดินก็ได้ ถึงยอดแล้วจะเจอเจดีย์ทอง']],
     boat: 'เรือ', tuk: 'รถตุ๊กตุ๊ก', red: 'รถสี่ล้อแดง', tram: 'รถราง', train: 'รถไฟฟ้า', taxi: 'แท็กซี่อากาศ',
     sea: {
       title: 'เชียงใหม่โลกใต้น้ำ', view: 'เมืองใต้น้ำสามมิติ ลากเพื่อมองรอบ ๆ', lantern: 'เป่าฟองอากาศ', fly: 'ว่ายน้ำ', go: 'ดำลงสู่เมือง', build: 'กำลังสร้างเมืองใต้น้ำ…', goHand: 'ดำลงด้วยท่ามือ', sub: 'เรือดำน้ำ',
@@ -60,7 +68,8 @@ const WORDS = {
         ['เจดีย์ทอง', 'เจดีย์ทองใต้น้ำ', 'เจดีย์หุ้มทองและวิหารล้านนายังส่องแสงอยู่กลางเมืองเก่า มีเต่าและกระเบนว่ายวนอยู่ด้านบน'],
         ['มุมสูง', 'เหนือหลังคาเมือง', 'มองเห็นทั้งวัด คลอง อุโมงค์แก้ว และหอคอยคู่ในครั้งเดียว'],
         ['ดอยสุเทพ', 'วัดบนดอยใต้น้ำ', 'เจดีย์ทองบนยอดดอย ได้แรงบันดาลใจจากพระธาตุดอยสุเทพ วันนี้มีสาหร่ายสูงขึ้นแทรกแนวต้นไม้'],
-        ['วิวจากดอย', 'มองเมืองจากบนดอย', 'ลอยตัวเหนือบันไดนาค มองเห็นแสงไฟของเมืองใต้น้ำเบื้องล่าง']],
+        ['วิวจากดอย', 'มองเมืองจากบนดอย', 'ลอยตัวเหนือบันไดนาค มองเห็นแสงไฟของเมืองใต้น้ำเบื้องล่าง'],
+        ['ซากเรือ', 'ซากเรือเดินแม่น้ำ', 'เรือเหล็กเก่าจมเอียงอยู่บนพื้นทราย ตัวเรือผุเป็นช่องให้ปลาว่ายผ่าน มีปะการังและสาหร่ายขึ้นรอบลำ']],
       hello: ['ยินดีต้อนรับสู่เมืองใต้น้ำ', 'ลองนั่งเรือดำน้ำดูสิ', 'เมื่อกี้เห็นกระเบนตัวใหญ่ว่ายผ่านไป', 'ว่ายออกไปดูเจดีย์หรือยัง', 'ตอนกลางคืนไฟในเมืองสวยมาก'],
     },
     him: 'สวัสดีครับ', her: 'สวัสดีค่ะ', hello: ['ยินดีต้อนรับสู่เมืองของเรา', 'ลองนั่งเรือรอบคูเมืองดูสิ', 'ข้าวซอยร้านนั้นอร่อยนะ', 'ขึ้นไปดูวิวบนดาดฟ้าหรือยัง', 'คืนนี้โคมสวยมาก'],
@@ -69,10 +78,13 @@ const WORDS = {
     sound: 'Sound', greet: 'Greet', shop: 'See what is for sale', pray: 'Pay respect to the Buddha', wallet: n => `Play money: ${n} baht`, bag: b => 'In your bag: ' + b, empty: 'nothing yet', poor: 'Not enough', baht: n => n + ' baht',
     thanks: ['Khop khun kha!', 'Come back soon!', 'You will love it'], bless: 'A wish for you', offered: 'You offered a garland. ',
     blessings: ['May you be healthy and travel safely.', 'May your family live in peace.', 'May your mind be calm and your work go well.'],
-    stalls: [['Fruit and flowers', ['Longan', 40], ['Strawberries', 50], ['Mango', 35], ['Garland', 20]], ['Lanna cloth', ['Sinh skirt', 250], ['Indigo shirt', 180], ['Scarf', 120], ['Paper umbrella', 150]], ['Crafts', ['Embroidered bag', 160], ['Carved elephant', 140], ['Silver bangle', 220], ['Garland', 20]], ['Food cart', ['Khao soi', 50], ['Sai ua sausage', 40], ['Mango sticky rice', 60], ['Thai tea', 30]]],
+    stalls: [['Fruit and flowers', ['Longan', 40], ['Strawberries', 50], ['Mango', 35], ['Garland', 20]], ['Lanna cloth', ['Sinh skirt', 250], ['Indigo shirt', 180], ['Scarf', 120], ['Paper umbrella', 150]], ['Crafts', ['Embroidered bag', 160], ['Carved elephant', 140], ['Silver bangle', 220], ['Garland', 20]], ['Food cart', ['Khao soi', 50], ['Sai ua sausage', 40], ['Mango sticky rice', 60], ['Thai tea', 30]], ['Noodle boat', ['Boat noodles', 45], ['Coconut pancakes', 25], ['Grilled pork', 30], ['Old-style coffee', 25]], ['Fruit boat', ['Young coconut', 35], ['Pomelo', 45], ['Bananas', 20], ['Greens', 25]], ['Flower and basket boat', ['Lotus', 20], ['Garland', 20], ['Palm-leaf hat', 90], ['Rattan basket', 130]]],
+    sell: 'Sell ', earn: n => `Get ${n} baht`, trade: ' · Goods from the street market sell well here', round: 'Walk in meditation around the hall', climb: 'Climb the serpent stair', ownWay: ' · walk to stop',
+    paces: ['Right foot, softly', 'Left foot, softly'], lap: p => `Around the hall ${p}%`, rounded: ['One full round', 'You walked once around with the hall on your right. Walk another round, or go in and pay respect to the Buddha.'],
+    stair: (n, all) => `Step ${n} of ${all}`, summit: ['You reached the chedi', 'You climbed every step of the serpent stair. The golden chedi is before you, and the whole city lies behind you.'],
     tour: [[-90, 'The moat on the left runs around all four sides of the old town. You can take a boat on it.'], [-22, 'Over the wall you can see the golden chedi and halls with tiered roofs.'], [18, 'Further in stands the ancient brick chedi with its broken top.'], [56, 'The walking street. Hop off to try khao soi and sai ua.'], [92, 'The city gate. The plaza in front hosts markets and festivals.'], [190, 'The garden towers of the new city. We will turn around soon and see the other side.']],
     menu: 'Menu', autohide: 'Hide menus automatically', people: 'People', lanterns: 'Sky lanterns', cars: 'Cars', hand: 'Hand gestures', goHand: 'Enter with hand control', handWhere: 'Hand control needs the camera, which works when this site is opened directly over https. This page blocks it.',
-    detail: 'Model detail', details: ['Low', 'Medium', 'High'], picture: 'Picture quality', pictures: ['Automatic', 'Low', 'Medium', 'High', 'Highest'], private: 'Uses the front camera. Pictures stay on this device.',
+    mist: 'Fog', mists: ['Off', 'Light', 'Normal', 'Thick'], detail: 'Model detail', details: ['Low', 'Medium', 'High'], picture: 'Picture quality', pictures: ['Automatic', 'Low', 'Medium', 'High', 'Highest'], private: 'Uses the front camera. Pictures stay on this device.',
     handLoad: 'Starting camera…', handOff: 'Cannot open the camera. Check the browser permission', handNet: 'Cannot load the gesture reader. Check the internet', handNone: 'Show your hand to the camera',
     signs: { Pointing_Up: ['Point up', 'Walk, move sideways to turn'], Thumb_Down: ['Thumb down', 'Walk back'], Open_Palm: ['Open hand', 'Move the pointer, to the edge to turn'], Closed_Fist: ['Fist', 'Select what the pointer is on'], Zoom_In: ['Thumb and finger apart', 'Zoom in'], Zoom_Out: ['Thumb and finger pinched', 'Zoom out'], Thumb_Up: ['Thumb up', 'Interact, board, get off'], Victory: ['Two fingers', 'Release a lantern'], ILoveYou: ['Love sign', 'Fly'] },
     pickTheme: 'Choose a world to enter', city: 'Futuristic Chiang Mai', citySub: 'Golden temples, a market, sky lanterns and garden towers', under: 'Underwater World Chiang Mai', underSub: 'A glass tunnel, coral reefs and submarines', langBack: 'Change language',
@@ -90,7 +102,12 @@ const WORDS = {
       ['Rooftop', 'Sky terrace', 'A roof garden looking over the whole old town, the garden towers and the temple on the hill.'],
       ['Prayer hall', 'Prayer hall and Buddha', 'Take off your shoes before the stairs, then walk to the far end to pay respect to the Buddha.'],
       ['Doi Suthep', 'The temple on the hill', 'A golden chedi on a wide stone court, inspired by Wat Phra That Doi Suthep. A long serpent stair runs from the court down to the city.'],
-      ['Hill view', 'The city from the hill', 'From above the serpent stair in front of the temple court, look over the old town, the garden towers and the districts around them.']],
+      ['Hill view', 'The city from the hill', 'From above the serpent stair in front of the temple court, look over the old town, the garden towers and the districts around them.'],
+      ['Rice fields', 'Rice fields and a village temple', 'Green and ripe rice south of the city, with field huts, haystacks, water buffalo and a small village temple.'],
+      ['River', 'The river and its bridge', 'The river east of the city, inspired by the Ping, with a road bridge and boats along its banks.'],
+      ['Floating market', 'Floating market on the moat', 'You are on the boat. Close this card and it drifts past the sellers. When one is near, choose to see the goods: the boat waits while you buy, or sell what is in your bag.'],
+      ['Walking meditation', 'Walking meditation around the hall', 'A stone path for slow walking, with the hall on your right hand. Join the monks and lay people.'],
+      ['Climb Doi Suthep', 'The serpent stair of Doi Suthep', 'A long stair between two serpents. Climb it yourself or let the walk lead you, up to the golden chedi.']],
     boat: 'boat', tuk: 'tuk-tuk', red: 'red songthaew', tram: 'city tram', train: 'monorail', taxi: 'air taxi',
     sea: {
       title: 'Underwater World Chiang Mai', view: '3D underwater city, drag to look around', lantern: 'Blow bubbles', fly: 'Swim', go: 'Dive in', build: 'Building the underwater city…', goHand: 'Dive in with hand control', sub: 'submarine',
@@ -104,7 +121,8 @@ const WORDS = {
         ['Golden chedi', 'The underwater chedi', 'The gilded chedi and Lanna halls still glow in the old town, with turtles and rays circling above.'],
         ['High view', 'Above the roofs', 'See the temples, the canal, the glass tunnel and the twin towers all at once.'],
         ['Doi Suthep', 'The sunken hill temple', 'A golden chedi on the hilltop, inspired by Wat Phra That Doi Suthep. Tall weed now grows among the trees.'],
-        ['Hill view', 'The city from the hill', 'Float above the serpent stair and look down on the lights of the underwater city.']],
+        ['Hill view', 'The city from the hill', 'Float above the serpent stair and look down on the lights of the underwater city.'],
+        ['Shipwreck', 'The river steamer', 'An old iron boat lies tilted on the sand. Fish pass through the holes in its hull, and coral and kelp grow around it.']],
       hello: ['Welcome to the underwater city', 'You should try a submarine ride', 'A huge manta ray just swam past', 'Have you swum out to the chedi?', 'The city lights are lovely at night'],
     },
     him: 'Sawasdee khrap!', her: 'Sawasdee kha!', hello: ['Welcome to our city', 'Try a boat ride around the moat', 'The khao soi over there is great', 'Have you seen the view from the rooftop?', 'The lanterns are lovely tonight'],
@@ -126,7 +144,7 @@ function setLang(l) {
   here = -1; mark();
   show($('card'), false); $('prompt').dataset.x = '';
   $('signs').querySelector('ul').replaceChildren(...Object.values(W.signs).map(([k, v]) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = k; li.append(b, v); return li; }));
-  for (const [id, list] of [['o-detail', W.details], ['o-picture', W.pictures]]) { const e = $(id), v = e.value; e.replaceChildren(...list.map((t, i) => new Option(t, i))); if (v) e.value = v; }
+  for (const [id, list] of [['o-mist', W.mists], ['o-detail', W.details], ['o-picture', W.pictures]]) { const e = $(id), v = e.value; e.replaceChildren(...list.map((t, i) => new Option(t, i))); if (v) e.value = v; }
   steps(); goLabel();
 }
 let themeChosen; const themeReady = new Promise(f => themeChosen = f);
@@ -174,10 +192,29 @@ renderer.toneMapping = THREE.AgXToneMapping;      // like film: strong colours f
   const c = THREE.ShaderChunk, a = 'color = agxDefaultContrastApprox( color );'; if (!c.tonemapping_pars_fragment.includes(a)) throw Error('three.js changed: ' + a);
   c.tonemapping_pars_fragment = c.tonemapping_pars_fragment.replace(a, a + 'color=pow(max(color,0.),vec3(1.28));color=mix(vec3(dot(color,vec3(.2126,.7152,.0722))),color,1.24);');
   // the air: far things turn paler and bluer. The underwater theme replaces this with water
+  // mist lies in the low ground in drifting banks, thins out upwards, and lights up towards the sun
+  c.fog_pars_vertex = c.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;varying vec3 vFogRay;');
+  c.fog_vertex = c.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;vFogRay=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;');
+  c.fog_pars_fragment = c.fog_pars_fragment.replace('varying float vFogDepth;', `varying float vFogDepth;varying vec3 vFogRay;uniform vec4 uMist,uMistC,uMistS;
+    float mistWave(vec2 p){p+=sin(p.yx*.43+uMist.y*.05)*1.7;return .5+.25*(sin(p.x+uMist.y*.11)*cos(p.y*.83-uMist.y*.07)+sin(p.x*.47-p.y*.61+uMist.y*.06));}
+    vec4 mist(vec3 ray){float l=length(ray),s=ray.y/uMist.z,low=max(cameraPosition.y,0.)/uMist.z;s=abs(s)<1e-3?1e-3:s;
+      float far=max(l-12.,0.),od=uMist.x*far*exp(-low)*(1.-exp(-clamp(s,-low-.5,40.)))/s;      // the density falls with height, summed along the line of sight
+      vec2 e=(cameraPosition.xz+ray.xz)*.021,m=(cameraPosition.xz+ray.xz*.5)*.021;
+      od*=mix(1.,.35+.8*mistWave(e)+.5*mistWave(m),exp(-max(l-900.,0.)*.002)*smoothstep(0.,60.,l));
+      float g=pow(max(dot(ray/max(l,1e-3),uMistS.xyz),0.),6.);
+      return vec4(uMistC.rgb*(1.+g*vec3(1.,.72,.45)*uMistS.w),1.-exp(-min(od,uMistC.w)));}`);
+  if (!c.fog_vertex.includes('vFogRay') || !c.fog_pars_vertex.includes('vFogRay') || !c.fog_pars_fragment.includes('vFogRay')) throw Error('three.js changed: fog');
   c.fog_fragment = `#ifdef USE_FOG
-    vec3 airT=exp(-max(vFogDepth-40.,0.)*vec3(.00030,.00042,.00062));gl_FragColor.rgb=gl_FragColor.rgb*airT+fogColor*(1.-airT);
+    vec3 airT=exp(-max(vFogDepth-40.,0.)*uMist.w*vec3(.00030,.00042,.00062));gl_FragColor.rgb=gl_FragColor.rgb*airT+fogColor*(1.-airT);
+    vec4 mst=mist(vFogRay);gl_FragColor.rgb=mix(gl_FragColor.rgb,mst.rgb,mst.a);
   #endif`;
 }
+// density, time, height over which it thins out, clearness of the air or the water; colour and how thick it can get; where the sun is and how much it lights the mist.
+// Plain objects: three.js copies vectors into every material, these it keeps, so one change reaches all
+const MIST = { uMist: { value: { x: 0, y: 0, z: 15, w: 1 } }, uMistC: { value: { x: 1, y: 1, z: 1, w: 2.3 } }, uMistS: { value: { x: 0, y: 1, z: 0, w: 0 } } };
+const MISTS = [[0, .45], [.4, .7], [1, 1], [1.9, 1.5]];      // the visitor's choice: share of the mist, and of the haze
+let mistLevel = 2;
+for (const l of Object.values(THREE.ShaderLib)) if (l.uniforms.fogColor) Object.assign(l.uniforms, MIST);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
@@ -308,6 +345,8 @@ function patch(m, o = {}) {
         vec3 push=vec3(sway.x,-.3*length(sway),sway.y)*up2;transformed+=(transpose(mat3(instanceMatrix))*push)*(1.-smoothstep(uGrow*.6,uGrow*.95,dq));` : ''}
         ${o.sway ? 'transformed.xz+=vec2(sin(uTime*.9+vW.x*.5+position.y*.7),cos(uTime*.7+vW.z*.5+position.y*.6))*position.y*.055;' : ''}
         ${o.swim ? `transformed.z+=sin(uTime*8.+position.x*7.+float(gl_InstanceID)*1.7)*${(.05 * o.swim).toFixed(3)}*smoothstep(.35,-.4,position.x);` : ''}
+        ${o.cruise ? `transformed.z+=sin(uTime*1.3+position.x*4.+float(gl_InstanceID)*2.)*.055*smoothstep(.25,-.6,position.x);` : ''}
+        ${o.pulse ? `{float pu=sin(uTime*2.1+float(gl_InstanceID)*2.3);transformed.xz*=1.+.13*pu*smoothstep(-.25,.2,position.y);transformed.y+=pu*.05;transformed.x+=sin(uTime*1.1+position.y*3.+float(gl_InstanceID))*.09*max(0.,-position.y);}` : ''}
         ${o.flap ? `transformed.y+=sin(uTime*1.7+float(gl_InstanceID)*1.9-abs(position.z)*.9)*pow(abs(position.z),1.4)*${o.flap.toFixed(3)};` : ''}
         ${o.wind ? `float gust=.6+.4*sin(uTime*.5+vW.x*.03);
         transformed+=${o.wind.toFixed(3)}*gust*vec3(sin(uTime*2.1+vW.x*.9+vW.y),.4*sin(uTime*3.3+vW.z*1.3),cos(uTime*1.7+vW.z*.8+vW.y*.7));` : ''}
@@ -407,11 +446,11 @@ const RIM = `{float rim=pow(max(1.-abs(dot(normal,normalize(vViewPosition))),0.)
 const FILL = `{vec3 fn=inverseTransformDirection(normal,viewMatrix);float rim=pow(max(1.-abs(dot(normal,normalize(vViewPosition))),0.),2.);
   totalEmissiveRadiance+=diffuseColor.rgb*(vec3(1.,.80,.60)*(.16+.14*fn.y)+vec3(.9,.26,.14)*rim*vSkin*.12);}`;
 const GRIME = { brick: .8, plaster: 1, wallwhite: .95, wall_cream: 1, wall_grey: 1, stone: .9, concrete: .9, roof_brown: .7, roof_red: .7, roof_grey: .7, red: .7, wood: .6, deck: .4,
-  road: .7, paving: .6, line: .9, yellow: .9, white: .28, win_city: .8, win_city2: .8, win_shop: .7, grass: .4, soil: .4, forest: .5, gold: .22, goldlit: .15, bark: .4 };
+  road: .7, paving: .6, line: .9, yellow: .9, white: .28, win_city: .8, win_city2: .8, win_city3: .8, win_city4: .8, rice: .35, ricegold: .35, win_shop: .7, grass: .4, soil: .4, forest: .5, gold: .22, goldplate: .3, goldlit: .15, bark: .4 };
 /** How far a pattern may slide and still line up with itself. ROOMS: every window picks another room. MIXED: large patches fade between shifted copies. */
-const ROOMS = { win_city: [8, 8], win_city2: [8, 8], win_tower: [8, 8], win_blue: [8, 8], win_shop: [8, 8], interior: [5, 4] };
+const ROOMS = { win_city: [8, 8], win_city2: [8, 8], win_city3: [8, 8], win_city4: [8, 8], win_tower: [8, 8], win_blue: [8, 8], win_shop: [8, 8], interior: [5, 4] };
 const MIXED = { brick: [8, 12], paving: [8, 6], roof_brown: [20, 8], roof_red: [20, 8], roof_grey: [20, 8], wood: [12, 64], deck: [14, 64],
-  ...Object.fromEntries('road grass soil forest plaster wallwhite wall_cream wall_grey stone concrete red line yellow gold goldlit bark'.split(' ').map(k => [k, [64, 64]])) };
+  ...Object.fromEntries('road grass soil forest rice ricegold plaster wallwhite wall_cream wall_grey stone concrete red line yellow gold goldlit bark'.split(' ').map(k => [k, [64, 64]])), goldplate: [6, 6] };
 const night = [];                 // materials whose glow follows the clock: [material, base intensity, share kept by day]
 function setup(m) {
   if (m.userData.done) return m;
@@ -425,7 +464,7 @@ function setup(m) {
   if (n === 'road' && !SEA) o.wet = .95;
   if (n === 'paving' && !SEA) o.wet = .7;
   if (n === 'kelp') o.sway = 1;
-  if (SEA && /^gold(scale)?$/.test(n)) { m.emissive.set(0xff9a2e); m.emissiveIntensity = .13; }      // the water takes the red out of gold
+  if (SEA && /^gold(scale|plate)?$/.test(n)) { m.emissive.set(0xff9a2e); m.emissiveIntensity = .13; }      // the water takes the red out of gold
   if (/^coral/.test(n)) { o.polyps = 1; m.color.multiplyScalar(.72); m.roughness = .85; }
   if (n === 'sand') o.ripples = 1;
   if (SEA && n === 'white') m.color.multiplyScalar(.62);      // painted decks would burn out in the lights
@@ -439,7 +478,7 @@ function setup(m) {
   if (n === 'goldlit') o.lit = 1;
   if (m.map || m.normalMap) { if (ROOMS[n]) o.cell = ROOMS[n]; else if (MIXED[n]) o.mixed = MIXED[n]; }
   if (/^lan_|bulb|warm|spark|headlight/.test(n)) o.noGlow = 1;
-  if (/^win_|solar|canopy|^p_|gold/.test(n)) m.envMapIntensity = 1.7;     // glass, paint and gold mirror the sky
+  if (/^win_|solar|canopy|^p_|gold|gable|laikham/.test(n)) m.envMapIntensity = 1.7;     // glass, paint and gold mirror the sky
   if (m.emissiveIntensity && (m.emissive.getHex() || m.emissiveMap)) night.push([m, m.emissiveIntensity, /teal|tail|sign|interior|shopfront/.test(n) ? .35 : /^lan_/.test(n) ? .5 : /head/.test(n) ? .2 : .04]);
   if (m.normalMap) m.normalMap.anisotropy = touch ? 2 : 8;
   if (m.map) m.map.anisotropy = touch ? 4 : 16;
@@ -453,9 +492,9 @@ function depthOf(o) { const d = new THREE.MeshDepthMaterial({ depthPacking: THRE
 // ---------- sky ----------
 const sky = new THREE.Mesh(new THREE.SphereGeometry(4200, 48, 32), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { uTime: U.uTime, sunDir: { value: V(0, 1, 0) }, day: { value: 0 }, dusk: { value: 0 }, bake: { value: 0 } },
+  uniforms: { ...MIST, uTime: U.uTime, sunDir: { value: V(0, 1, 0) }, day: { value: 0 }, dusk: { value: 0 }, bake: { value: 0 } },
   vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}',
-  fragmentShader: `varying vec3 d;uniform float uTime,day,dusk,bake;uniform vec3 sunDir;${NOISE}
+  fragmentShader: `varying vec3 d;uniform float uTime,day,dusk,bake;uniform vec3 sunDir;uniform vec4 uMist,uMistC,uMistS;${NOISE}
   void main(){vec3 v=normalize(d);float y=max(v.y,0.),sd=max(dot(v,sunDir),0.);
    vec3 nightC=mix(vec3(.060,.055,.105),vec3(.007,.012,.038),smoothstep(0.,.6,y));
    vec3 dayC=mix(vec3(.62,.74,.86),vec3(.13,.32,.72),pow(smoothstep(0.,.8,y),.6));
@@ -469,6 +508,8 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(4200, 48, 32), new THREE.Sha
    c+=st*(1.-day)*(1.-dusk*.8)*(1.-cover)*smoothstep(.05,.3,v.y)*1.4;
    c+=vec3(1.,.72,.42)*(pow(sd,900.)*18.+pow(sd,24.)*.25)*max(day,dusk*.8)*(1.-cover*.7);
    float mn=dot(v,normalize(vec3(-sunDir.x,.55,-sunDir.z)));c+=vec3(.85,.9,1.)*smoothstep(.99984,.9999,mn)*2.2*(1.-day)*(1.-cover);
+   float mk=1.-exp(-min(uMist.x*uMist.z*exp(-max(cameraPosition.y,0.)/uMist.z)/max(y,.004)*1.1,uMistC.w));mk=max(mk,min(uMist.x*55.,.8)*smoothstep(.075,0.,y));      // the same mist in front of the sky
+   c=mix(c,uMistC.rgb*(1.+pow(max(dot(v,uMistS.xyz),0.),6.)*vec3(1.,.72,.45)*uMistS.w),mk*(1.-bake));
    c=mix(c,mix(vec3(.035,.022,.014),vec3(.11,.10,.07),day),bake*smoothstep(.02,-.10,v.y));
    gl_FragColor=vec4(c,1.);}`,
 }));
@@ -504,6 +545,11 @@ function setTime(t) {
   scene.environmentIntensity = 1;
   scene.fog.color.copy(mixc(mixc(0x181a2b, 0x74536b, dusk), 0xa9bfd3, day));
   renderer.toneMappingExposure = lerp(lerp(2.1, 1.9, dusk), 1.2, day);
+  {      // thick at dawn, nearly gone by late morning, back after sunset
+    const c = mixc(mixc(0x23263c, 0x8a5f6c, dusk), 0xc9d6e2, day), dawn = Math.exp(-(((clock - 6.6) / 1.5) ** 2)), eve = smoothstep(clock, 16.5, 19) + 1 - smoothstep(clock, 2, 5);
+    MIST.uMist.value.w = MISTS[mistLevel][1]; MIST.uMist.value.x = SEA ? 0 : MISTS[mistLevel][0] * (.0011 + .0085 * dawn + .0045 * Math.min(eve, 1) + .002 * smoothstep(clock, 2, 5) * (1 - smoothstep(clock, 7, 9.5)));
+    Object.assign(MIST.uMistC.value, { x: c.r, y: c.g, z: c.b }); Object.assign(MIST.uMistS.value, { x: u.sunDir.value.x, y: u.sunDir.value.y, z: u.sunDir.value.z, w: e > -.15 ? lerp(1.5, .5, day) * smoothstep(e, -.15, .05) : 0 });
+  }
   bloom.strength = lerp(.06, .34, nightNow);
   if (SEA) {
     const k = seaLook(day, dusk);
@@ -611,7 +657,7 @@ function units(root, fn) {
   root.traverse(o => { if (o.isMesh && (o.parent === root || !o.parent.isGroup || o.parent.children[0] === o)) { const g = o.parent !== root && o.parent.isGroup; fn(g ? o.parent.children.filter(c => c.isMesh) : [o], g ? o.parent.name : o.name); } });
 }
 
-const NOCOLLIDE = /^(Tree_|Palm|HillTree|Coral|Kelp|HangingGreen|Rubble|CityTrees|CityFabric|Mountains|Sign_|Tung|LightStrings|Lotus)/;
+const NOCOLLIDE = /^(Tree_|Palm|HillTree|Coral|Kelp|HangingGreen|Rubble|CityTrees|CityFabric|Mountains|SoiPoles|Fields|Sign_|Tung|LightStrings|Lotus)/;
 let bvh, lawn;      // lawn: which collision triangles are grass
 const vendors = [], falls = [];
 const distant = [], CELL = 200, cellOf = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
@@ -651,8 +697,8 @@ function batch(roots) {
     units(root, (meshes, name) => {
       if (!NOCOLLIDE.test(name)) solid.push(...meshes.filter(o => !/^leaf|spark|bulb|flower|orchid|pinkbloom|^palm|fall|water|signtext|^drift|^tin/.test(o.material.name)));
       for (const o of meshes) if (o.material.name === 'fall') falls.push(new THREE.Box3().setFromObject(o).getCenter(V()));
-      const kind = /^ParkedScooter/.test(name) ? 'cars' : '';
-      for (const p of parts(meshes)) (inst.get(p.g.uuid) || inst.set(p.g.uuid, { ...p, kind, seen: /^HillTree/.test(name), list: [] }).get(p.g.uuid)).list.push(meshes[0]);
+      const kind = /^Parked/.test(name) ? 'cars' : '', seen = /^HillTree/.test(name);      // trees on the hills are seen from anywhere; the same trees in gardens and fields are not
+      for (const p of parts(meshes)) { const k = p.g.uuid + seen; (inst.get(k) || inst.set(k, { ...p, kind, seen, list: [] }).get(k)).list.push(meshes[0]); }
     });
   }
   const single = new Map();
@@ -881,6 +927,11 @@ function buildMovers(src, data, sea, seaData, guests) {
       w.speed = w.stride * rnd(.84, 1.02); walkers.push(w);
     }
   }
+  if (!SEA) {
+    ringPath = new Path(data.ring.map(p => V(...p)), true); stair = { ...data.stair, path: new Path(data.stair.path.map(p => V(...p))) };
+    for (let i = 0; i < 12; i++) walkers.push(person(i % 3 ? [1, 7, 0, 6, 2, 8, 3, 11][i % 8] : MONK, { path: ringPath, s: i * ringPath.len / 12, sgn: 1, off: 0, cur: 1, ox: 0, oz: 0, speed: .62, calm: 1, met: Infinity, ...(i % 3 ? { tint: [.93, .92, .88], low: [2.2, 2.2, 2.2] } : {}) }));
+    for (let i = 0; i < 16; i++) { const w = person(i % 8 ? i % MONK : MONK, { path: stair.path, s: rnd(0, stair.path.len), sgn: i % 2 ? 1 : -1, off: rnd(.6, 3), size: rnd(.93, 1.06), cur: 1, ox: 0, oz: 0 }); w.speed = w.stride * rnd(.5, .7); walkers.push(w); }
+  }
   const tables = [];
   if (!SEA) for (const [x, y, z, rot, v, state, goods] of data.cast) {
     if (state < 0) { tables.push({ v, pos: V(x, y, z), yaw: rot }); continue; }
@@ -921,10 +972,10 @@ function buildMovers(src, data, sea, seaData, guests) {
   tick.push((dt, t) => {
     camera.getWorldDirection(view); giveWay(Math.min(dt, .05));
     for (const w of walkers) {
-      const want = w.stop > t || Math.sin(t * .21 + w.ph * 3) > .93 ? 0 : 1;      // now and then people pause to look around
+      const want = w.stop > t || !w.calm && Math.sin(t * .21 + w.ph * 3) > .93 ? 0 : 1;      // now and then people pause to look around
       w.cur += (want - w.cur) * Math.min(1, dt * 6);
       w.s += w.sgn * w.speed * w.cur * dt;
-      if (w.s < 0 || w.s > w.path.len) { w.sgn *= -1; w.s = clamp(w.s, 0, w.path.len); w.off = -w.off; }
+      if (!w.path.loop && (w.s < 0 || w.s > w.path.len)) { w.sgn *= -1; w.s = clamp(w.s, 0, w.path.len); w.off = -w.off; }
       w.path.pose(w.s, pos, dir, 1).multiplyScalar(w.sgn);
       w.pos.set(pos.x + dir.z * w.off * w.sgn + w.ox, pos.y, pos.z - dir.x * w.off * w.sgn + w.oz);
       if (!player.fly && !player.ride) {
@@ -1044,7 +1095,9 @@ function buildMovers(src, data, sea, seaData, guests) {
   for (let i = 0; i < 14; i++) riders.boat.push({ path: moat, s: i * moat.len / 14, v: 2.4, pos: V(), yaw: 0 });
   tick.push((dt, t) => {
     riders.boat.forEach((b, i) => {
-      b.s = (b.s + b.v * dt) % moat.len;
+      const own = b === player.ride?.r, gap = (riders.boat[(i + 1) % 14].s - b.s + moat.len) % moat.len, seller = own && vendors.some(v => v.goods > 3 && v.pos.distanceToSquared(b.pos) < 400);
+      const want = own && !$('card').hidden || gap < 14 ? 0 : seller ? 1.15 : 2.4;      // the visitor's boat waits while a card is open, and drifts through the market
+      b.v += clamp(want - b.v, -1.6 * dt, .8 * dt); b.s = (b.s + b.v * dt) % moat.len;
       moat.pose(b.s, b.pos, dir, 4); b.pos.y += Math.sin(t * 1.1 + i) * .05; b.yaw = nose(dir);
       boats.set(i, b.pos, b.yaw, 1, Math.sin(t * .9 + i * 2) * .035, Math.sin(t * 1.3 + i) * .018);
     });
@@ -1130,6 +1183,11 @@ const spots = [
   { hall: 1 },
   { at: [32, 76, -338], yaw: -.76, pitch: -.03, swim: 1, info: [125, 0, -388, 12] },
   { at: [112, 67, -376], yaw: 2.84, pitch: -.13, swim: 1 },
+  { at: [285, 11, 492], yaw: -2.44, pitch: -.12, swim: 1, info: [330, 0, 545, 40] },
+  { at: [566, 30, 130], yaw: -.42, pitch: -.24, swim: 1 },
+  { at: [-24.6, .3, 22], yaw: 0, market: 1 },
+  { ring: 1 },
+  { stair: 1, yaw: 0, pitch: .3 },
 ];      // names and texts: WORDS[..].spots, same order
 const rides = ['boat', 'tuk', 'red', 'tram', 'train', 'taxi'], onRoad = k => k === 'tuk' || k === 'red' || k === 'tram';
 const SEASPOTS = [
@@ -1141,6 +1199,7 @@ const SEASPOTS = [
   { at: [-66, 48, 70], yaw: -.75, swim: 1, pitch: -.2 },
   { at: [52, 72, -360], yaw: -.76, pitch: -.02, swim: 1, info: [125, 0, -388, 12] },
   { at: [106, 60, -312], yaw: 2.84, pitch: -.12, swim: 1 },
+  { at: [58, 15, 86], yaw: 3.05, pitch: -.27, swim: 1, info: [62, 0, 122, 30] },
 ];
 const SEAT = { sub: [-5.2, .5], boat: [-2.5, 1.75], tuk: [.75, 1.55], red: [1.45, 1.86], tram: [-1.2, 1.95], train: [-10.2, 2.3], taxi: [-3.4, .55] };
 let back = null, action = null;
@@ -1154,21 +1213,54 @@ const purse = { money: 1000, bag: {} };      // bag: 'stall,item' -> how many
 const bagText = () => Object.entries(purse.bag).filter(([, n]) => n > 0).map(([k, n]) => { const [s, i] = k.split(','); return W.stalls[s][+i][0] + (n > 1 ? ' ×' + n : ''); }).join(', ') || W.empty;
 function shop(v) {
   const [name, ...items] = W.stalls[v.goods];
-  sheet(name, W.wallet(purse.money) + ' · ' + W.bag(bagText()), items.map(([label, price], i) => {
+  sheet(name, W.wallet(purse.money) + ' · ' + W.bag(bagText()) + (v.goods < 4 ? '' : W.trade), items.map(([label, price], i) => {
     const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('button');
     s.textContent = label; b.textContent = price > purse.money ? W.poor : W.baht(price); b.disabled = price > purse.money; b.setAttribute('aria-label', label + ' ' + b.textContent);
     b.onclick = () => { if (!buy(v, i + 1)) return; shop(v); $('goods').querySelectorAll('button')[i]?.focus(); };
     li.append(s, b); return li;
-  }));
+  }).concat(v.goods < 4 ? [] : Object.keys(purse.bag).filter(k => purse.bag[k] > 0).map(k => {      // boat sellers also buy from the visitor
+    const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('button'), [a, i] = k.split(','), label = W.sell + W.stalls[a][+i][0] + ' ×' + purse.bag[k];
+    s.textContent = label; b.textContent = W.earn(worth(k)); b.setAttribute('aria-label', label + ' ' + b.textContent);
+    b.onclick = () => { const at = [...$('goods').querySelectorAll('button')].indexOf(b); if (!sell(k)) return; shop(v); const all = $('goods').querySelectorAll('button'); all[Math.min(at, all.length - 1)].focus(); };
+    li.append(s, b); return li;
+  })));
+}
+/** What a boat seller pays: more than the price for goods from the street market, less for goods from the boats. */
+const worth = k => { const [a, i] = k.split(','); return Math.round(W.stalls[a][+i][1] * (+a < 4 ? 1.2 : .8)); };
+function sell(k) {
+  if (!(purse.bag[k] > 0)) return false;
+  purse.bag[k]--; purse.money += worth(k); coin(); return true;
 }
 function buy(v, i) {
   const price = W.stalls[v.goods][i][1], k = v.goods + ',' + i;
   if (price > purse.money) return false;
   purse.money -= price; purse.bag[k] = (purse.bag[k] || 0) + 1; coin();
-  v.waiTo = U.uTime.value + 1.8; speak(v, W.thanks[v.goods === 3 ? 2 : Math.floor(rnd(0, 2))], 3);
+  v.waiTo = U.uTime.value + 1.8; speak(v, W.thanks[v.goods === 3 || v.goods === 4 ? 2 : Math.floor(rnd(0, 2))], 3);
   return true;
 }
 const halls = [];
+// ---------- led walks: around the hall, and up the serpent stair ----------
+let ringPath = null, stair = null, climbing = false;
+/** Lead the visitor along a path; looking around stays free, and any step of their own ends it. */
+function lead(path, v, text, done) {
+  setFly(false); show($('card'), false); keys.clear(); bell();
+  player.trail = { path, v, text, done, s: 0, t: 0, from: player.pos.clone(), yaw: player.yaw };
+}
+const TP = V(), TD = V();
+function trailing(dt) {
+  const q = player.trail, p = player.pos; q.t += dt; q.s += q.v * dt * smoothstep(q.t, .8, 2.6);
+  q.path.pose(q.s, TP, TD, 1.2); const u = smoothstep(q.t, 0, 2);
+  p.x = lerp(q.from.x, TP.x, u); p.z = lerp(q.from.z, TP.z, u); p.y = lerp(p.y, floorAt(p.x, p.y, p.z), Math.min(1, dt * 9)); player.vy = 0; player.ground = true;
+  const goal = Math.atan2(-TD.x, -TD.z), turn = Math.atan2(Math.sin(goal - q.yaw), Math.cos(goal - q.yaw)) * Math.min(1, dt * 2.2); q.yaw += turn; player.yaw += turn;
+  if (q.s >= q.path.len) { player.trail = null; q.done?.(); }
+}
+const meditate = () => lead(ringPath, .95, q => W.paces[Math.floor(q.s / .62) % 2] + ' · ' + W.lap(Math.floor(q.s / q.path.len * 100)), () => { bell(); sheet(...W.rounded); });
+const climb = () => lead(stair.path, 1.45);
+/** The step the visitor stands on, or -1 away from the stair. */
+function stepNow() {
+  const [, a, b] = stair.path.p, p = player.pos, u = (p.z - a.z) / (b.z - a.z);
+  return Math.abs(p.x - a.x) > stair.half + .3 || u < 0 || u > 1 || Math.abs(p.y - lerp(a.y, b.y, u)) > 2.5 ? -1 : Math.ceil(u * stair.steps);
+}
 function pray(h) { player.pray = { h, t: 0, from: player.pos.clone(), yaw: player.yaw, pitch: player.pitch, rung: 0 }; show($('card'), false); keys.clear(); bell(); }
 /** Kneel, bow three times, then a wish. Returns false once the visitor is up again. */
 function praying(dt) {
@@ -1179,7 +1271,7 @@ function praying(dt) {
   camera.rotation.set(player.pitch, player.yaw, 0);
   if (q.t > 8 && !q.done) {
     q.done = true; bell();
-    const g = ['0,4', '2,4'].find(k => purse.bag[k] > 0); if (g) purse.bag[g]--;
+    const g = ['0,4', '2,4', '6,2'].find(k => purse.bag[k] > 0); if (g) purse.bag[g]--;
     sheet(W.bless, (g ? W.offered : '') + W.blessings[Math.floor(rnd(0, W.blessings.length))]);
   }
   if (q.done && (keys.size || stick.x || stick.y || hand.f || $('card').hidden)) { player.pray = null; show($('card'), false); }
@@ -1198,8 +1290,13 @@ function surroundings(t) {
 }
 const nearVendor = () => vendors.find(v => v.pos.distanceTo(player.pos) < 4.3);
 function goTo(s) {
-  leave(); setFly(!!s.swim); player.pray = null;
-  player.pos.copy(s.pos); player.yaw = s.yaw; player.pitch = s.pitch ?? .04; player.vy = 0; mark();
+  leave(); setFly(!!s.swim); player.pray = player.trail = null; climbing = false;
+  player.pos.copy(s.pos); player.yaw = s.yaw; player.pitch = s.pitch ?? .04; player.vy = 0;
+  if (s.market) {      // the ring of boats turns until one lies where the market begins
+    const l = riders.boat, by = 3 - l[0].s; for (const b of l) { b.s = (b.s + by + b.path.len) % b.path.len; b.path.at(b.s, b.pos); }
+    board('boat'); player.yaw = .45;
+  }
+  mark();
 }
 /** Show in the row of places where the visitor is, or what they ride. */
 let here = -1;
@@ -1213,7 +1310,7 @@ function mark() {
   [...row.children].forEach((b, i) => { if (i !== at) return b.removeAttribute('aria-current'); b.setAttribute('aria-current', 'true'); row.scrollTo({ left: b.offsetLeft - row.clientWidth / 2 + b.offsetWidth / 2 }); });
 }
 function board(kind) {
-  player.pray = null;
+  player.pray = player.trail = null;
   const list = riders[kind].filter(r => onRoad(kind) ? r.pos.x > -112 && r.pos.x < 226 : kind !== 'train' || r.s < r.path.len * .55 && r.s > 40);
   const r = (list.length ? list : riders[kind]).reduce((a, b) => a.pos.distanceToSquared(player.pos) < b.pos.distanceToSquared(player.pos) ? a : b);
   if (!player.ride) back = player.pos.clone();
@@ -1234,7 +1331,7 @@ function leave() {
   }
   player.pos.copy(back);
 }
-function setFly(on) { player.fly = on; if (on) player.pray = null; $('fly').setAttribute('aria-pressed', on); }
+function setFly(on) { player.fly = on; if (on) player.pray = player.trail = null; $('fly').setAttribute('aria-pressed', on); }
 let talk = null;
 function greet(x, y) {
   if (!SHOW.people) return;
@@ -1242,6 +1339,7 @@ function greet(x, y) {
   ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
   let best = null, bd = 25;
   for (const w of walkers) {
+    if (w.calm) continue;      // not while they meditate
     const c = T1.copy(w.pos); c.y += 1;
     const d = c.distanceTo(camera.position);
     if (d < bd && ray.ray.distanceToPoint(c) < .75 && ray.ray.direction.dot(T2.subVectors(c, camera.position)) > 0) { best = w; bd = d; }
@@ -1349,7 +1447,10 @@ async function loadHand() {
   const files = await FilesetResolver.forVisionTasks(MP + '/wasm'), make = delegate => GestureRecognizer.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numHands: 1 });
   return make('GPU').catch(() => make('CPU'));      // some phones cannot run it on the graphics chip
 }
-function interact() { if (player.ride) leave(); else action?.(); }
+function interact() {
+  if (player.ride && !$('card').hidden) return show($('card'), false);      // the first press ends the shopping, not the ride
+  if (action) action(); else if (player.ride) leave();
+}
 function bindUI() {
   addEventListener('keydown', e => {
     if (e.code === 'Escape') return escape();
@@ -1368,6 +1469,7 @@ function bindUI() {
   $('o-hide').onchange = wake; $('o-sound').onchange = e => { startSound(); setSound(e.target.checked); };
   for (const k in SHOW) $('o-' + k).onchange = e => setShow(k, e.target.checked);
   $('o-hand').disabled = !canHand(); show($('handwhere'), !canHand()); $('o-hand').onchange = e => startHand(e.target.checked);
+  $('o-mist').onchange = e => { keep('mist', e.target.value); setMist(+e.target.value); };
   $('o-detail').onchange = e => { keep('detail', e.target.value); setDetail(+e.target.value); };
   $('o-picture').onchange = e => { keep('picture', e.target.value); setPicture(+e.target.value); };
   $('hud').addEventListener('pointerdown', wake); $('hud').addEventListener('focusin', wake);
@@ -1434,7 +1536,8 @@ function move(dt) {
   f /= l; r /= l;
   const p = player.pos, sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
   if (player.pray) return praying(dt);
-  if (player.ride) {
+  if (player.trail) { if (f || r) player.trail = null; else trailing(dt); }
+  else if (player.ride) {
     const { r: v, kind } = player.ride, [sx, h] = SEAT[kind], c = Math.cos(v.yaw), s = Math.sin(v.yaw);
     p.set(v.pos.x + sx * c, v.pos.y, v.pos.z - sx * s);
     camera.position.set(p.x, v.pos.y + h, p.z);
@@ -1443,7 +1546,7 @@ function move(dt) {
   }
   if (player.fly) {
     const sp = (SEA ? run ? 16 : 5.5 : run ? 70 : 24) * dt, up = k('Space') - k('KeyC'), cp = Math.cos(player.pitch);
-    p.x = clamp(p.x + (-sy * f * cp + cy * r) * sp, -900, 1000); p.z = clamp(p.z + (-cy * f * cp - sy * r) * sp, -900, 500);
+    p.x = clamp(p.x + (-sy * f * cp + cy * r) * sp, -900, 1000); p.z = clamp(p.z + (-cy * f * cp - sy * r) * sp, -900, 800);
     p.y = clamp(p.y + (Math.sin(player.pitch) * f + up) * sp, floorAt(p.x, p.y, p.z), SEA ? 95 : 420);
   } else {
     const sp = (run ? 6.5 : 2.6) * dt, dx = (-sy * f + cy * r) * sp, dz = (-cy * f - sy * r) * sp;
@@ -1464,20 +1567,30 @@ function move(dt) {
 function prompts(t) {
   action = null;
   let text = '';
-  const line = onRoad(player.ride?.kind) ? W.tour.find(q => Math.abs(q[0] - player.pos.x) < 17)?.[1] : '';
+  const n = stair && !player.ride && !player.fly ? stepNow() : -1;
+  if (n >= 0 && n < 40) climbing = true;
+  else if (n < 0 && climbing) { if (player.pos.z < stair.path.p[2].z - 1.5 && player.pos.y > stair.path.p[2].y - 2) { climbing = false; bell(); sheet(...W.summit); } else if (player.pos.y < 3) climbing = false; }
+  const line = onRoad(player.ride?.kind) ? W.tour.find(q => Math.abs(q[0] - player.pos.x) < 17)?.[1] : n >= 0 ? W.stair(n > stair.steps - 5 ? stair.steps : Math.floor(n / 5) * 5, stair.steps) + (player.trail ? W.ownWay : '') : player.trail?.text ? player.trail.text(player.trail) + W.ownWay : '';
+  $('guide').setAttribute('aria-live', player.trail ? 'off' : 'polite');      // a screen reader need not say every step
   if (line && $('guide').textContent !== line) $('guide').textContent = line;
   show($('guide'), !!line);
-  if (!player.ride && (!player.fly || SEA) && !player.pray) {
+  if (!player.ride && (!player.fly || SEA) && !player.pray && !player.trail) {
     const h = halls.find(h => h.pos.distanceTo(player.pos) < 5), v = SHOW.people && nearVendor();
     const p = SHOW.people && walkers.find(w => !(w.met > t) && Math.abs(w.pos.y - player.pos.y) < 1.5 && Math.hypot(w.pos.x - player.pos.x, w.pos.z - player.pos.z) < 2.3 && (w.pos.x - player.pos.x) * -Math.sin(player.yaw) + (w.pos.z - player.pos.z) * -Math.cos(player.yaw) > .6);
     if (h) { text = W.pray; action = () => pray(h); }
     else if (v) { text = W.shop; action = () => shop(v); }
+    else if (ringPath && ringPath.p[0].distanceTo(player.pos) < 4.5) { text = W.round; action = meditate; }
+    else if (stair && Math.abs(player.pos.x - stair.path.p[1].x) < 7 && Math.abs(player.pos.z - stair.path.p[0].z) < 11 && player.pos.y < 3) { text = W.climb; action = climb; }
     else if (p) { text = W.greet; action = () => hail(p); }
     else for (const k of rides) {
       if (k === 'train' || k === 'taxi' || onRoad(k) && !SHOW.cars) continue;
       if (riders[k].some(r => r.pos.distanceTo(player.pos) < (k === 'boat' || k === 'sub' ? 9 : 4.5))) { text = W.ride(W[k]); action = () => board(k); }
     }
     if (!action) for (const s of spots) if (s.info && Math.hypot(player.pos.x - s.info[0], player.pos.z - s.info[2]) < s.info[3]) { text = W.read(W.spots[spots.indexOf(s)][1]); action = () => card(s); }
+  }
+  if (player.ride?.kind === 'boat' && SHOW.people) {
+    const v = vendors.filter(v => v.goods > 3).reduce((a, b) => a.pos.distanceTo(player.pos) < b.pos.distanceTo(player.pos) ? a : b);
+    if (v.pos.distanceTo(player.pos) < 5.6) { text = W.shop + ': ' + W.stalls[v.goods][0]; action = () => shop(v); }
   }
   if (text && $('prompt').dataset.x !== text) $('prompt').textContent = (touch ? '' : 'E  ') + text;
   $('prompt').dataset.x = text;
@@ -1535,12 +1648,13 @@ function setQuality(q) {
 const keep = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
 let detail = clamp(parseInt(keep('detail')) >= 0 ? +keep('detail') : touch ? 1 : 2, 0, 2), picture = clamp(parseInt(keep('picture')) || 0, 0, 4);
 function setPicture(p) { picture = p; $('o-picture').value = p; settled = p > 0; trial = rising = 0; setQuality(p ? p - 1 : touch ? 1 : 2); }
+function setMist(l) { mistLevel = MISTS[l] ? l : 2; $('o-mist').value = mistLevel; setTime(clock); }
 function setDetail(d) { detail = d; $('o-detail').value = d; setQuality(quality); }
 let n = 0;
 function frame(now) {
   const real = clamp((now - last) / 1000, 0, 1), dt = Math.min(.05, real);
   last = now;
-  const t = U.uTime.value += dt;
+  const t = U.uTime.value += dt; MIST.uMist.value.y = t;
   if (timeGoal !== null) {
     const d = ((timeGoal - clock + 36) % 24) - 12;
     if (Math.abs(d) < .06) { setTime(timeGoal); timeGoal = null; } else setTime(clock + clamp(d * dt * 2.2, -.35, .35));
@@ -1589,12 +1703,14 @@ async function main() {
   buildMovers(a.movers, a.data, a.life, a.seaData, a.folk);
   if (SEA) { player.pos.set(...SEASPOTS[0].at); player.yaw = SEASPOTS[0].yaw; }
   for (const s of spots) {
+    if (s.ring) { s.pos = ringPath.p[0].clone(); s.pos.y = .3; s.yaw = halls[1].rot; continue; }
+    if (s.stair) { s.pos = stair.path.p[0].clone(); s.pos.y = .3; continue; }
     if (s.hall === undefined) { s.pos = s.terrace ? V(...a.data.terraceSpawn) : V(...s.at); continue; }
     const h = halls[s.hall], out = h.hl + 12.5; s.yaw = h.rot; s.pos = V(h.mid.x + Math.sin(h.rot) * out, .3, h.mid.z + Math.cos(h.rot) * out); s.info = [s.pos.x, 0, s.pos.z, 5];
   }
   bindUI();
   setPicture(picture);
-  setTime(clock);
+  setMist(parseInt(keep('mist')));
   for (const f of tick) f(.016, 0);
   addEventListener('resize', resize);
   move(.016);
@@ -1609,7 +1725,7 @@ async function main() {
   loading.done = true; goLabel(); if (document.activeElement === $('how').querySelector('h2')) $('go').focus();
   setDetail(detail);
   $('view').addEventListener('webglcontextlost', () => { loading.done = false; loading.fail = 'fail'; goLabel(); show($('start'), true); show($('pick'), false); show($('theme'), false); show($('how'), true); });
-  window.app = { composer, get SEA() { return SEA; }, get seaPaths() { return seaPaths; }, interact, cost, halls, vendors, falls, shop, buy, purse, pray, hail, sound, startSound, near, plots, walkersNear: r => walkers.filter(w => w.pos.distanceTo(player.pos) < r), setShow, SHOW, still, readHand, hand, loadHand, startHand, zoom, setLang, player, riders, walkers, setTime, setQuality, setPicture, setDetail, get detail() { return detail; }, pose, cursorAt, board, goTo, spots, renderer, scene, camera, floorAt, tryMove, get fps() { return fps; }, get quality() { return quality; }, get bvh() { return bvh; } };
+  window.app = { composer, sell, meditate, climb, get stair() { return stair; }, get ring() { return ringPath; }, get action() { return action; }, get SEA() { return SEA; }, get seaPaths() { return seaPaths; }, interact, cost, halls, vendors, falls, shop, buy, purse, pray, hail, sound, startSound, near, plots, walkersNear: r => walkers.filter(w => w.pos.distanceTo(player.pos) < r), setShow, SHOW, still, readHand, hand, loadHand, startHand, zoom, setLang, player, riders, walkers, setTime, setQuality, setPicture, setDetail, get detail() { return detail; }, pose, cursorAt, board, goTo, spots, renderer, scene, camera, floorAt, tryMove, get fps() { return fps; }, get quality() { return quality; }, get bvh() { return bvh; } };
 }
 bindStart();
 main().catch(e => { console.error(e); loading.fail = 'fail'; goLabel(); });

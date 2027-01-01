@@ -229,6 +229,41 @@ def ornament(ground, gold, reps=2):
     return p, dict(tex=lerp(np.array(ground), np.array(gold), p) * (.65 + .6 * f)[..., None], height=p * .035 + f * .004, rtex=.7 - .42 * p)
 
 
+def kranok():
+    """Gilded wood carving: mirrored vines that curl up, with flame leaves, over dark red lacquer."""
+    h = np.zeros((N, N)); g = np.mgrid[-.06:.06:1 / N, -.06:.06:1 / N]; at = np.round(g * N).astype(int)
+
+    def dab(x, y, r, lift=1.):
+        for u in (x, 1 - x):
+            i, j = (at[0] + int(y * N)) % N, (at[1] + int(u * N)) % N
+            h[i, j] = np.maximum(h[i, j], lift * np.sqrt(np.maximum(0, 1 - (g[0] ** 2 + g[1] ** 2) / r ** 2)) * min(1, r / .02))
+
+    def leaf(x, y, a, size, turn):
+        for t in np.linspace(0, 1, 26):
+            dab(x, y, .026 * size * (1 - t) ** .7 * (.55 + t) + .003, .9); x += math.cos(a) * size * .0042; y += math.sin(a) * size * .0042; a += turn * .055
+    for cy, s in ((.25, 1), (.75, -1)):
+        for t in np.linspace(0, 1, 260):      # a vine that winds in on itself
+            a, r = s * (-.5 * np.pi + t * 3.3 * np.pi), .205 * (1 - t) ** .8 + .018
+            dab(.25 + r * math.cos(a), cy + r * math.sin(a), .015 + .013 * t)
+        for k in range(13):
+            t = k / 17; a, r = s * (-.5 * np.pi + t * 3.3 * np.pi), .205 * (1 - t) ** .8 + .018
+            leaf(.25 + r * math.cos(a), cy + r * math.sin(a), a + s * .5, 1.25 - .6 * t, s)
+        for k in range(8): dab(.25 + .027 * math.cos(k * .785), cy + .027 * math.sin(k * .785), .011)
+        for x, y, z in ((.03, .0, 1.), (.47, .0, 1.), (.5, .25, .8), (0, .25, .8)): leaf(x, cy + y * s - .05, np.pi / 2 + .2, z, -1); leaf(x, cy + y * s - .05, np.pi / 2 - .5, z * .8, 1)
+    p = smooth(.08, .42, h)
+    return dict(tex=lerp(np.array((.27, .032, .020)), np.array((.95, .66, .24)), p) * (.45 + .6 * h)[..., None] ** np.where(p > .5, .55, 0)[..., None], height=h * .034, rtex=.62 - .32 * p, mtex=p * .92)
+
+
+def plates():
+    """Copper sheets, gilded and nailed on: every sheet lies and shines a little differently."""
+    r, c, fy, fx = cells(6, 6, .5); g = np.random.default_rng(5); v, w = g.uniform(.94, 1.03, (6, 6))[r, c], g.uniform(0, 1, (6, 6))[r, c]
+    edge = smooth(0, .018, fy) * smooth(0, .013, fx); nail = np.zeros((N, N))
+    for x in (.07, .36, .64, .93):
+        for y in (.09, .91): nail = np.maximum(nail, 1 - np.hypot((fx - x) * 1.3, fy - y) / .022)
+    nail = np.clip(nail, 0, 1); col = np.array((.90, .62, .21)) * (v * (.55 + .45 * edge))[..., None]
+    return dict(tex=col, height=edge * .006 + .004 * np.sqrt(nail) + .006 * w * (fx - .5) + .003 * np.sin(fx * 5 + w * 6) * np.sin(fy * 4 + w * 9), rtex=.25 + .09 * w + .25 * (1 - edge))
+
+
 def sprig(tone, seed, slim=.30, n=256 if WEB else 512, leaves=17):
     """One twig of real leaf shapes with alpha."""
     g = np.random.default_rng(seed)
@@ -327,7 +362,7 @@ CARDS = {'leaf0', 'leaf1', 'leaf2', 'leaf3', 'flower', 'orchid', 'pinkbloom'}   
 
 
 def spec(name, color='808080', rough=.7, metal=0., emit=None, power=0., tex=None, etex=None, tile=(1, 1), alpha=1.,
-         height=None, rtex=None):
+         height=None, rtex=None, mtex=None):
     SPEC[name] = locals().copy()
     TILE[name] = tile
 
@@ -376,7 +411,7 @@ def material(name):
         nt.links.new(tex(_cache[key], 'normal', True).outputs['Color'], nm.inputs['Color'])
         nt.links.new(nm.outputs['Normal'], i['Normal'])
     if s['rtex'] is not None:
-        a = np.stack([np.ones_like(s['rtex']), s['rtex'], np.full_like(s['rtex'], s['metal'])], -1)
+        a = np.stack([np.ones_like(s['rtex']), s['rtex'], np.full_like(s['rtex'], s['metal']) if s['mtex'] is None else s['mtex']], -1)
         sep = nt.nodes.new('ShaderNodeSeparateColor')
         nt.links.new(tex(a, 'rough', True).outputs['Color'], sep.inputs[0])
         nt.links.new(sep.outputs[1], i['Roughness'])
@@ -402,7 +437,9 @@ def define_materials():
     spec('goldscale', 'eaa838', .3, .95, 'ff9a28', .06, tile=(.475, .475), tex=np.array([.90, .64, .23]) * (.28 + .85 * scales())[..., None], height=scales() * .022, rtex=.42 - .2 * scales())
     spec('goldlit', 'eaa838', .3, .9, 'ff9a20', .4, tile=(3, 3), height=dent * .012)
     pat, gb = ornament((.26, .07, .03), (.92, .62, .20))
-    spec('gable', 'd69a32', .4, .55, tile=(2, 2), emit='ff9a30', power=.03, **gb)
+    spec('gable', 'd69a32', .4, .55, tile=(1.5, 1.5), **fine(kranok))
+    spec('laikham', 'a8702a', .4, .55, tile=(1.1, 1.1), **{**gb, 'height': pat * .004}, mtex=pat * .9)
+    spec('goldplate', 'eaa838', .3, .95, 'ff9a28', .06, tile=(3.9, 2.7), **plates())
     m = np.ones((N, N, 4)) * (1, .78, .36, 1)
     m[..., 3] = ornament((0, 0, 0), (1, 1, 1), 1)[0]
     spec('motif', 'ffc860', .6, emit='ffb648', power=2.2, tex=m)
@@ -478,12 +515,20 @@ def define_materials():
                        ('lan_pink', (1., .62, .28), (.93, .42, .28)), ('lan_teal', (.78, .96, .62), (.13, .60, .52))):
         t = lantern_paper(lo, hi, pat, True)
         spec(nm, 'ffc080', .8, tex=t * .6, etex=t, power=1.5)
+    dice = NR.bit_generator.state      # everything after these still draws the same random numbers
+    spec('win_city3', 'b49a70', power=1.1, tile=(25, 26), **windows((.72, .56, .36), (.05, .07, .09), .28, mull=.22, sill=.32))
+    spec('win_city4', '8aa098', power=1.1, tile=(23, 26), **windows((.66, .70, .62), (.05, .08, .10), .28, mull=.17, sill=.28))
+    y = np.mgrid[0:N, 0:N][0] / N
+    row, f, big = .5 + .5 * np.sin(y * 2 * pi * 22 + 1.2 * fbm(1.4)), fbm(.6), fbm(1.7)      # planted in lines
+    for n, lo, hi in (('rice', (.10, .17, .045), (.36, .54, .13)), ('ricegold', (.30, .22, .07), (.74, .60, .22))):
+        spec(n, '5a7a28', .85, tile=(9, 9), tex=lerp(lo, hi, np.clip(.25 + .5 * row * f + .45 * big, 0, 1)), height=(row * .5 + f) * .12)
+    NR.bit_generator.state = dice
 
 
 # ---------- extra shading for the .blend render only (after GLB export; glTF cannot carry these) ----------
 def enhance_for_render():
     grime = {'wallwhite': .8, 'plaster': .8, 'wall_cream': .85, 'wall_grey': .8, 'stone': .75, 'concrete': .75, 'brick': .5, 'roof_brown': .6, 'roof_red': .6, 'roof_grey': .6,
-             'red': .55, 'wood': .5, 'deck': .35, 'road': .5, 'paving': .4, 'grass': .3, 'soil': .4, 'forest': .5, 'line': .7, 'yellow': .7, 'win_city': .6, 'win_city2': .6,
+             'red': .55, 'wood': .5, 'deck': .35, 'road': .5, 'paving': .4, 'grass': .3, 'soil': .4, 'forest': .5, 'line': .7, 'yellow': .7, 'win_city': .6, 'win_city2': .6, 'win_city3': .6, 'win_city4': .6, 'rice': .3, 'ricegold': .3,
              'win_shop': .5, 'white': .22, 'bark': .3, 'gold': .2}
     round_ = {'wallwhite': .05, 'plaster': .05, 'wall_cream': .05, 'wall_grey': .05, 'stone': .05, 'concrete': .06, 'brick': .04, 'wood': .02, 'white': .03, 'red': .05}
     wet = {'road': .56, 'paving': .60, 'deck': .66}           # noise level above which water stands
@@ -525,12 +570,12 @@ def enhance_for_render():
         if m.name in grime:       # world-space fading, blotches, rain streaks, dirt in corners and splashes at the foot
             g = grime[m.name]
             f = times(remap(noise(.09), .40, .62, 1 - .55 * g, 1.12), remap(noise(.6), .44, .68, 1.05, 1 - .5 * g))
-            if m.name not in ('road', 'paving', 'deck', 'grass', 'soil', 'forest', 'line', 'yellow'):
+            if m.name not in ('road', 'paving', 'deck', 'grass', 'soil', 'forest', 'line', 'yellow', 'rice', 'ricegold'):
                 f = times(f, remap(noise(1.7, (1, 1, .07)), .48, .70, 1.05, 1 - .75 * g))
                 geo, xyz = new('ShaderNodeNewGeometry'), new('ShaderNodeSeparateXYZ')
                 link(geo.outputs['Position'], xyz.inputs[0])
                 f = times(f, remap(xyz.outputs[2], .1, 1.7, 1 - .5 * g, 1))
-            if m.name not in ('forest', 'soil', 'grass'):
+            if m.name not in ('forest', 'soil', 'grass', 'rice', 'ricegold'):
                 ao = new('ShaderNodeAmbientOcclusion'); ao.samples = 4
                 ao.inputs['Distance'].default_value = 1.2
                 f = times(f, remap(ao.outputs['AO'], .25, .95, 1 - .75 * g, 1))

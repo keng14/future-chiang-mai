@@ -14,12 +14,13 @@ export class AOPass extends Pass {
     this.find = quadMaterial(this.look, `varying vec2 vUv;uniform sampler2D tDepth;uniform mat4 P;uniform vec2 px;uniform float reach,power;
       vec3 at(vec2 uv){float z=-P[3][2]/(texture2D(tDepth,uv).x*2.-1.+P[2][2]);return vec3((uv*2.-1.)*-z/vec2(P[0][0],P[1][1]),z);}
       void main(){
-        vec3 c=at(vUv);float far=-c.z;if(far>reach){gl_FragColor=vec4(1.,far,0.,1.);return;}
-        vec3 l=at(vUv-vec2(px.x,0.)),r=at(vUv+vec2(px.x,0.)),d=at(vUv-vec2(0.,px.y)),u=at(vUv+vec2(0.,px.y));
+        vec2 o=vUv-px*.5;      // a half-size pixel sits on the corner of four full ones: aim at the middle of one, or rounding picks a different one per row and draws lines
+        vec3 c=at(o);float far=-c.z;if(far>reach){gl_FragColor=vec4(1.,far,0.,1.);return;}
+        vec3 l=at(o-vec2(px.x,0.)),r=at(o+vec2(px.x,0.)),d=at(o-vec2(0.,px.y)),u=at(o+vec2(0.,px.y));
         vec3 n=normalize(cross(abs(r.z-c.z)<abs(c.z-l.z)?r-c:c-l,abs(u.z-c.z)<abs(c.z-d.z)?u-c:c-d));
         float R=.75+far*.018,span=min(R*P[1][1]/far*.5,.16),sum=0.;      // wider with distance, so far buildings still sit on the ground
         ivec2 q=ivec2(gl_FragCoord.xy)&3;float turn=float(((q.x+q.y)&3)*4+q.x)/16.*6.2832;      // sixteen turns, evened out by the 4 x 4 blur below
-        for(int i=0;i<12;i++){float k=(float(i)+.5)/12.,a=float(i)*2.4+turn;vec3 v=at(vUv+vec2(cos(a),sin(a))*vec2(px.x/px.y,1.)*span*k)-c;
+        for(int i=0;i<12;i++){float k=(float(i)+.5)/12.,a=float(i)*2.4+turn;vec3 v=at(o+vec2(cos(a),sin(a))*vec2(px.x/px.y,1.)*span*k)-c;
           float vv=dot(v,v),f=max(1.-vv/(R*R),0.);sum+=f*f*f*max((dot(v,n)-.012-far*.0016)/(vv+.01),0.);}
         gl_FragColor=vec4(mix(1.,pow(max(.22,1.-sum*R*5./12.*.32),1.15),power*smoothstep(reach,reach*.45,far)),far,0.,1.);}`);
     this.join = quadMaterial({ tColor: { value: null }, tHalf: { value: this.half.texture }, tDepth: this.look.tDepth, P: this.look.P, hp: { value: new THREE.Vector2() }, cap: { value: 40 } }, `varying vec2 vUv;uniform sampler2D tColor,tHalf,tDepth;uniform mat4 P;uniform vec2 hp;uniform float cap;

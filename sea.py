@@ -15,6 +15,7 @@ SHOTS = {      # position, heading (0 = east, 90 = north), pitch, focal length a
     'Bridge': ((-13, -37, 6.4), 13, 2.5, .68), 'Gate': ((59, -11.5, 6.2), 2, 4.5, .68), 'Aerial': ((-72, -78, 54), 50, -7.5, .64)}
 SUN = (26, 56)      # bearing it shines from, elevation
 TWIN, TURN = (266, 50), -1.2      # the horn towers stand behind the drowned street, turned to face it
+WRECK, ARCHES = (62, -122, 22), ((-62, -112, 13, 15, .5), (176, -128, 16, 18, -.4))      # x, y and reach of the sunken steamer; x, y, half span, height and turn of the rock arches
 HERE = os.path.dirname(os.path.abspath(__file__))
 up = lambda a: (math.cos(a), math.sin(a))
 
@@ -54,6 +55,9 @@ def sea_materials():
     spec('hide', '6a7450', .6)
     top, belly = manta_paint(); spec('ray', '1c2a38', .5, tile=(1, 1), tex=top); spec('raybelly', 'c8d0d0', .55, tile=(1, 1), tex=belly)
     spec('suit', '0c0e12', .5)
+    spec('whaleshark', '2a3a48', .5, tile=(1, 1), tex=whaleshark_paint())
+    spec('jelly', 'e0b4ec', .25, alpha=.42, emit='c078e0', power=.35); spec('jellycore', 'f0a8c0', .4, alpha=.7, emit='e880b0', power=.6)
+    spec('hull', '9a7a5a', .9, tile=(5, 5), **plaster((.74, .50, .33), 1.))
     spec('jet', '80e8ff', .4, emit='50c8ff', power=30)
     if WEB: spec('aqua', 'c4eef4', .04, alpha=.16)
     for n, tint, strength in () if WEB else (('aqua', (.84, .97, 1), .30),):      # thin clear shells: see-through, bright at the rim
@@ -439,6 +443,77 @@ def from_above(me, mats, x0, w, h):
     return me
 
 
+def whaleshark_paint():
+    """Seen from above: slate skin with rows of pale spots and thin bars."""
+    v, u = np.mgrid[0:N, 0:N] / N; x, y = u * 1.3 - .75, (v - .5) * .7
+    a, b_ = (x * 26 + .5 * (np.floor(y * 40) % 2)) % 1 - .5, (y * 40) % 1 - .5
+    spots = smooth(.34, .24, np.hypot(a, b_)) * smooth(.62, .3, np.abs(x + .05)); bars = smooth(.07, .03, np.abs((x * 13) % 1 - .5)) * .5
+    return lerp(np.array((.085, .13, .17)), np.array((.70, .76, .74)), np.maximum(spots, bars)[..., None]) * (.7 + .5 * fbm(1.2)[:N, :N])[..., None]
+
+
+def whaleshark():
+    """One unit long, nose towards +x; the browser and the .blend scale it to 8 to 11 m."""
+    b = B()
+    b.hull([(-.62, .008, .015, .055), (-.5, .022, -.012, .058), (-.35, .045, -.045, .070), (-.15, .080, -.080, .088), (.08, .105, -.092, .098), (.28, .112, -.082, .082), (.40, .108, -.060, .058), (.46, .092, -.040, .036), (.48, .07, -.02, .016)], 'whaleshark', 2.2, 32)
+    b.hull([(-.40, .02, -.047, -.03), (-.15, .060, -.0865, -.06), (.08, .086, -.099, -.06), (.28, .092, -.088, -.05), (.44, .07, -.05, -.03)], 'raybelly', 2.2, 24)
+    for s in (-1, 1): flipper(b, (.20, s * .09, -.05), (.03, s * .30, -.10), .13, 'whaleshark', .016); flipper(b, (-.25, s * .05, -.03), (-.32, s * .10, -.055), .05, 'whaleshark', .01); b.ball(.42, s * .100, -.012, .008, .006, .008, 'c_0a0a0b', 8, 6)
+    fin = lambda P, w: b.grid([[(x, y * w, z) for x, z in P] for y in (-1, 1)] + [[(x, -w, z) for x, z in P]], 'whaleshark', True)
+    fin([(-.02, .085), (-.10, .195), (-.13, .19), (-.13, .08)], .006); fin([(-.33, .065), (-.37, .11), (-.39, .06)], .005)
+    fin([(-.57, .035), (-.72, .21), (-.755, .205), (-.66, .035), (-.71, -.07), (-.685, -.075)], .006)
+    return from_above(b.mesh('WhaleShark'), ('whaleshark',), -.75, 1.3, .7)
+
+
+def jelly():
+    b = B()
+    b.lathe([(.50, -.05), (.52, .04), (.46, .20), (.32, .34), (.14, .41), (.01, .42)], 'jelly', n=28); b.lathe([(.44, .0), (.36, .16), (.2, .25), (.01, .28)], 'jelly', n=24)
+    for i in range(4): a = i * pi / 2; b.ball(.15 * math.cos(a), .15 * math.sin(a), .17, .10, .10, .05, 'jellycore', 12, 8)
+    for i in range(18): a, L = i * 2 * pi / 18, .9 + .5 * ((i * 7) % 5) / 4; b.tube([(.49 * math.cos(a) * (1 - .25 * t), .49 * math.sin(a) * (1 - .25 * t) + .05 * math.sin(t * 9 + i), -.04 - L * t) for t in np.linspace(0, 1, 7)], .006, 'jelly', 4)
+    for i in range(5): a = i * 1.257; b.grid([[(.10 * math.cos(a) + w * .06 * math.cos(t * 8 + i), .10 * math.sin(a) + w * .06 * math.sin(t * 8 + i), .12 - 1.05 * t) for w in (-1, 0, 1)] for t in np.linspace(0, 1, 14)], 'jellycore')
+    return b.mesh('Jelly')
+
+
+def shipwreck():
+    """An iron river steamer, 44 m, bow towards +x: holed plates on bare ribs, broken deck, leaning funnel."""
+    q = np.random.default_rng(12); b = B(); S_ = np.linspace(-1, 1, 67); T = np.linspace(0, 1, 13)
+    wide, keel, top = (lambda s: 4.6 * max(0, 1 - abs(s) ** (3.2 if s > 0 else 5)) ** .62 + .05), (lambda s: 2.6 * abs(s) ** 7), (lambda s: 5.6 + 1.7 * s * s)
+    at = lambda s, t, k=1.: (s * 22 + (1.6 * t if s > .97 else 0), wide(s) * t ** .42 * k, keel(s) + (top(s) - keel(s)) * t)
+    for e in (-1, 1):
+        for i in range(66):
+            for j in range(12):
+                s, t = S_[i], T[j]; hole = math.sin(s * 9 + e * 2) * math.sin(t * 5 + s * 4 + e) + .35 * q.random()
+                if hole > .74 and .15 < t < .95: continue
+                p = [at(S_[i], T[j]), at(S_[i + 1], T[j]), at(S_[i + 1], T[j + 1]), at(S_[i], T[j + 1])]
+                b.face([(x, e * y + q.uniform(-.02, .02), z) for x, y, z in (p if e < 0 else p[::-1])], 'hull')
+        for s in S_[2:-2:3]: b.tube([(x, e * y, z) for x, y, z in (at(s, t, .97) for t in T[1:])], .09, 'hull', 5)
+        b.tube([(x, e * y, z) for x, y, z in (at(s, 1) for s in S_)], .13, 'hull', 6)
+        for s in S_[4:-4:4]:
+            if q.random() < .7: x, y, z = at(s, 1, .97); b.tube([(x, e * y, z), (x + q.uniform(-.2, .2), e * y, z + 1.05)], .035, 'hull', 5)
+    for i in range(74):      # deck planks, many gone
+        x = -19 + i * .5; w = wide(x / 22) * .96
+        if q.random() < .68 and not 3 < x < 9: b.box(x, 0, top(x / 22) - .55, .42, 2 * w, .09, 'drift')
+    for x, w, d, z, h in ((-9, 5.2, 11, 5.4, 2.7), (-6, 4.2, 5, 8.1, 2.5)):      # cabins with empty windows
+        for e in (-1, 1):
+            n = int(d / 1.6)
+            for i in range(n):
+                x0 = x - d / 2 + (i + .5) * d / n
+                b.box(x0, e * w / 2, z, d / n, .1, .9, 'oldwall'); b.box(x0, e * w / 2, z + h - .5, d / n, .1, .5, 'oldwall'); b.box(x0 - d / n / 2, e * w / 2, z, .35, .12, h, 'oldwall')
+            b.box(x + e * d / 2, 0, z, .1, w, h * (.95 if e < 0 else .4), 'oldwall')
+        b.box(x - .4, 0, z + h, d * .9, w + .9, .12, 'hull')
+    b.tube([(-12, 0, 8), (-13.4, .5, 13.6)], .85, 'hull', 18); b.tube([(-13.2, .43, 12.7), (-13.35, .48, 13.3)], .92, 'red', 18)
+    b.tube([(13, 0, 5), (13.6, .3, 12), (14.6, 1., 14.5)], [.2, .14, .1], 'drift', 8); b.tube([(13.6, .3, 11), (6, 3.6, 5.4)], .05, 'hull', 5)
+    b.tube([(-21.5, 0, 1.2), (-23, 0, 1.2)], .14, 'hull', 8)
+    for a in range(4): b.tube([(-23, 0, 1.2), (-23.1, 1.2 * math.cos(a * pi / 2 + .4), 1.2 + 1.2 * math.sin(a * pi / 2 + .4))], [.12, .3], 'hull', 6, flat=.3)
+    return b.mesh('Shipwreck')
+
+
+def arch(name, seed, W, H):
+    q = np.random.default_rng(seed); f = q.uniform(0, 6, 6); b = B(); G = []
+    for u in np.linspace(0, pi, 34):
+        c = np.array((-W * math.cos(u), 1.5 * math.sin(u * 2 + f[0]), H * math.sin(u) ** .8 - 2)); r = 3.1 + 2.6 * abs(math.cos(u)) ** 3; n = np.array((-math.cos(u), 0, math.sin(u) * 1.0)); n /= np.linalg.norm(n)
+        G.append([c + (n * math.cos(a) + np.array((0, 1, 0)) * math.sin(a)) * r * (1 + .16 * math.sin(3 * a + 5 * u + f[1]) + .10 * math.sin(7 * a - 9 * u + f[2]) + .07 * math.sin(13 * a + 15 * u + f[3])) for a in np.arange(26) * 2 * pi / 26])
+    b.grid(G, 'stone', True); return b.mesh(name)
+
+
 def flipper(b, root, tip, w, mat, t=.05):
     root, tip = np.array(root, float), np.array(tip, float); d = tip - root; s = np.cross((0, 0, 1), d); s /= np.linalg.norm(s)
     P = [[root + d * u + np.array((-.35 * w * u * u * 2, 0, 0)) + s * math.cos(a) * w * (1 - u * .75) * .5 + np.array((0, 0, math.sin(a) * t * (1 - u * .8))) for a in np.arange(10) * 2 * pi / 10] for u in np.linspace(0, 1, 8)]
@@ -725,27 +800,35 @@ def build():
         with D.libraries.load(os.path.join(HERE, 'humans.blend')) as (src, to): to.meshes = [n for n in src.meshes if n.startswith('Folk')]
         people = [[m for m in to.meshes if m.name.split('.')[0] in {f'Folk{i}_{p}' for p in STILLS}] for i in range(12)]; assert all(people)
     trees = [mesh('Tree_A'), mesh('Tree_C')]
-    gone = {'People', 'Market', 'Traffic', 'Lanterns', 'Aircraft', 'Boats', 'Promo cameras', 'Cameras'}
+    gone = {'Mist', 'People', 'Market', 'Traffic', 'Lanterns', 'Aircraft', 'Boats', 'Promo cameras', 'Cameras'}
 
     drop = [o for c in S.collection.children if c.name in gone for o in c.all_objects]
-    drop += [o for o in ob if o.name.startswith(('Stall', 'FoodCart', 'Vendor', 'Seated', 'Monk', 'Street', 'ParkedScooter', 'LightStrings', 'Shophouse', 'BladeSign', 'Sign_', 'Tree_Lights', 'Skywalks', 'Sun ', 'ProjectedMotifs', 'Lotus', 'Tung', 'Tower_Fall', 'Tower_Timber', 'Tower_White', 'Tower_Garden'))]
+    yards = [(*o.location.xy, i) for i, o in enumerate(ob) if o.name.startswith('Tree_Yard') and math.hypot(o.location.x - 60, o.location.y) < 460]
+    drop += [o for o in ob if o.name.startswith(('Stall', 'FoodCart', 'Vendor', 'Seated', 'Monk', 'Street', 'Parked', 'Buffalo', 'Haystack', 'MooredBoat', 'MarketBoat', 'MeditationPath', 'SoiWalls', 'SoiGround', 'SoiPoles', 'Fields', 'FieldHut', 'River', 'Tree_Yard', 'Tree_Farm', 'LightStrings', 'Shophouse', 'BladeSign', 'Sign_', 'Tree_Lights', 'Skywalks', 'Sun ', 'ProjectedMotifs', 'Lotus', 'Tung', 'Tower_Fall', 'Tower_Timber', 'Tower_White', 'Tower_Garden'))]
     drop += [o for o in ob if o.type == 'LIGHT' and o.name.startswith('Glow') and (o.location.y < -6 or o.location.z > 14)]
     drop += [o for o in ob if o.name.startswith(('Tree_', 'Palm')) and (-60 < o.location.y < -1 and -120 < o.location.x < 420 or 240 < o.location.x < 400 and -20 < o.location.y < 140)]
     drop += [o for o in ob if o.name.startswith('Singha') and o.location.y < 0]
-    D.batch_remove({o for o in drop})
+    lanes = ob['SoiGround'].data.copy()
+    D.batch_remove({o for o in drop if o.name != 'RiverBridge'})
     cut(ob['SkyBridges'], lambda x, y: x > 165 and y < 93)
     for n in ('Tower_Horn_A', 'Tower_Horn_B', 'Podium', 'SkyBridges'):
         x, y = ob[n].location.x - 110, ob[n].location.y - 128; c, q = math.cos(TURN), math.sin(TURN)
         ob[n].location.x, ob[n].location.y = TWIN[0] + x * c - y * q, TWIN[1] + x * q + y * c; ob[n].rotation_euler.z += TURN
     ob['Tower_Horn_D'].location = (24, 262, 0); ob['Tower_Horn_E'].location = (380, -42, 0); ob['Tower_Horn_E'].rotation_euler.z = -1.6; ob['Tower_Horn_C'].location = (322, 146, 0); ob['Tower_Horn_C'].rotation_euler.z = -1.5; ob['Tower_Horn_C'].scale = (1.25,) * 3; cut(ob['CityWall'], lambda x, y: x > 226 and y > 8)
     e = put(ob['Tower_Horn_E'].data, 'Towers', 292, -104, rot=-1.7)
-    old = [o for o in ob if o.name.startswith('LannaHouse') and 200 < o.location.x < 420 and -80 < o.location.y < 130]; D.batch_remove(old)
-    print('CUT', cut(ob['CityFabric'], lambda x, y: -110 < x < 262 and -69.5 < y < -30 or 180 < x < 400 and -30 < y < 200 or any(math.hypot(x - a, y - c) < 34 for a, c in ((24, 262), (380, -42), (292, -104), (256, -66)))), round(time.time() - t0))
+    old = [o for o in ob if o.name.startswith('LannaHouse') and 200 < o.location.x < 420 and -80 < o.location.y < 130 or o.name.startswith('LannaHouse') and any(math.hypot(o.location.x - a, o.location.y - c) < 32 for a, c, *_ in (WRECK, *ARCHES))]; D.batch_remove(old)
+    print('CUT', cut(ob['CityFabric'], lambda x, y: -110 < x < 262 and -69.5 < y < -30 or 180 < x < 400 and -30 < y < 200 or any(math.hypot(x - a, y - c) < 34 for a, c in ((24, 262), (380, -42), (292, -104), (256, -66), WRECK[:2], *((x, y) for x, y, *_ in ARCHES)))), round(time.time() - t0))
     D.batch_remove([o for o in ob if o.name.startswith('LannaHouse') and not free(o.location.x, o.location.y, 12) and o.location.y < -2])      # the land city's houses in the way of the tunnel
     sea_materials()
     for me in D.meshes:      # no water surface at the bottom of the sea: silt fills the moat and the ponds
         for k, m in enumerate(me.materials):
             if m and m.name == 'water': me.materials[k] = material('sand')
+    lanes.name = 'SeaLanes'; lanes.materials.append(material('sand')); slot = [m.name for m in lanes.materials]      # the lawns are sand now, and so is much of the lanes
+    for p in lanes.polygons:
+        if slot[p.material_index] == 'grass' or random.Random(round((p.center.x + 900) / 19) * 997 + round((p.center.y + 420) / 19)).random() < .4: p.material_index = len(slot) - 1
+    put(lanes, 'Sea', 0, 0, name='SeaLanes'); b = B()
+    for x0, x1, y0, y1 in ((-960, 1040, -480, -64), (-960, -121.5, -64, 740), (246.5, 1040, -64, 740), (-121.5, 246.5, 246.5, 740)): b.face([(x0, y0, .008), (x1, y0, .008), (x1, y1, .008), (x0, y1, .008)], 'sand')
+    put(b, 'Sea', name='SeaFloor')
     # temple at the end of the street
     for n, x, y, r, sc in (('Chedi_Main', 226, -40, 0, 1.25), ('Chedi_Small', 206, -40, 0, .8), ('Viharn_Gold', 194, -54, -1.2, .8), ('Viharn_Red', 256, -58, -1.35, 1.)): put(mesh(n), 'OldTown', x, y, .1, r, sc)
     for x, y, p in ((206, -32, 4500), (222, -28, 6000), (188, -44, 3500), (240, -40, 4000), (112, 418, 60000), (140, 418, 60000), (98, 440, 40000)):
@@ -794,6 +877,15 @@ def build():
         x = R.uniform(-105, 225); k = R.random(); y, z = (R.uniform(-5.5, -2.4), .0) if k < .45 else (R.uniform(-23.5, -21.6), .0) if k < .75 else (R.choice((-1.2, .1, 1.2)), 5.2)
         if abs(x - 92) < 12 or abs(x + 15) < 12 or k < .75 and 8 < x < 200 and y < -6: continue
         put(R.choice(reef), 'Reef', x, y, z, R.random() * 6, R.uniform(.5, 1.7) * (.6 if z > 1 else 1))
+    o = put(shipwreck(), 'Ruins', WRECK[0], WRECK[1], -1.1, name='Shipwreck'); o.rotation_euler = (.30, -.05, .55)
+    for i, (x, y, w, h, a) in enumerate(ARCHES): put(arch(f'RockArch{i}', 5 + i, w, h), 'Ruins', x, y, 0, a)
+    q = random.Random(31)      # own dice
+    for x, y, _ in yards:      # kelp woods and coral gardens where the city's gardens were
+        if any(math.hypot(x - a, y - c) < 30 for a, c, *_ in (WRECK, *ARCHES)): continue
+        if (k := q.random()) < .42: [put(weeds[q.choice((1, 2, 2))], 'Reef', x + q.uniform(-2, 2), y + q.uniform(-2, 2), 0, q.random() * 6, q.uniform(.6, 1.1)) for _ in range(3)]
+        elif k < .8: [put(q.choice(reef), 'Reef', x + q.uniform(-2.5, 2.5), y + q.uniform(-2.5, 2.5), 0, q.random() * 6, q.uniform(1.4, 3.2)) for _ in range(4)]
+    for a, c, r, n in ((*WRECK, 60), *((x, y, 13, 26) for x, y, *_ in ARCHES)):
+        for _ in range(n): t_, d_ = q.random() * 6.3, r * q.uniform(.75, 1.25); put(q.choice(reef + weeds[:2]), 'Reef', a + d_ * math.cos(t_), c + d_ * math.sin(t_), 0, q.random() * 6, q.uniform(.9, 2.6))
     dg = bpy.context.evaluated_depsgraph_get(); bpy.context.view_layer.update(); dg.update()
     roofs = 0
     for cx, cy, r, n, sc in ((-56, 66, 20, 60, 1.6), (17, 54, 18, 50, 1.6), (-84, 34, 17, 60, 1.6), (-62, 24, 9, 30, 1.2), (-34, 112, 16, 25, 1.7), (112, 27, 12, 20, 1.4)):      # corals on the temple roofs
@@ -845,7 +937,7 @@ def build():
     kindsf = [fish('FishSilver', 0), fish('FishStriped', 1, .36), fish('FishBlue', 2, .46)]
     T, Ma, Di, Su, Co = turtle(), manta(), diver(), submarine(), None if WEB else cone()
     if WEB:
-        for n, me in (*((f'Fish{i}', f) for i, f in enumerate(kindsf)), ('Turtle', T), ('Manta', Ma), ('Diver', Di), ('Submarine', Su)): put(me, 'Movers', name='M_' + n)
+        for n, me in (*((f'Fish{i}', f) for i, f in enumerate(kindsf)), ('Turtle', T), ('Manta', Ma), ('Diver', Di), ('Submarine', Su), ('WhaleShark', whaleshark()), ('Jelly', jelly())): put(me, 'Movers', name='M_' + n)
         return export(S, before)
     def school(x, y, z, n, spread, head, k, sc=1.):
         for _ in range(n): o = put(kindsf[k], 'Life', x + R.gauss(0, spread), y + R.gauss(0, spread), z + R.gauss(0, spread * .45), head + R.uniform(-.3, .3), sc * R.uniform(.7, 1.3)); o.rotation_euler.y = R.uniform(-.15, .15)
@@ -854,6 +946,9 @@ def build():
     for _ in range(30): school(R.uniform(-90, 330), R.uniform(-40, 220), R.uniform(16, 90), R.randint(9, 26), R.uniform(3, 7), R.random() * 6, R.choice((0, 0, 2)), R.uniform(2.2, 4))
     for x, y, z, r, sc in ((*spot('Bridge', .69, .86, 14), 2.6, .8), (*spot('Gate', .69, .79, 14), .3, .8), (*spot('Aerial', .10, .68, 60), .9, 3.2), (-20, 30, 26, 2.2, 3), (60, 10, 20, .4, 3)): put(T, 'Life', x, y, z, r, sc).rotation_euler.y = -.12
     for x, y, z, r, sc in ((*spot('Bridge', .525, .80, 12.5), 2.9, .62), (150, -8, 32, 3.6, 2.4), (10, 5, 24, .3, 3)): put(Ma, 'Life', x, y, z, r, sc).rotation_euler[:2] = (.12, .55) if z < 9 else (.2, 0)
+    Ws, Je, q = whaleshark(), jelly(), random.Random(4)
+    for x, y, z, r, sc in ((40, 40, 44, 2.6, 11), (70, -70, 26, .7, 9)): put(Ws, 'Life', x, y, z, r, sc)
+    for _ in range(34): put(Je, 'Life', q.uniform(-120, 260), q.uniform(-190, 200), q.uniform(9, 38), q.random() * 6, q.uniform(.8, 2.4))
     air, wake = bubbles('BubbleColumn', 70, 11, .22), bubbles('BubbleWake', 90, 7, .10, True)
     for x, y, z, r, p in ((*spot('Bridge', .185, .60, 14), 1.7, -.35), (*spot('Bridge', .34, .61, 27), 2.8, -.3), (*spot('Bridge', .58, .63, 36), .2, -.9), (40, -23, 5.2, .8, -.9), (100, -20, 7, 2.4, -.2), (124, -22, 6.2, .6, -.3)):
         o = put(Di, 'Life', x, y, z, r); o.rotation_euler.y = p; put(air, 'Life', x + .6 * math.cos(r), y + .6 * math.sin(r), z + .3, sc=.8)
