@@ -2441,7 +2441,8 @@ def ground_mist():
         return n.outputs[0]
     K(geo.outputs['Position'], sep.inputs[0]); K(geo.outputs['Position'], nz.inputs['Vector']); nz.inputs['Scale'].default_value, nz.inputs['Detail'].default_value = .018, 2
     bank = f('MAXIMUM', f('MULTIPLY_ADD', nz.outputs[0], 3.2, -.95), .12)
-    K(f('MULTIPLY', f('MULTIPLY', f('EXPONENT', f('MULTIPLY', sep.outputs[2], -1 / 14), 0), bank), .0055), sc.inputs['Density']); sc.inputs['Color'].default_value = (.93, .95, 1, 1); sc.inputs['Anisotropy'].default_value = .45
+    gain = N('ShaderNodeValue'); gain.name = 'Strength'; gain.outputs[0].default_value = 1
+    K(f('MULTIPLY', f('MULTIPLY', f('EXPONENT', f('MULTIPLY', sep.outputs[2], -1 / 14), 0), bank), f('MULTIPLY', gain.outputs[0], .0055)), sc.inputs['Density']); sc.inputs['Color'].default_value = (.93, .95, 1, 1); sc.inputs['Anisotropy'].default_value = .45
     K(sc.outputs[0], out.inputs['Volume'])
     me = bpy.data.meshes.new('GroundMist'); v = [(x, y, z) for z in (-3, 70) for x, y in ((-1000, -500), (1100, -500), (1100, 900), (-1000, 900))]
     me.from_pydata(v, [], [(3, 2, 1, 0), (4, 5, 6, 7), *((i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4) for i in range(4))]); me.materials.append(m)

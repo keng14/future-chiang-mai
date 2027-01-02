@@ -550,7 +550,7 @@ function setTime(t) {
     MIST.uMist.value.w = MISTS[mistLevel][1]; MIST.uMist.value.x = SEA ? 0 : MISTS[mistLevel][0] * (.0011 + .0085 * dawn + .0045 * Math.min(eve, 1) + .002 * smoothstep(clock, 2, 5) * (1 - smoothstep(clock, 7, 9.5)));
     Object.assign(MIST.uMistC.value, { x: c.r, y: c.g, z: c.b }); Object.assign(MIST.uMistS.value, { x: u.sunDir.value.x, y: u.sunDir.value.y, z: u.sunDir.value.z, w: e > -.15 ? lerp(1.5, .5, day) * smoothstep(e, -.15, .05) : 0 });
   }
-  bloom.strength = lerp(.06, .34, nightNow);
+  bloom.strength = lerp(.06, .34, nightNow); $('lantern').disabled = !SEA && nightNow < .12;      // sky lanterns are let go after dark
   if (SEA) {
     const k = seaLook(day, dusk);
     u.far.value.copy(k.far); u.up.value.copy(k.up); u.sun.value.copy(k.sun).multiplyScalar(.35 + k.power * .16); seaU.power.value = k.power; seaU.dark.value = 1 - day;
@@ -1155,6 +1155,7 @@ function buildMovers(src, data, sea, seaData, guests) {
   let nextMine = 0;
   const mine = all.filter(l => l.mine).sort((a, b) => a.i - b.i);
   releaseLantern = () => {
+    if ($('lantern').disabled) return;
     if (!SHOW.lanterns) setShow('lanterns', true);
     const l = mine[nextMine++ % mine.length], c = camera.getWorldDirection(T1);
     Object.assign(l, { x: player.pos.x + c.x * 2.6, z: player.pos.z + c.z * 2.6, y: player.pos.y + .9, on: true, size: .55, v: 1.1, age: 0 });
@@ -1165,7 +1166,7 @@ function buildMovers(src, data, sea, seaData, guests) {
       l.y += l.v * dt * Math.min(1, .25 + l.age * .3);
       l.x += (Math.sin(t * .23 + l.ph) * .35 + .22) * dt;
       if (l.y > 200) l.mine ? l.on = false : fresh(l);
-      const vis = !l.on ? 0 : l.mine ? 1 : Math.min(1, nightNow * 1.4) * smoothstep(l.y, 2, 14) * (1 - smoothstep(l.y, 180, 200));
+      const vis = !l.on ? 0 : Math.min(1, nightNow * 1.4) * (l.mine ? 1 : smoothstep(l.y, 2, 14) * (1 - smoothstep(l.y, 180, 200)));
       fl[l.k].set(l.i, pos.set(l.x + Math.sin(t * .5 + l.ph) * .8, l.y, l.z + Math.cos(t * .4 + l.ph) * .8), l.ph + t * .12, vis * l.size + 1e-4, Math.sin(t * .8 + l.ph) * .07, Math.cos(t * .7 + l.ph) * .07);
     }
     fl.forEach(f => f.flush());

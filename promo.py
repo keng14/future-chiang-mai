@@ -1,9 +1,10 @@
 """Six promotional cameras and three times of day. build.py calls setup() so the .blend carries one linked scene per time.
-Render:  blender -b chiang_mai_future_v4.blend -P promo.py -- [--quality draft|full|print] [--time Day,Dusk,Night] [--shot Market,Temple,...] [--out folder]"""
+Render:  blender -b chiang_mai_future_v4.blend -P promo.py -- [--quality draft|full|2k|print] [--time Day,Dusk,Night] [--shot Market,Temple,...] [--out folder]
+Without --time every camera is rendered once, at its own hour (MOOD)."""
 import bpy, math, os, sys, time
 
 SHOTS = {      # position, heading (0 = east, 90 = north), pitch, focal length as a share of the picture width
-    'Market': ((61.5, -15.2, 1.66), 9, 4.5, .62), 'Temple': ((-10.6, 40.4, 1.72), 28, 7, .60), 'Street': ((50, -31, 1.75), 12, 7, .56),
+    'Market': ((61.5, -15.2, 1.66), 9, 4.5, .62), 'Temple': ((-4.2, 32.6, 1.7), 57, 15, .46), 'Street': ((50, -31, 1.75), 12, 7, .56),
     'Viharn': ((15.6, 53.15, 3.2), 32.7, 4, .66),
     'AerialOldTown': ((-95, -130, 64), 60, -6.5, .71), 'AerialGate': ((128, -98, 44), 118, -9, .66)}
 #          exposure, haze colour, haze strength, sun: energy, colour, angular size (deg), elevation, bearing it shines from
@@ -11,7 +12,8 @@ TIMES = {
     'Day': (-2.35, (3.6, 3.3, 3.2), .50, (34, (1, .78, .52), .53, 24, -62)),
     'Dusk': (.8, (.23, .20, .30), .62, (.9, (.78, .66, .95), 40, 38, 220)),
     'Night': (1.25, (.035, .042, .085), .62, (.16, (.55, .68, 1), 1.2, 48, 205))}
-QUALITY = {'draft': (640, 24), 'full': (1920, 160), 'print': (3840, 128)}      # picture width, samples
+MOOD = {'Market': 'Day', 'AerialOldTown': 'Day', 'Temple': 'Dusk', 'Viharn': 'Dusk', 'AerialGate': 'Dusk', 'Street': 'Night'}
+QUALITY = {'draft': (640, 24), 'full': (1920, 160), '2k': (2560, 160), 'print': (3840, 128)}      # picture width, samples
 
 
 def node(nt, kind, **k):
@@ -85,13 +87,11 @@ def compositor(s, name, colour, amount):
         return n.outputs[2]
     rl = node(ng, 'CompositorNodeRLayers'); rl.scene = s      # or it would draw whichever scene is active
     sky = node(ng, 'CompositorNodeRLayers'); sky.scene = s; sky.layer = 'Sky'
-    calm = []
-    for k in ('Environment', 'Mist'):      # rays that scatter in the ground mist leave grain in these passes
-        n = node(ng, 'CompositorNodeDenoise'); K(rl.outputs[k], n.inputs['Image']); calm.append(n.outputs[0])
-    seen = calm[0]      # sky seen past the leaves; divided by the bare sky it tells how much of the pixel is open
+    bare = node(ng, 'CompositorNodeRLayers'); bare.scene = s; bare.layer = 'Clear'      # the city without the ground mist, which would leave grain in these passes
+    seen = bare.outputs['Environment']      # sky seen past the leaves; divided by the bare sky it tells how much of the pixel is open
     alpha = m('SUBTRACT', 1, m('DIVIDE', seen, m('MAXIMUM', sky.outputs['Image'], 1e-5), True), True)
     # the sky counts as mist 1, so take it out of mixed pixels before measuring the distance
-    far = m('DIVIDE', m('SUBTRACT', calm[1], m('SUBTRACT', 1, alpha)), m('MAXIMUM', alpha, .01), True)
+    far = m('DIVIDE', m('SUBTRACT', bare.outputs['Mist'], m('SUBTRACT', 1, alpha)), m('MAXIMUM', alpha, .01), True)
     f = m('MULTIPLY', m('POWER', far, .75), amount)
     solid = mix(1., rl.outputs['Image'], seen, 'SUBTRACT')
     full = mix(1., mix(f, solid, mix(1., alpha, (*colour, 1), 'MULTIPLY')), seen, 'ADD')
@@ -131,6 +131,10 @@ def setup(S):
         v = s.view_layers[0]; v.use_pass_mist = v.use_pass_environment = True
         v2 = s.view_layers.new('Sky'); v2.samples = 8      # the same camera with nothing in front of it
         for c in v2.layer_collection.children: c.exclude = True
+        v3 = s.view_layers.new('Clear'); v3.samples = 32; v3.use_pass_mist = v3.use_pass_environment = True
+        for c in v3.layer_collection.children: c.exclude = c.name == 'Mist'
+        if t == 'Day':      # sky lanterns are let go after dark
+            for l in s.view_layers: l.layer_collection.children['Lanterns'].exclude = True
         s.compositing_node_group = compositor(s, t, colour, amount)
         l = bpy.data.lights.new('Sun ' + t, 'SUN'); l.energy, l.color, l.angle = power, rgb, math.radians(size)
         o = bpy.data.objects.new('Sun ' + t, l); o.rotation_euler = (math.radians(90 - el), 0, math.radians(bearing + 90))
@@ -150,16 +154,22 @@ def render(a):
         p.refresh_devices()
         if any(d.type == kind for d in p.devices): break
     os.makedirs(out, exist_ok=True)
-    for t in get('--time', 'Day,Dusk,Night').split(','):
+    times, shots = get('--time', ''), get('--shot', ','.join(SHOTS)).split(',')
+    for t in TIMES:
+        todo = [n for n in shots if (t in times.split(',') if times else MOOD[n] == t)]
+        if not todo: continue
         s = bpy.data.scenes[t]
         bpy.context.window.scene = s      # a scene that is not active is not brought up to date
         s.cycles.device = 'GPU'; s.cycles.samples = samples
         s.render.use_persistent_data = True      # the city is loaded once for all pictures of this time
         s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = width, width * 9 // 16, 100
         s.render.image_settings.file_format = 'PNG'
-        for n in get('--shot', ','.join(SHOTS)).split(','):
+        for n in todo:
             if n == 'Viharn' and t != 'Dusk': continue      # lit by lamps, the same at any hour
             b = time.time(); s.camera = bpy.data.objects['Promo_' + n]
+            mist = bpy.data.objects.get('GroundMist')
+            if mist:      # none indoors, nor at eye level by night, where the many lamps turn it to grain; thinner for an eye standing in it
+                mist.hide_render = n == 'Viharn' or t == 'Night' and s.camera.location.z < 20; mist.active_material.node_tree.nodes['Strength'].outputs[0].default_value = 1 if s.camera.location.z > 20 else .4 if t == 'Day' else .6
             s.render.filepath = os.path.join(out, f'{n}_{t}.png')
             bpy.ops.render.render(write_still=True, scene=t)
             print('SHOT', n, t, f'{width}px', round(time.time() - b), 's', flush=True)

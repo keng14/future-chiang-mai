@@ -981,6 +981,7 @@ def build():
     assert roofs > 40 and grown > 100 and green > 150, (roofs, grown, green)
     for n in SHOTS: shafts(n)      # after the check: each is hidden from the other cameras
     S.camera = ob['Sea_Gate']; S.view_settings.exposure = 1.25; S.view_settings.look = 'AgX - Medium High Contrast'; S.render.film_transparent = False; S.cycles.transparent_max_bounces = 32
+    if S.view_layers.get('Clear'): S.view_layers.remove(S.view_layers['Clear'])      # only the land city has ground mist
     v = S.view_layers.get('Sky') or S.view_layers.new('Sky')
     w = S.view_layers.new('Rays')
     for l in S.view_layers:
