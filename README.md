@@ -6,6 +6,9 @@ A walkable 3D city that mixes old Lanna temples, brick walls and markets with gr
 
 ![Temple at dusk](docs/temple_dusk.jpg)
 ![Inside the viharn](docs/viharn.jpg)
+![The old town by day](docs/old_town_day.jpg)
+![The market street at night](docs/street_night.jpg)
+![The underwater city](docs/underwater.jpg)
 
 **Live demo · เปิดดูเว็บ:** https://keng14.github.io/future-chiang-mai/ (ใช้ได้ทั้งคอมพิวเตอร์ แท็บเล็ต และมือถือ; ท่ามือต้องใช้ https ซึ่งลิงก์นี้มี)
 
@@ -35,7 +38,7 @@ Needs Blender 5.3. Make the people first (below): `build.py` and `sea.py` take t
 ```
 blender -b --python-exit-code 1 -P build.py -- --web    # web/assets
 blender -b --python-exit-code 1 -P build.py -- --glb    # chiang_mai_future_v4.blend and .glb
-blender -b chiang_mai_future_v4.blend -P promo.py -- --quality print --out promo    # 4K pictures
+blender -b chiang_mai_future_v4.blend -P promo.py -- --quality print --out promo    # 4K pictures, each camera at its own hour; --quality 2k for 2560 px
 blender -b chiang_mai_future_v4.blend --python-exit-code 1 -P sea.py -- --build    # underwater city: chiang_mai_underwater.blend
 blender -b chiang_mai_underwater.blend -P sea.py -- --quality print --out promo_sea    # its 4K pictures
 blender -b --python-exit-code 1 -P sea.py -- --web    # its web model; run after every build.py -- --web
