@@ -1039,6 +1039,10 @@ function buildMovers(src, data, sea, seaData, guests) {
   const kc = Array(10).fill(0), byKind = { 5: riders.tuk, 8: riders.red, 9: riders.tram };
   road.forEach(l => l.cars.forEach(c => { near.cars.push(c); c.kind = c.k === 5 ? 'tuk' : c.k === 6 || c.k === 7 ? 'scooter' : 'car'; c.i = kc[c.k]++; if (l.ew) byKind[c.k]?.push(c); }));
   const cars = kinds.map((k, i) => kc[i] && new Fleet(get(k), kc[i], { kind: 'cars' }));
+  // wheels turn by the distance driven, but never so far in one frame that the spokes seem to run backwards
+  const hubs = kinds.map(k => data.wheels[k]), rims = {}, SPIN = new THREE.Matrix4(), CAR = new THREE.Matrix4();
+  hubs.forEach((h, k) => h.forEach(q => { const r = rims[q[3]] ??= { n: 0 }; q[4] = r.n; r.n += kc[k]; }));      // each hub owns a run of copies, one per vehicle of its kind
+  for (const n in rims) if (rims[n].n) rims[n].fleet = new Fleet(get(n), rims[n].n, { noShadow: 1, kind: 'cars' });
   ['TukTuk', 'Scooter', 'ScooterRed', 'Songthaew', 'Tram'].forEach((n, i) => crew(n, cars[5 + i], kc[5 + i]));
   const under = new Decals(100), beams = new Decals(100, true), turning = [];
   tick.push((dt, t) => {
@@ -1073,6 +1077,8 @@ function buildMovers(src, data, sea, seaData, guests) {
           c.yaw += Math.PI * (1 - e); if (u === 1) c.turn = null;
         }
         cars[c.k].set(c.i, c.pos, c.yaw, 1, 0, Math.sin(t * 9 + c.i * 2) * .0025 * c.v / 10);
+        CAR.fromArray(cars[c.k].m.array, c.i * 16); c.roll = ((c.roll || 0) + Math.min(c.v * dt / hubs[c.k][0][1], .3)) % TAU;
+        for (const [x, y, z, n, from] of hubs[c.k]) SPIN.makeRotationZ(c.roll).setPosition(x, y, z).premultiply(CAR).toArray(rims[n].fleet.m.array, (from + c.i) * 16);
         if (!SHOW.cars || c.pos.distanceToSquared(camera.position) > 14400) return;
         under.add(c.pos, c.yaw, LEN[c.k] * 1.12, c.kind === 'scooter' ? .8 : c.k === 9 ? 2.6 : 2.1);
         if (nightNow > .05) beams.add(c.pos, c.yaw + Math.PI, 11, c.kind === 'scooter' ? 3.6 : 5.6, LEN[c.k] / 2 + 5.2);
@@ -1084,7 +1090,7 @@ function buildMovers(src, data, sea, seaData, guests) {
     }
     beams.im.material.opacity = 1; beams.im.material.color.set(0xffd9a0).multiplyScalar(.34 * nightNow);
     under.flush(); beams.flush();
-    cars.forEach(f => f && f.flush());
+    cars.forEach(f => f && f.flush()); for (const n in rims) rims[n].fleet?.flush();
     for (const c of near.cars) c.d = c.pos.distanceToSquared(camera.position);
   });
 

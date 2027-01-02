@@ -19,9 +19,12 @@ def whole_tiles(u, mat):
 BOXF = np.array([(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
 
 
+HUBS = {}      # mesh name: its wheels, as build.py's wheel() notes them
+
+
 class B:
     def __init__(s):
-        s.V, s.F, s.nv, s.mats, s.stack = [], [], 0, [], [Matrix()]
+        s.V, s.F, s.nv, s.mats, s.stack, s.hubs = [], [], 0, [], [Matrix()], []
 
     # transforms
     def push(s, x=0, y=0, z=0, rot=0, sc=1):
@@ -184,6 +187,7 @@ class B:
         me.polygons.foreach_set('use_smooth', sm.astype(bool))
         me.uv_layers.new(name='UVMap').data.foreach_set('uv', uv.ravel().astype(np.float32))
         me.update(calc_edges=True)
+        if s.hubs: HUBS[name] = s.hubs
         return me
 
 

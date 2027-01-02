@@ -1,6 +1,6 @@
 """Futuristic Chiang Mai. Run: blender -b -P build.py -- --glb   -> chiang_mai_future_v4.blend + .glb
 Layout: +X runs along the south wall, +Y into the old town."""
-import bpy, math, os, sys
+import bmesh, bpy, math, os, sys
 import numpy as np
 from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -755,6 +755,7 @@ def car(name, col):
 
 def wheel(b, x, y, r=.27, w=.055, spokes=6, metal='p_b8bcc0'):
     """Rounded tyre, rim lip, spokes and hub, both sides."""
+    first = sum(len(f) for f, *_ in b.F)
     b.tube([(x, y + k * w, r) for k in (-1, -.8, -.4, .4, .8, 1)], [r * .72, r * .93, r, r, r * .93, r * .72], 'c_101010', 42)
     a = np.arange(22) * 2 * pi / 22
     for s in (-1, 1):
@@ -763,6 +764,19 @@ def wheel(b, x, y, r=.27, w=.055, spokes=6, metal='p_b8bcc0'):
             t = 2 * pi * k / spokes + .3
             b.tube([(x + .1 * r * math.cos(t), y + s * w * 1.1, r + .1 * r * math.sin(t)), (x + .66 * r * math.cos(t), y + s * w * 1.05, r + .66 * r * math.sin(t))], [r * .1, r * .065], metal, 4, True, .6)
         b.tube([(x, y + s * w * .9, r), (x, y + s * w * 1.3, r)], r * .17, metal, 12)
+    b.hubs.append(((x, y, r), (r, w, spokes, metal), range(first, sum(len(f) for f, *_ in b.F))))
+
+
+ROLL = {}      # wheels on their own, hub at the origin, by size
+def unwheel(me):
+    """A vehicle that drives: its body without wheels, and [(hub, wheel mesh)] to turn."""
+    hubs = HUBS[me.name]
+    for _, spec, _ in hubs:
+        if spec not in ROLL:
+            b = B(); b.push(0, 0, -spec[0]); wheel(b, 0, 0, *spec); ROLL[spec] = b.mesh(f'Wheel{len(ROLL)}')
+    body, bm = me.copy(), bmesh.new(); body.name = me.name + '_Body'; bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for *_, q in hubs for i in q], context='FACES'); bm.to_mesh(body); bm.free()
+    return body, [(at, ROLL[spec]) for at, spec, _ in hubs]
 
 
 # ---------- people: bodies of humans.py. The browser gets only their places, since it moves them itself ----------
@@ -1853,7 +1867,7 @@ stalls(-90, -28, -22.4, pi, 3.8, .16, 15)
 stalls(-2, 52, -22.4, pi, 3.8, .16, 15)
 stalls(130, 215, -22.6, pi, 4, .16, 16)
 TUK, SCOOT, SCOOT2 = tuktuk(), scooter(), scooter('p_a02020')
-SCOOT2.name = 'ScooterRed'
+SCOOT2.name = 'ScooterRed'; HUBS['ScooterRed'] = HUBS['Scooter']
 RED, TRAM = songthaew(), tram()
 CARS = [car(f'Car{i}', c) for i, c in enumerate(('p_b8bcc0', 'p_1c1e22', 'p_7a1818', 'p_dcdcda', 'p_2c4468'))]
 put(TUK, 'Traffic', 62.5, -26.3, .05, 0); put(TUK, 'Traffic', 76, -26.6, .05, 0)
@@ -2294,6 +2308,10 @@ if WEB:
     static = [o for c in cols for o in bpy.data.collections[c].objects if not o.data.name.startswith(skip)]
     movers = {**{m.name: m for m in GOODS + [display(i, True) for i in range(8)]}, **{f'Car{i}': m for i, m in enumerate(CARS)}, 'TukTuk': TUK, 'Songthaew': RED, 'Tram': TRAM, 'ScooterA': SCOOT, 'ScooterB': SCOOT2,
               'Boat': BOAT, 'AirTaxi': drone('AirTaxiBody', False), 'Rotor': rotor(), 'HoverCar': FL_, **{f'TrainCar{i}': train(i) for i in range(3)}, **{f'Lantern_{k}': m for k, m in LAN.items()}}
+    turn = {}
+    for k in [k for k, m in movers.items() if m.name in HUBS and m.name.startswith(('Car', 'TukTuk', 'Songthaew', 'Tram', 'Scooter'))]:
+        movers[k], turn[k] = unwheel(movers[k])
+    movers.update({m.name: m for m in ROLL.values()})
     movers = [put(m, 'Movers', name='M_' + k) for k, m in movers.items()]
     def export(objs, name):
         for o in S.objects:
@@ -2308,7 +2326,7 @@ if WEB:
     export(movers, 'movers.glb')
     v = lambda p: [round(float(p[0]), 2), round(float(p[2]), 2), round(-float(p[1]), 2)]     # Blender z-up -> three.js y-up
     lane = lambda pts: [v((*terr(x, y), TZ)) for x, y in pts]
-    json.dump(dict(cast=[[*v(p[:3]), round(p[3] % (2 * pi), 2), *p[4:]] for p in CAST], riders={n: [[*v(p[:3]), *p[3:]] for p in q] for n, q in RIDERS.items()}, rail=[v((x, y, z + .1)) for (x, y), z in zip(RAIL, np.full(len(RAIL), 12.5))], lights=[[*v(p), round(w), *c] for p, w, c, _ in LIGHTS],
+    json.dump(dict(cast=[[*v(p[:3]), round(p[3] % (2 * pi), 2), *p[4:]] for p in CAST], riders={n: [[*v(p[:3]), *p[3:]] for p in q] for n, q in RIDERS.items()}, wheels={k: [[*v(at), m.name] for at, m in q] for k, q in turn.items()}, rail=[v((x, y, z + .1)) for (x, y), z in zip(RAIL, np.full(len(RAIL), 12.5))], lights=[[*v(p), round(w), *c] for p, w, c, _ in LIGHTS],
                    terrace=lane([(3, 8), (0, 14), (-3.5, 21), (-7.2, 27.5), (-9.6, 31), (-9.8, 37), (-12.5, 45), (-15.6, 49), (-16, 56), (-19, 58)]),
                    temples=[[*v((x, y, z)), round(r, 3), round(cx, 2), round(-cy, 2), round(hw, 2), round(hl, 2), round(h, 2)] for x, y, z, r, cx, cy, hw, hl, h in TEMPLES], terraceSpawn=v((*terr(1.5, 5), TZ)), ring=[v((*p, .08)) for p in RING], stair=dict(steps=round((float(height(125, 440)) + .8) / .2), half=STAIR[0], path=[v((125, 440 - STAIR[2] - 11, .18)), v((125, 440 - STAIR[2], .1)), v((125, 440 - STAIR[1], float(height(125, 440)) + .8)), v((125, 440 - STAIR[1] + 9, float(height(125, 440)) + .8))]), hill=v((125, 440, float(height(125, 440)))), falls=[v(p) for p in FALLS]), open(os.path.join(out, 'scene.json'), 'w'))
     json.dump({f: os.path.getsize(os.path.join(out, f)) for f in ('city.glb', 'towers.glb', 'movers.glb', 'scene.json', 'folk.glb')}, open(os.path.join(out, 'sizes.json'), 'w'))
@@ -2374,6 +2392,19 @@ def keys(o, poses):
         for k in fc.keyframe_points:
             k.interpolation = 'LINEAR'
     o.location, o.rotation_euler.z = poses[0][1], poses[0][2]
+bodies, spin = {}, {}
+def roll(o, dist):
+    """Give a driving vehicle wheels of their own that turn by the distance it covers."""
+    if o.data.name not in bodies: bodies[o.data.name] = unwheel(o.data)
+    o.data, hubs = bodies[o.data.name]
+    for at, m in hubs:
+        w = put(m, 'Traffic', *at); w.parent = o
+        if m.name in spin:
+            a = w.animation_data_create(); a.action = spin[m.name]; a.action_slot = spin[m.name].slots[0]; continue
+        for f, t in ((1, 0), (250, -dist / at[2])):      # it drives towards its own -x
+            w.rotation_euler.y = t; w.keyframe_insert('rotation_euler', index=1, frame=f)
+        spin[m.name] = w.animation_data.action; w.rotation_euler.y = 0
+        for k in spin[m.name].layers[0].strips[0].channelbags[0].fcurves[0].keyframe_points: k.interpolation = 'LINEAR'
 RAILS = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(RAIL, axis=0), axis=1))])
 for c, dist in (('Traffic', 75), ('Aircraft', 60), ('Boats', 14), ('Lanterns', 0), ('Transit', 0)):
     for o in list(bpy.data.collections[c].objects):
@@ -2391,6 +2422,7 @@ for c, dist in (('Traffic', 75), ('Aircraft', 60), ('Boats', 14), ('Lanterns', 0
             keys(o, seq)
         elif c != 'Transit' and n.startswith(('Car', 'TukTuk', 'Songthaew', 'Tram', 'Scooter', 'AirTaxi', 'HoverCar', 'Boat')):
             keys(o, [(1, p, a), (250, p - Vector((math.cos(a), math.sin(a), 0)) * dist, a)])
+            if c == 'Traffic': roll(o, dist)
 
 # ================= render setup =================
 S.render.engine = 'CYCLES'
@@ -2424,6 +2456,7 @@ ng.links.new(hz.outputs[2], gl.inputs['Image']); ng.links.new(gl.outputs['Image'
 for me in bpy.data.meshes:
     assert len(me.polygons) and all(math.isfinite(v) for v in me.vertices[0].co), me.name
     assert not me.validate(), f'invalid geometry in {me.name}'
+assert len(ROLL) == 6 and all(w.parent and w.animation_data.action_slot for w in bpy.data.collections['Traffic'].objects if w.data.name.startswith('Wheel'))
 assert len(bpy.data.collections['Lanterns'].objects) > 300 and len(CAM) == 3
 print('OBJECTS', len(S.objects), 'UNIQUE FACES', sum(len(m.polygons) for m in bpy.data.meshes), 'LIGHTS', len(LIGHTS))
 if '--glb' in sys.argv:      # before enhance: glTF cannot carry the extra shading
